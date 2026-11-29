@@ -391,7 +391,9 @@ main .toolbar>.search+.ord-sel select{max-width:150px!important}
 .fg>.f .mk-add{display:flex;align-items:stretch;gap:6px}.fg>.f .mk-add>input{flex:1;min-width:0}.fg>.f .mk-add .seg{display:flex;flex:none}.fg>.f .mk-add .seg button{min-height:100%}
 
 </style></head><body>
-<script>/* b399: tema já no primeiro instante (sem clarão branco) */try{var tc=localStorage.getItem('bancada-tema-cedo');if(tc)document.documentElement.setAttribute('data-theme',tc);}catch(e){}
+<script>
+var DEPR_MODO = 'A';
+/* b399: tema já no primeiro instante (sem clarão branco) */try{var tc=localStorage.getItem('bancada-tema-cedo');if(tc)document.documentElement.setAttribute('data-theme',tc);}catch(e){}
 /* v409: cores da empresa já na abertura */try{var cc=JSON.parse(localStorage.getItem('bancada-cores-cedo')||'null');if(cc&&cc.V){var R=document.documentElement,dk=R.getAttribute('data-theme')==='dark'||(!R.getAttribute('data-theme')&&matchMedia('(prefers-color-scheme: dark)').matches);for(var k in cc.V){if(dk===!!cc.dark||/^--accent/.test(k))R.style.setProperty(k,cc.V[k]);}}}catch(e){}</script>
 <div id="boot-tela" role="status" aria-live="polite"><div class="bt-c"><div class="bt-logo" aria-hidden="true"><svg viewBox="0 0 64 64" width="56" height="56"><rect width="64" height="64" rx="14" fill="#0C7356" style="fill:var(--accent,#0C7356)"/><rect x="14" y="14" width="36" height="24" rx="3" fill="none" stroke="#fff" stroke-width="4"/><path d="M10 46h44M24 38v8M40 38v8" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg></div><b id="boot-t">Abrindo o Bancada…</b><small id="boot-m">Só um instante.</small><small id="boot-v" hidden style="font-weight:600;opacity:.6"></small><div class="bt-bar"><i></i></div><button type="button" id="boot-r" hidden onclick="location.reload()">Tentar de novo</button></div></div>
 <style>#boot-tela{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:24px;background:var(--bg,#EDF1EF);color:var(--ink,#13201D);font:15px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;transition:opacity .25s}#boot-tela.sai{opacity:0;pointer-events:none}
@@ -2684,10 +2686,10 @@ function avisoSemNuvem() {
 /* Versão: APP_VER é o número que aparece para as pessoas (uma versão por dia de atualizações: 15/10 = 1 … 01/11 = 12).
    APP_BUILD sobe a cada publicação e é o que os aparelhos comparam para baixar a versão nova.
    Compatibilidade com aparelhos que ainda estão nas versões antigas (que procuram o texto "const APP_VER = número;"): const APP_VER = 99999; */
-const APP_VER = 37, APP_BUILD = 556;
+const APP_VER = 37, APP_BUILD = 557;
 /* v415: número que as pessoas veem = versão do DIA + ponto + nº da atualização do dia (ex.: 18.1, 18.2…; no dia seguinte 19.1).
    APP_BUILD continua só por dentro (os aparelhos comparam por ele para baixar a versão nova). */
-const APP_SUB = 9, APP_ROT = APP_VER + '.' + APP_SUB;
+const APP_SUB = 10, APP_ROT = APP_VER + '.' + APP_SUB;
 /* v281: versão nova — janela com “Atualizar agora” e “Lembrar depois”; escondida, volta sozinha depois de alguns minutos
    (quando não há janela aberta nem campo sendo digitado) e fica um botão no canto para atualizar quando quiser */
 let VER_NOVA = 0, VER_LEMBRAR = 0, VER_NOVA_ROT = '';
@@ -4363,6 +4365,15 @@ function prodForm(id, preset = {}) {
       <div class="full" style="grid-column:1/-1"><span class="pa-tit">Valores do aluguel</span><div id="pa-box">${(alugPrecosDe(p).length ? alugPrecosDe(p) : [{ per: 'diaria', valor: 0 }]).map(x => paRow(x.per, x.valor, x)).join('')}</div><button type="button" class="btn sm" data-act="pa-add">${ic('plus')}Adicionar outro período</button><p class="muted" style="font-size:.8rem;margin:4px 0 0">Escolha o período (diária, semanal, quinzenal, mensal ou por dias) e o valor. Em <b>Formação do preço deste período</b> informe o custo, o acréscimo a prazo e o desconto a partir de certa quantidade de equipamentos. Um período que não estiver aqui é calculado a partir destes.</p></div>
       ${field('Valor de reposição (R$)', money('p-vr', 'valorReposicao', p.valorReposicao))}
       ${field('Acessórios que acompanham', inp('p-acc', 'acessorios', p.acessorios, 'placeholder="Fonte, cabo HDMI, mouse"'), 'full')}
+      <div class="full" style="grid-column:1/-1"><span class="pa-tit">Depreciação (desgaste no resultado)</span></div>
+      ${field('Forma de depreciação', `<select id="p-deprmodo" name="deprModo"><option value="">Não definida</option><option value="pct"${p.deprModo === 'pct' ? ' selected' : ''}>Percentual em um prazo</option><option value="vida"${p.deprModo === 'vida' ? ' selected' : ''}>Vida útil linear (meses)</option></select>`, 'full')}
+      ${field('Valor base para depreciação (R$)', money('p-deprbase', 'valorBase', p.valorBase))}
+      ${field('Início da depreciação', `<input type="date" id="p-deprini" name="deprInicio" value="${esc(p.deprInicio || '')}">`)}
+      ${field('Percentual a depreciar (%)', inp('p-deprpct', 'deprPct', p.deprPct || '', 'inputmode="numeric"'))}
+      ${field('Prazo do percentual (meses)', inp('p-deprprazo', 'deprPrazo', p.deprPrazo || '', 'inputmode="numeric"'))}
+      ${field('Vida útil (meses)', inp('p-vida', 'vidaUtilMeses', p.vidaUtilMeses || '', 'inputmode="numeric"'))}
+      <p class="muted" style="font-size:.82rem;grid-column:1/-1;margin:0">Escolha uma forma. Percentual: o valor base é descontado em partes iguais todo mês do prazo, até fechar o percentual. Vida útil: o valor base é descontado em partes iguais por todos os meses da vida útil. Nas duas formas, o desconto acontece mesmo com o item parado.</p>
+      ${p.tipo === 'aluguel' && !deprRegra(p) ? `<div class="banner warn" style="grid-column:1/-1">Sem depreciação definida: este item não desconta desgaste no resultado. Preencha a forma, o valor base e o início.</div>` : ''}
     </div><p class="muted" style="font-size:.82rem">O valor de reposição entra no contrato como valor a ser pago em caso de perda, roubo ou dano sem conserto.</p></fieldset></div></div>`,
     `${id ? `<button type="button" class="btn danger" data-act="prod-del" data-id="${id}" style="margin-right:auto">Excluir</button><button type="button" class="btn" data-act="aj-abrir" data-id="${id}" title="Ajustar o estoque deste produto (contagem, perda, quebra)">Ajustar estoque</button>${(p.tamanhos || []).length ? `<button type="button" class="btn" data-act="frac-abrir" data-id="${id}" title="Fracionar em tamanhos menores (ex.: galão em garrafas)">Fracionar</button>` : ''}${p.tipo === 'produto' ? `<button type="button" class="btn" data-act="compras" data-prod="${id}" title="Compras deste produto">${ic('tag')}Compras</button>` : ''}<button type="button" class="btn" data-act="prod-dup" data-id="${id}" title="Cria outro item igual a este, com todas as características e fotos; o nome ganha “(cópia)”">${ic('copy')}Duplicar</button><button type="button" class="btn" data-act="prod-ficha" data-id="${id}" title="Imprime a ficha deste item (A4, 80 mm ou 58 mm)">${ic('print')}Imprimir</button><button type="button" class="btn" data-act="prod-etq" data-id="${id}" title="Imprime a etiqueta só deste item, com ou sem preço">${ic('print')}Etiqueta</button>` : ''}<button type="button" class="btn" data-act="close">Cancelar</button><button class="btn primary" type="submit">Salvar</button>`, { form: 'produto', id: id || '' });
   prodTipoShow(p.tipo); compRecalc(); medDesenha(); perfilAplicar(); pfRe(); fracDesenha();
@@ -4382,6 +4393,17 @@ function empresaForm() {
       ${field('Nome fantasia *', inp('e-fant', 'fantasia', e.fantasia, 'required'), 'ei-fant')}
       ${field('Razão social', inp('e-razao', 'razao', e.razao), 'ei-raz')}
       ${field('CNPJ / CPF', inp('e-cnpj', 'cnpj', docFmt(e.cnpj), 'inputmode="numeric"'), 'ei-doc')}
+      ${field('Regime tributário', `<select id="e-regime" name="regimeTrib"><option value="">Não informado</option>${[['sem_cnpj', 'Sem CNPJ (não emite nota fiscal)'], ['mei', 'MEI'], ['simples', 'Simples Nacional'], ['presumido', 'Lucro Presumido'], ['real', 'Lucro Real']].map(([k, l]) => `<option value="${k}"${e.regimeTrib === k ? ' selected' : ''}>${l}</option>`).join('')}</select>`, 'ei-doc')}
+      <p class="muted" style="font-size:.82rem;grid-column:1/-1;margin:0">Define a base dos relatórios. Sem CNPJ e MEI: <b>caixa</b>. Simples: <b>caixa</b> até 31/12/2026 e <b>competência</b> a partir de 01/01/2027. Lucro Presumido e Lucro Real: <b>competência</b>. Confirme com o contador.</p>
+      <details class="regime-info" style="grid-column:1/-1;font-size:.86rem;margin:4px 0 0"><summary style="cursor:pointer"><b>Entenda os regimes</b> (referência de nov/2026; confirme com o contador)</summary>
+        <div class="muted" style="line-height:1.5;margin-top:6px">
+          <p style="margin:0 0 6px"><b>Caixa ou competência.</b> No <b>caixa</b>, o relatório conta o que entrou e saiu de dinheiro no período. Na <b>competência</b>, conta o que foi vendido e o que foi gasto no período, pago ou não.</p>
+          <p style="margin:0 0 6px"><b>MEI.</b> Para quem fatura até R$ 81 mil por ano (teto vigente, segundo o gov.br). Paga um valor fixo mensal (DAS) e tem obrigações simplificadas. Usa o caixa neste app.</p>
+          <p style="margin:0 0 6px"><b>Simples Nacional.</b> Para micro e pequenas empresas, com imposto unificado em faixas que sobem conforme o faturamento. Até 31/12/2026 usa o caixa. A partir de 01/01/2027 passa a usar a competência, conforme a regra informada neste app (LC 214/2025, art. 517; confirme com o contador).</p>
+          <p style="margin:0 0 6px"><b>Lucro Presumido.</b> O imposto é calculado sobre um lucro presumido (percentual da receita, por atividade). Usa a competência.</p>
+          <p style="margin:0"><b>Lucro Real.</b> O imposto é calculado sobre o lucro contábil ajustado. É obrigatório acima de R$ 78 milhões de faturamento anual, e pode ser escolhido voluntariamente. Usa a competência.</p>
+          <p style="margin:6px 0 0">Esta explicação é geral e não substitui a orientação do contador.</p>
+        </div></details>
       ${field('Inscrição (IE / IM)', inp('e-ie', 'ie', e.ie), 'ei-ie')}
       ${field('Responsável (assina os contratos)', `<div class="withbtn">${inp('e-resp', 'responsavel', e.responsavel)}<button type="button" class="btn sig-btn" data-act="sig-emp" title="Desenhar ou carregar a assinatura do responsável">✍ <span>${e.assinatura ? 'Trocar' : 'Assinatura'}</span></button></div>`, 'ei-resp')}
       <div class="f ei-sig"><span>Assinatura</span><input type="hidden" name="assinatura" id="e-assin" value="${esc(e.assinatura || '')}"><div id="e-assin-prev" class="sig-prev">${sigEmpPrev(e.assinatura)}</div></div>
@@ -6911,7 +6933,7 @@ const FORMS = {
     if (dup) { toast(`Este código já está cadastrado em “${dup.nome}”.`); return; }
     const o = { ...old, tipo: d.tipo, nome: d.nome.trim(), codigo: d.codigo, categoria: (d.categoria || '').trim(), subcategoria: (d.subcategoria || '').trim(), compativel: (d.compativel || '').trim(), marca: d.marca, detalhes: (d.detalhes || '').trim(), ...Object.fromEntries(['modelo', 'cor', 'tamanho', 'voltagem', 'peso', 'material', 'garantia', 'linha', 'rendimento'].map(k => [k, String(d[k] || '').trim()])), fornecedorId: d.fornecedorId || '', foto: d.foto || '', fotos: PF_FOTOS.filter(Boolean).slice(0, PF_MAX), fontesWeb: (PF_FONTES || []).slice(0, 6), precosNet: (typeof PFE !== 'undefined' && PFE && (PFE.precos || []).length) ? { at: Date.now(), L: PFE.precos.slice(0, 12) } : (old.precosNet || null), at: old.at || Date.now(), por: old.por || OPID() };
     if (d.tipo === 'aluguel') { const PL = paLer(); if (!PL.length) { toast('Informe pelo menos um valor de aluguel (ex.: diária ou mensal).'); $('#pa-box .pa-v')?.focus(); return; } const tmp = { precosAluguel: PL }; Object.assign(o, { precosAluguel: PL, valorDia: alugPreco(tmp, 'diaria'), valorSemana: (PL.find(x => x.per === 'semanal') || {}).valor || 0, valorMes: (PL.find(x => x.per === 'mensal') || {}).valor || 0 }); }
-    if (d.tipo === 'aluguel') Object.assign(o, { serie: d.serie, estoque: num(d.estoqueAluguel) || 1, valorReposicao: num(d.valorReposicao), acessorios: d.acessorios });
+    if (d.tipo === 'aluguel') Object.assign(o, { serie: d.serie, estoque: num(d.estoqueAluguel) || 1, valorReposicao: num(d.valorReposicao), acessorios: d.acessorios, deprModo: d.deprModo || '', deprPct: num(d.deprPct), deprPrazo: Math.floor(num(d.deprPrazo)), vidaUtilMeses: Math.floor(num(d.vidaUtilMeses)), valorBase: num(d.valorBase), deprInicio: d.deprInicio || '' }); /* C2: depreciacao por tempo */
     if (d.tipo === 'servico') Object.assign(o, { duracaoN: num(d.duracaoN) || 0, duracaoU: d.duracaoU || 'dias', composicao: (M.comp || []).filter(c => c.nome && num(c.qtd) > 0).map(c => ({ produtoId: c.produtoId || '', nome: c.nome, qtd: num(c.qtd), uq: num(c.uq), un: c.un || 'un' })), moModo: d.moModo || 'nao', moMin: num(d.moMin), moFunc: d.moFunc || '', moValor: r2(num(d.moValor)), moCom: !!d.moCom, moComPct: num(d.moComPct) });
     o.medidas = medLer(); o.fracionado = !!(f.querySelector('#med-frac') || {}).checked && o.medidas.some(m => m.principal && MED_CONV[m.un]); o.peso = medPesoTxt(o.medidas) || (o.medidas.length ? '' : (d.peso || old.peso || ''));
     if (d.tipo === 'produto') Object.assign(o, { uso: d.uso || 'venda', embNome: (d.embNome || '').trim(), embQtd: num(d.embQtd) > 1 ? num(d.embQtd) : 0, custoEmb: r2(num(d.custoEmb)) });
@@ -8322,6 +8344,17 @@ function relCalc(de, ate) {
   const totV = r2(sum(vendas, v => v.total)), totA = r2(sum(alugPg, p => p.valor)), fat = r2(totV + totA);
   let custo = 0, semCusto = 0;
   vendas.forEach(v => (v.itens || []).forEach(i => { if (num(i.custo) > 0) { custo += num(i.custo) * num(i.qtd); return; } /* v447: custo gravado na venda; vendas antigas usam o custo atual */ const p = i.produtoId && get('produtos', i.produtoId); if (p && p.tipo === 'produto') { if (num(p.custo) > 0) custo += num(p.custo) * num(i.qtd); else semCusto++; } }));
+  /* C2 v2 (proposta): depreciacao por TEMPO. parcela do mes = valorBase x deprPct / 100 / deprPrazo; modo A = todo mes do prazo; modo B = so meses com aluguel do produto */
+  /* C2 v3: duas formas por produto. 'pct' = percentual total em prazo; 'vida' = 100% linear em N meses. Sem as duas: null (nao deprecia, aparece alerta). */
+  window.deprRegra = (p) => { if (!p || !p.deprInicio || !(num(p.valorBase) > 0)) return null; if (p.deprModo === 'pct' && num(p.deprPct) > 0 && num(p.deprPct) <= 100 && num(p.deprPrazo) >= 1) return { pct: num(p.deprPct), prazo: Math.floor(num(p.deprPrazo)) }; if (p.deprModo === 'vida' && num(p.vidaUtilMeses) >= 1) return { pct: 100, prazo: Math.floor(num(p.vidaUtilMeses)) }; return null; };
+  window.deprAlertas = () => (S.produtos || []).filter(p => p.tipo === 'aluguel' && !deprRegra(p)).map(p => p.nome);
+  const idxM = ym => { const [y, m] = ym.slice(0, 7).split('-').map(Number); return y * 12 + m - 1; };
+  /* regime tributario: caixa (MEI e Simples) ou competencia (Presumido e Real). Competencia ainda nao calculada. */
+window.REGIME_VIRADA_SIMPLES = '2027-01-01'; /* LC 214/2025, art. 517 (fonte unica: confirmar com o contador) */
+window.regimeBase = (de) => { const r = (S.empresa || {}).regimeTrib || ''; if (r === 'sem_cnpj' || r === 'mei') return 'caixa'; if (r === 'simples') return (de || '') >= REGIME_VIRADA_SIMPLES ? 'competencia' : 'caixa'; if (r === 'presumido' || r === 'real') return 'competencia'; return ''; };
+  const deprMesCalc = ym => { let t = 0; const mi = idxM(ym); (S.produtos || []).filter(p => p.tipo === 'aluguel' && deprRegra(p)).forEach(p => { const R_ = deprRegra(p), k = mi - idxM(p.deprInicio) + 1; if (k < 1 || k > R_.prazo) return; if (DEPR_MODO === 'B' && !(S.alugueis || []).some(a => (a.itens || []).some(i => i.produtoId === p.id) && (a.pagamentos || []).some(q => dayISO(q.at).slice(0, 7) === ym.slice(0, 7)))) return; t += r2(num(p.valorBase) * R_.pct / 100 / R_.prazo); }); return r2(t); };
+  window.deprMesCalc = deprMesCalc;
+  let deprec = 0; { let mi = idxM(de); const mf = idxM(ate); for (; mi <= mf; mi++) { const y = Math.floor(mi / 12), m = (mi % 12) + 1; deprec += deprMesCalc(y + '-' + String(m).padStart(2, '0')); } } deprec = r2(deprec);
   const recLucro = r2(sum(vendas, v => Math.max(0, num(v.total) - num(v.juros) - num(v.frete)))); /* v447: receita do lucro sem juros de cartão e sem frete */
   const formas = {};
   /* r377: cada pagamento conta na data em que entrou (na correção: o já pago na data original, o recebido agora hoje); o troco da correção sai no dia da correção */
@@ -8348,7 +8381,7 @@ function relCalc(de, ate) {
   vendas.forEach(v => add(v.at, num(v.total))); alugPg.forEach(p => add(p.at, num(p.valor)));
   const osEnt = S.os.filter(o => inR(o.entregueEm)), osNov = S.os.filter(o => inR(o.at));
   const orcs = S.orcamentos.filter(o => inR(o.at)), orcOk = orcs.filter(o => ['aprovado', 'convertido'].includes(o.status));
-  return { vendas, vpg, trocoV, canc, alugPg, saldoPg, contaPg, recebido, noPrazo, aReceber, aReceberV, aReceberCrn, crnRows, recLucro, lucro: r2(recLucro - custo), totV, totA, fat, custo: r2(custo), semCusto, formas, itens: Object.values(itens).sort((a, b) => b.total - a.total), vend: Object.values(vend).sort((a, b) => b.total - a.total), serie, mensal, osEnt, osNov, orcs, orcOk };
+  return { vendas, vpg, trocoV, canc, alugPg, saldoPg, contaPg, recebido, noPrazo, aReceber, aReceberV, aReceberCrn, crnRows, recLucro, deprec, lucro: r2(recLucro + totA - deprec - custo), totV, totA, fat, custo: r2(custo), semCusto, formas, itens: Object.values(itens).sort((a, b) => b.total - a.total), vend: Object.values(vend).sort((a, b) => b.total - a.total), serie, mensal, osEnt, osNov, orcs, orcOk };
 }
 function niceStep(x) { if (!(x > 0)) return 25; const p = 10 ** Math.floor(Math.log10(x)), f = x / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p; }
 const fmtK = v => v >= 1000 ? (v / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' mil' : Math.round(v).toLocaleString('pt-BR');
@@ -8389,7 +8422,7 @@ V.relatorios = () => {
   const [de, ate] = relRange(), R = relCalc(de, ate); REL = R;
   const dias = diffDays(de, ate) + 1, P = relCalc(addDays(de, -dias), addDays(de, -1));
   const delta = P.fat > 0 ? (R.fat - P.fat) / P.fat * 100 : null;
-  const lucro = R.lucro, margem = R.recLucro > 0 ? lucro / R.recLucro * 100 : 0; /* v447 */
+  const lucro = R.lucro, margem = (R.recLucro + R.totA) > 0 ? lucro / (R.recLucro + R.totA) * 100 : 0; /* v447 */
   const ticket = R.vendas.length ? R.totV / R.vendas.length : 0;
   const temDados = R.fat > 0 || R.osNov.length || R.orcs.length;
   return `<div class="page-head"><div><p class="eyebrow">Relatório · ${dBR(de)}${de !== ate ? ' a ' + dBR(ate) : ''}</p><h1>Faturamento</h1></div>
@@ -10085,9 +10118,9 @@ Object.assign(ACT, {
       const [de, ate] = relRange(), per = dBR(de) + (de !== ate ? ' a ' + dBR(ate) : '');
       const L = S.despesas.filter(d => d.pago && d.pago.data >= de && d.pago.data <= ate);
       if (t === 'desp') { previewRel('Despesas pagas', relDespHtml(L, 'Despesas pagas', per), RT_CSS, `despesas_${de}_a_${ate}.pdf`); return; }
-      const r = relCalc(de, ate), cats = {}; L.forEach(d => cats[d.categoria || 'Outras'] = r2((cats[d.categoria || 'Outras'] || 0) + num(d.pago.valor)));
-      const totD = r2(sum(L, d => d.pago.valor)), res = r2(r.fat - totD);
-      const html = `<div class="doc">${docHead('Resultado do período', per, 'Emitido em ' + tsBR(Date.now()))}<table class="rt"><tbody><tr><td><b>Faturamento</b> (vendas ${brl(r.totV)} + aluguéis ${brl(r.totA)})</td><td class="r"><b>${brl(r.fat)}</b></td></tr>${Object.entries(cats).sort((a, b) => b[1] - a[1]).map(([c, v]) => `<tr><td>&nbsp;&nbsp;− ${esc(c)}</td><td class="r">− ${brl(v)}</td></tr>`).join('')}<tr><td><b>Total de despesas pagas</b></td><td class="r"><b>− ${brl(totD)}</b></td></tr></tbody></table><div class="tot"><div class="g"><span>${res >= 0 ? 'Sobra (lucro de caixa)' : 'Falta (prejuízo de caixa)'}</span><span class="m">${brl(res)}</span></div></div><p class="cl" style="font-size:11px;color:#666">Faturamento pela data da venda; despesas pela data do pagamento. As compras de mercadorias entram quando são pagas.</p>${docFoot()}</div>`;
+      const r = relCalc(de, ate), cats = {}; L.forEach(d => cats[d.categoria || 'Outras'] = r2((cats[d.categoria || 'Outras'] || 0) + num(d.pago.valor))); /* C2 v4: depreciacao nao e despesa paga; tem linha propria abaixo do total */
+      const totD = r2(sum(L, d => d.pago.valor)), res = r2(r.fat - totD - r.deprec);
+      const html = `<div class="doc">${docHead('Resultado do período', per, 'Emitido em ' + tsBR(Date.now()))}<table class="rt"><tbody><tr><td><b>Faturamento</b> (vendas ${brl(r.totV)} + aluguéis ${brl(r.totA)})</td><td class="r"><b>${brl(r.fat)}</b></td></tr>${Object.entries(cats).sort((a, b) => b[1] - a[1]).map(([c, v]) => `<tr><td>&nbsp;&nbsp;− ${esc(c)}</td><td class="r">− ${brl(v)}</td></tr>`).join('')}<tr><td><b>Total de despesas pagas</b></td><td class="r"><b>− ${brl(totD)}</b></td></tr>${r.deprec ? `<tr><td>Depreciação de aluguéis (desgaste, sem desembolso)</td><td class="r">− ${brl(r.deprec)}</td></tr>` : ''}</tbody></table><div class="tot"><div class="g"><span>${res >= 0 ? 'Sobra (lucro de caixa)' : 'Falta (prejuízo de caixa)'}</span><span class="m">${brl(res)}</span></div></div>${regimeBase(de) === 'competencia' ? `<p class="cl" style="font-size:11px;color:#b45309">Regime Lucro Presumido/Real: a base de competência ainda não está calculada. Este resultado mostra o regime de caixa.</p>` : (regimeBase(de) ? '' : `<p class="cl" style="font-size:11px;color:#b45309">Regime tributário não informado em Dados da empresa.</p>`)}${deprAlertas().length ? `<p class="cl" style="font-size:11px;color:#b45309">Sem depreciação definida (não descontada): ${esc(deprAlertas().join(', '))}.</p>` : ''}<p class="cl" style="font-size:11px;color:#666">Faturamento pela data da venda; despesas pela data do pagamento. As compras de mercadorias entram quando são pagas.</p>${docFoot()}</div>`;
       previewRel('Resultado do período', html, RT_CSS, `resultado_${de}_a_${ate}.pdf`); return;
     }
     if (t === 'cx') {
