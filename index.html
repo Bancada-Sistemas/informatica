@@ -2686,10 +2686,10 @@ function avisoSemNuvem() {
 /* Versão: APP_VER é o número que aparece para as pessoas (uma versão por dia de atualizações: 15/10 = 1 … 01/11 = 12).
    APP_BUILD sobe a cada publicação e é o que os aparelhos comparam para baixar a versão nova.
    Compatibilidade com aparelhos que ainda estão nas versões antigas (que procuram o texto "const APP_VER = número;"): const APP_VER = 99999; */
-const APP_VER = 37, APP_BUILD = 558;
+const APP_VER = 37, APP_BUILD = 559;
 /* v415: número que as pessoas veem = versão do DIA + ponto + nº da atualização do dia (ex.: 18.1, 18.2…; no dia seguinte 19.1).
    APP_BUILD continua só por dentro (os aparelhos comparam por ele para baixar a versão nova). */
-const APP_SUB = 11, APP_ROT = APP_VER + '.' + APP_SUB;
+const APP_SUB = 12, APP_ROT = APP_VER + '.' + APP_SUB;
 /* v281: versão nova — janela com “Atualizar agora” e “Lembrar depois”; escondida, volta sozinha depois de alguns minutos
    (quando não há janela aberta nem campo sendo digitado) e fica um botão no canto para atualizar quando quiser */
 let VER_NOVA = 0, VER_LEMBRAR = 0, VER_NOVA_ROT = '';
@@ -12647,7 +12647,7 @@ function cbFechar(exceto) { document.querySelectorAll('.cb-pop').forEach(p => { 
 function cbLista(wrap, itens, q, o) {
   cbFechar(); const nq = norm(q || '').trim();
   const dq = /^[\d\s().\/+-]+$/.test(nq) ? nq.replace(/\D/g, '') : ''; /* v415: números (CPF/CNPJ, telefone) a partir de 3 dígitos, em qualquer parte */
-  const L = nq ? (dq.length >= 3 ? itens.filter(x => (x.dg || '').includes(dq) || norm(x.t + ' ' + (x.s || '')).replace(/\D/g, '').includes(dq)).map(x => ({ ...x, s: x.s })) : [...itens.filter(x => norm(x.t).startsWith(nq)), ...buscaFil(itens.filter(x => !norm(x.t).startsWith(nq)), x => nq.split(/\s+/).every(w => norm(x.t + ' ' + (x.s || '')).includes(w)) ? (BUSCA_ULT = 85, true) : buscaBate(nq, [x.t, x.s]))]) : itens;
+  const L = nq ? (dq.length >= 3 ? itens.filter(x => (x.dg || '').includes(dq) || norm(x.t + ' ' + (x.s || '')).replace(/\D/g, '').includes(dq)) : [...itens.filter(x => norm(x.t).startsWith(nq)), ...buscaFil(itens.filter(x => !norm(x.t).startsWith(nq)), x => nq.split(/\s+/).every(w => norm(x.t + ' ' + (x.s || '')).includes(w)) ? (BUSCA_ULT = 85, true) : buscaBate(nq, [x.t, x.s]))]) : itens;
   const pop = document.createElement('div'); pop.className = 'cb-pop'; pop.setAttribute('role', 'listbox');
   pop.innerHTML = `${L.length ? L.slice(0, 80).map((x, i) => `<div class="cb-it${x.on ? ' on' : ''}"><button type="button" class="cb-v" data-i="${itens.indexOf(x)}">${esc(x.t)}${x.s ? `<small>${esc(x.s)}</small>` : ''}</button>${o.editar && !x.fixo ? `<button type="button" class="cb-e" data-i="${itens.indexOf(x)}" title="Editar ou excluir esta opção" aria-label="Editar ${esc(x.t)}">✎</button>` : ''}${o.ocultar && !x.fixo ? `<button type="button" class="cb-x" data-i="${itens.indexOf(x)}" title="Tirar da lista" aria-label="Tirar ${esc(x.t)} da lista">×</button>` : ''}</div>`).join('') : `<p class="muted">${itens.length ? 'Nada encontrado com “' + esc(q) + '”.' : 'Ainda não há cadastros.'}</p>`}`;
   wrap.appendChild(pop);
