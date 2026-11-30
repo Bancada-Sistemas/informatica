@@ -2690,10 +2690,10 @@ function avisoSemNuvem() {
 /* Versão: APP_VER é o número que aparece para as pessoas (uma versão por dia de atualizações: 15/10 = 1 … 01/11 = 12).
    APP_BUILD sobe a cada publicação e é o que os aparelhos comparam para baixar a versão nova.
    Compatibilidade com aparelhos que ainda estão nas versões antigas (que procuram o texto "const APP_VER = número;"): const APP_VER = 99999; */
-const APP_VER = 37, APP_BUILD = 562;
+const APP_VER = 37, APP_BUILD = 563;
 /* v415: número que as pessoas veem = versão do DIA + ponto + nº da atualização do dia (ex.: 18.1, 18.2…; no dia seguinte 19.1).
    APP_BUILD continua só por dentro (os aparelhos comparam por ele para baixar a versão nova). */
-const APP_SUB = 15, APP_ROT = APP_VER + '.' + APP_SUB;
+const APP_SUB = 16, APP_ROT = APP_VER + '.' + APP_SUB;
 /* v281: versão nova — janela com “Atualizar agora” e “Lembrar depois”; escondida, volta sozinha depois de alguns minutos
    (quando não há janela aberta nem campo sendo digitado) e fica um botão no canto para atualizar quando quiser */
 let VER_NOVA = 0, VER_LEMBRAR = 0, VER_NOVA_ROT = '';
@@ -3235,7 +3235,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.ge
 /* 38: na pergunta “Sair do aplicativo?”, dois Esc seguidos (até 2 s) saem do aplicativo e tentam fechar a janela; um Esc só avisa */
 let ESC_Q = 0;
 document.addEventListener('keydown', e => { if (e.key !== 'Escape' || document.getElementById('saiu') || !document.getElementById('sair-q')) return; e.preventDefault(); e.stopImmediatePropagation(); const t = Date.now(); if (t - ESC_Q < 2000) { ESC_Q = 0; try { ACT['app-sair'](document.body); } catch { } } else { ESC_Q = t; toast('Aperte Esc de novo para fechar o aplicativo.'); } }, true);
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); if (document.getElementById('saiu')) { /* 37.13: na tela “Você saiu”, Esc fecha o aplicativo (38: tira antes a tela cheia, que o navegador exige para fechar) */ try { if (document.fullscreenElement) document.exitFullscreen().catch(() => { }); } catch { } setTimeout(() => { try { window.close(); } catch { } }, 150); return; } ACT['voltar-tela'](); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); if (document.getElementById('saiu')) { /* 37.13: na tela “Você saiu”, Esc fecha o aplicativo (38: tira antes a tela cheia, que o navegador exige para fechar) */ try { if (document.fullscreenElement) document.exitFullscreen().catch(() => { }); } catch { } setTimeout(() => { try { window.close(); } catch { } }, 150); return; } const perguntaAntes = !!document.getElementById('sair-q'); ACT['voltar-tela'](); /* 38: o Esc que abre a pergunta já conta como o 1º dos dois Esc */ if (!perguntaAntes && document.getElementById('sair-q')) ESC_Q = Date.now(); } });
 let tTimer;
 function toast(msg) { const r = $('#toast-root'); r.innerHTML = `<div class="toast" role="status">${esc(msg)}</div>`; clearTimeout(tTimer); tTimer = setTimeout(() => r.innerHTML = '', 3600); }
 /* confirmação bem visível de que a alteração foi salva: botão vira "Salvo", aviso verde e faixa na tela que fica aberta */
