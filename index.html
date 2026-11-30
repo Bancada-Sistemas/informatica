@@ -2686,10 +2686,10 @@ function avisoSemNuvem() {
 /* Versão: APP_VER é o número que aparece para as pessoas (uma versão por dia de atualizações: 15/10 = 1 … 01/11 = 12).
    APP_BUILD sobe a cada publicação e é o que os aparelhos comparam para baixar a versão nova.
    Compatibilidade com aparelhos que ainda estão nas versões antigas (que procuram o texto "const APP_VER = número;"): const APP_VER = 99999; */
-const APP_VER = 37, APP_BUILD = 559;
+const APP_VER = 37, APP_BUILD = 560;
 /* v415: número que as pessoas veem = versão do DIA + ponto + nº da atualização do dia (ex.: 18.1, 18.2…; no dia seguinte 19.1).
    APP_BUILD continua só por dentro (os aparelhos comparam por ele para baixar a versão nova). */
-const APP_SUB = 12, APP_ROT = APP_VER + '.' + APP_SUB;
+const APP_SUB = 13, APP_ROT = APP_VER + '.' + APP_SUB;
 /* v281: versão nova — janela com “Atualizar agora” e “Lembrar depois”; escondida, volta sozinha depois de alguns minutos
    (quando não há janela aberta nem campo sendo digitado) e fica um botão no canto para atualizar quando quiser */
 let VER_NOVA = 0, VER_LEMBRAR = 0, VER_NOVA_ROT = '';
@@ -3184,6 +3184,7 @@ function sairPerguntar() { if (document.getElementById('sair-q')) return;
   [30, 120, 300].forEach(t => setTimeout(() => { const b = document.getElementById('sair-sim'); if (b && document.activeElement !== b) b.focus({ preventScroll: true }); }, t)); }
 setTimeout(() => { try { ACT['sair-trocar'] = () => { closeModal(); trocarUsuario(); }; ACT_PERM['sair-trocar'] = ''; } catch { } }, 0);
 function appSair() { /* 27.4: no computador, sair mostra a tela “Você saiu” (a aba fica aberta, sem voltar para páginas anteriores do navegador) */
+  if (S.op) trocarUsuario(); /* 37.13: sair encerra a sessão; ao entrar de novo, pede a senha */
   try { if (matchMedia('(pointer:fine)').matches && !matchMedia('(pointer:coarse)').matches) { closeAll(); const ov = document.createElement('div'); ov.className = 'ov full'; ov.id = 'saiu'; ov.innerHTML = `<div class="sheet full" style="align-items:center;justify-content:center;text-align:center;gap:14px;padding:24px">${appLockup(56)}<h2>Você saiu do ${esc(appNome())}</h2><p class="muted">Seus dados estão salvos. Pode fechar esta aba ou janela.</p><button type="button" class="btn primary" data-act="voltar-app">Entrar novamente</button></div>`; $('#modals').appendChild(ov); try { window.close(); } catch { } return; } } catch { }
   HIST_SAINDO = true; closeAll(); const n = Math.max(0, history.length - 1);
   setTimeout(() => { try { if (n) history.go(-n); } catch { } setTimeout(() => { try { history.back(); } catch { } try { window.close(); } catch { } setTimeout(() => { HIST_SAINDO = false; toast('Para fechar, use o botão de aplicativos recentes do aparelho e deslize o Bancada para fora.'); }, 800); }, 350); }, 120); };
@@ -3196,7 +3197,7 @@ function sairApp() {
   $('#modals').appendChild(ov);
   try { window.close(); } catch { }
 }
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); ACT['voltar-tela'](); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); if (document.getElementById('saiu')) { /* 37.13: na tela “Você saiu”, Esc fecha o aplicativo */ try { window.close(); } catch { } return; } ACT['voltar-tela'](); } });
 let tTimer;
 function toast(msg) { const r = $('#toast-root'); r.innerHTML = `<div class="toast" role="status">${esc(msg)}</div>`; clearTimeout(tTimer); tTimer = setTimeout(() => r.innerHTML = '', 3600); }
 /* confirmação bem visível de que a alteração foi salva: botão vira "Salvo", aviso verde e faixa na tela que fica aberta */
@@ -12907,6 +12908,20 @@ new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.nod
 setInterval(() => document.querySelectorAll('select[data-ss]').forEach(s => s._ssSync && s._ssSync()), 700);
 document.addEventListener('pointerdown', e => { if (!e.target.closest || !e.target.closest('.cb, .cb-pop, .cp-pn')) cbFechar(); }, true);
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.querySelector('.cb-pop')) { e.stopPropagation(); cbFechar(); } }, true);
+/* 37.13: setas escolhem na lista de sugestões; Enter confirma a escolha destacada */
+(function () { if (!document.getElementById('kb-cb-css')) { const st = document.createElement('style'); st.id = 'kb-cb-css'; st.textContent = '.cb-pop .cb-v.kb-on{outline:2px solid currentColor;outline-offset:-2px;background:rgba(127,127,127,.22)}'; document.head.appendChild(st); } })();
+document.addEventListener('keydown', e => {
+  const pop = document.querySelector('.cb-pop'); if (!pop) return;
+  const its = [...pop.querySelectorAll('button.cb-v')]; if (!its.length) return;
+  let i = its.findIndex(b => b.classList.contains('kb-on'));
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault(); e.stopPropagation();
+    i = e.key === 'ArrowDown' ? (i + 1) % its.length : (i <= 0 ? its.length - 1 : i - 1);
+    its.forEach((b, k) => b.classList.toggle('kb-on', k === i)); try { its[i].scrollIntoView({ block: 'nearest' }); } catch { }
+  } else if (e.key === 'Enter' && i >= 0) {
+    e.preventDefault(); e.stopPropagation(); its[i].click();
+  }
+}, true);
 
 /* ======================= etiqueta da OS (nº, cliente, QR code) e busca da OS pelo QR code ======================= */
 const OSL_QR = o => 'OS-' + pad(o.numero);
@@ -16013,7 +16028,7 @@ function cxPertoFim(antes) { const T = horarioTurnos(); if (!T.length) return tr
   return ag >= ult - (antes ?? 30) || fins.some(f => ag >= f - (antes ?? 30) && ag <= f + 30); }
 function cxSaidaAviso(cont) { try { const cx = cxMeuAberto(); if (!cx || M.cxSaidaOk || !cxPertoFim()) return cont(); M.cxSaidaCont = cont;
     openModal('O caixa está aberto', `<p style="margin-top:0">O caixa aberto ${cx.por ? 'por <b>' + esc(quem(cx.por) || '') + '</b> ' : ''}em ${tsBR(cx.abertura)} ainda está <b>aberto</b>. ${horarioTurnos().length ? 'Está perto do fim do expediente: ' : ''}faça o <b>fechamento do caixa</b> antes de sair.</p>`,
-      `<button type="button" class="btn" data-act="cx-saida-sair">Sair mesmo assim</button><button type="button" class="btn primary" data-act="cx-saida-fechar">Fechar o caixa agora</button>`); } catch { cont(); } }
+      `<button type="button" class="btn primary" data-act="cx-saida-fechar">Fechar o caixa agora</button><button type="button" class="btn" data-act="cx-saida-sair">Sair mesmo assim</button>`); } catch { cont(); } }
 ACT['cx-saida-fechar'] = () => { M.cxSaidaCont = null; closeAll(); try { ACT['caixa-fechar'](); } catch { } };
 ACT['cx-saida-sair'] = () => { const c = M.cxSaidaCont; M.cxSaidaCont = null; closeModal(); M.cxSaidaOk = true; try { c && c(); } finally { setTimeout(() => { M.cxSaidaOk = false; }, 1500); } };
 setTimeout(() => { try { const _sa = sairApp; sairApp = function () { const a = arguments, me = this; cxSaidaAviso(() => _sa.apply(me, a)); };
