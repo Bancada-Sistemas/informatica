@@ -2690,10 +2690,10 @@ function avisoSemNuvem() {
 /* Versão: APP_VER é o número que aparece para as pessoas (uma versão por dia de atualizações: 15/10 = 1 … 01/11 = 12).
    APP_BUILD sobe a cada publicação e é o que os aparelhos comparam para baixar a versão nova.
    Compatibilidade com aparelhos que ainda estão nas versões antigas (que procuram o texto "const APP_VER = número;"): const APP_VER = 99999; */
-const APP_VER = 37, APP_BUILD = 565;
+const APP_VER = 37, APP_BUILD = 566;
 /* v415: número que as pessoas veem = versão do DIA + ponto + nº da atualização do dia (ex.: 18.1, 18.2…; no dia seguinte 19.1).
    APP_BUILD continua só por dentro (os aparelhos comparam por ele para baixar a versão nova). */
-const APP_SUB = 18, APP_ROT = APP_VER + '.' + APP_SUB;
+const APP_SUB = 19, APP_ROT = APP_VER + '.' + APP_SUB;
 /* v281: versão nova — janela com “Atualizar agora” e “Lembrar depois”; escondida, volta sozinha depois de alguns minutos
    (quando não há janela aberta nem campo sendo digitado) e fica um botão no canto para atualizar quando quiser */
 let VER_NOVA = 0, VER_LEMBRAR = 0, VER_NOVA_ROT = '';
@@ -16844,7 +16844,7 @@ async function alrPedir() { if (!alrSuporte()) { toast('Este navegador não most
   let p = Notification.permission; if (p === 'default') { try { p = await Notification.requestPermission(); } catch { } }
   if (p === 'granted') { alrSalvar({ ...alrCfg(), on: true }); await alrNotificar([], 0, true); toastOk('Alertas ativados neste aparelho.'); }
   else if (p === 'denied') toast('O navegador está bloqueando os alertas deste site. Toque no cadeado ao lado do endereço → Notificações → Permitir, e tente de novo.', 9000);
-  else toast('Alertas não ativados.'); try { render(); } catch { } }
+  else toast('Alertas não ativados.'); /* 38: depois de ativar (ou recusar), o aviso “Receba os alertas…” some na hora */ try { document.getElementById('alr-dica')?.remove(); } catch { } try { render(); } catch { } }
 function alrCfgHTML() { const p = alrPerm(), c = alrCfg(), on = alrOn();
   const st = p === 'nao' ? 'Este navegador não mostra alertas do sistema.' : p === 'denied' ? '<b class="bad">Bloqueados pelo navegador</b>: toque no cadeado ao lado do endereço → Notificações → Permitir.' : on ? '<b class="ok">Ativados neste aparelho.</b>' : p === 'granted' ? 'Desligados neste aparelho.' : 'Ainda não ativados neste aparelho.';
   return `<section class="panel"><div class="panel-head"><div><h2>🔔 Alertas fora do aplicativo</h2><p class="muted" style="font-size:.85rem">Com o aplicativo minimizado ou atrás de outro programa, avisa quando chega pendência nova (cliente respondeu pelo link, mensagem na fila do WhatsApp, conta para cobrar, OS atrasada…) e mostra o número de pendências no ícone, como o WhatsApp. Vale para este aparelho.</p></div></div>
