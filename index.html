@@ -2690,10 +2690,10 @@ function avisoSemNuvem() {
 /* Versão: APP_VER é o número que aparece para as pessoas (uma versão por dia de atualizações: 15/10 = 1 … 01/11 = 12).
    APP_BUILD sobe a cada publicação e é o que os aparelhos comparam para baixar a versão nova.
    Compatibilidade com aparelhos que ainda estão nas versões antigas (que procuram o texto "const APP_VER = número;"): const APP_VER = 99999; */
-const APP_VER = 37, APP_BUILD = 564;
+const APP_VER = 37, APP_BUILD = 565;
 /* v415: número que as pessoas veem = versão do DIA + ponto + nº da atualização do dia (ex.: 18.1, 18.2…; no dia seguinte 19.1).
    APP_BUILD continua só por dentro (os aparelhos comparam por ele para baixar a versão nova). */
-const APP_SUB = 17, APP_ROT = APP_VER + '.' + APP_SUB;
+const APP_SUB = 18, APP_ROT = APP_VER + '.' + APP_SUB;
 /* v281: versão nova — janela com “Atualizar agora” e “Lembrar depois”; escondida, volta sozinha depois de alguns minutos
    (quando não há janela aberta nem campo sendo digitado) e fica um botão no canto para atualizar quando quiser */
 let VER_NOVA = 0, VER_LEMBRAR = 0, VER_NOVA_ROT = '';
@@ -3176,7 +3176,8 @@ function histInit() {
       if (top.dataset.sujo && !(top.dataset.voltarOk && Date.now() - +top.dataset.voltarOk < 5000)) { try { history.pushState({ bancada: 'm' }, ''); } catch { } top.dataset.voltarOk = Date.now(); diagReg('Botão Voltar do celular: janela “' + tit + '” não foi fechada (tinha dados digitados)'); toast('Esta janela tem dados digitados. Para fechar sem salvar, toque em Voltar de novo ou no ×.', 5000); return; }
       diagReg('Janela “' + tit + '” fechada pelo botão Voltar do celular'); top.remove(); histHave = Math.max(0, histHave - 1); if (renderPending) scheduleRender(); return; }
     HIST_N = Math.max(0, HIST_N - 1); HIST_TRAVA = HIST_N > 0; /* 27.7: nada de pushState aqui (sem toque, o Chrome marcaria a entrada como pulável); o próximo toque repõe */
-    if (S.route !== 'inicio') { voltarTela(); return; }
+    /* na tela de entrada, o Voltar não abre telas de antes (por trás da senha; ao acabar, o aplicativo saía/reiniciava): pergunta se quer sair, como o Esc */
+    if (S.route !== 'inicio' && !document.querySelector('.lg-wrap')) { voltarTela(); return; }
     sairPerguntar();
   });
 }
