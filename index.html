@@ -392,6 +392,7 @@ main .toolbar>.search+.ord-sel select{max-width:150px!important}
 
 /* 38: caixa aberto — no celular os 3 botões ficam em coluna (Sair por último) */
 #modals .sheet-f:has(>[data-act="cx-saida-sair"]){flex-wrap:nowrap}
+#modals .sheet-f .btn:focus{outline:3px solid #2f7de1;outline-offset:2px}
 @media (max-width:640px){#modals .sheet-f:has(>[data-act="cx-saida-sair"]){flex-direction:column;align-items:stretch}#modals .sheet-f:has(>[data-act="cx-saida-sair"])>.btn{width:100%}}
 </style></head><body>
 <script>
@@ -2689,10 +2690,10 @@ function avisoSemNuvem() {
 /* Versão: APP_VER é o número que aparece para as pessoas (uma versão por dia de atualizações: 15/10 = 1 … 01/11 = 12).
    APP_BUILD sobe a cada publicação e é o que os aparelhos comparam para baixar a versão nova.
    Compatibilidade com aparelhos que ainda estão nas versões antigas (que procuram o texto "const APP_VER = número;"): const APP_VER = 99999; */
-const APP_VER = 37, APP_BUILD = 561;
+const APP_VER = 37, APP_BUILD = 562;
 /* v415: número que as pessoas veem = versão do DIA + ponto + nº da atualização do dia (ex.: 18.1, 18.2…; no dia seguinte 19.1).
    APP_BUILD continua só por dentro (os aparelhos comparam por ele para baixar a versão nova). */
-const APP_SUB = 14, APP_ROT = APP_VER + '.' + APP_SUB;
+const APP_SUB = 15, APP_ROT = APP_VER + '.' + APP_SUB;
 /* v281: versão nova — janela com “Atualizar agora” e “Lembrar depois”; escondida, volta sozinha depois de alguns minutos
    (quando não há janela aberta nem campo sendo digitado) e fica um botão no canto para atualizar quando quiser */
 let VER_NOVA = 0, VER_LEMBRAR = 0, VER_NOVA_ROT = '';
@@ -3148,7 +3149,7 @@ function histSync() {
   }, 40);
 }
 function closeModal() {
-  try { if (CAM) setTimeout(() => { if (CAM && !document.getElementById('cam-v')) camParar(); }, 0); } catch { } const m = $('#modals'); if (m.lastElementChild) { m.lastElementChild.remove(); histSync(); } if (renderPending) scheduleRender(); try { if (!m.lastElementChild && typeof PEND_RET !== 'undefined' && PEND_RET) pendVoltarSeVazio(); } catch { } }
+  try { if (CAM) setTimeout(() => { if (CAM && !document.getElementById('cam-v')) camParar(); }, 0); } catch { } const m = $('#modals'); if (m.lastElementChild) { m.lastElementChild.remove(); histSync(); } try { if (!m.lastElementChild && document.getElementById('lg-pin')) setTimeout(() => lgFoco(), 60); } catch { } if (renderPending) scheduleRender(); try { if (!m.lastElementChild && typeof PEND_RET !== 'undefined' && PEND_RET) pendVoltarSeVazio(); } catch { } }
 function closeAll() { $('#modals').innerHTML = ''; histSync(); }
 /* v445 REGRA: o Voltar do celular nunca fecha o aplicativo. O Chrome do Android PULA as entradas de histórico criadas sem um toque
    da pessoa (por isso, ao abrir o app e tocar em Voltar, ele fechava). A “trava” agora é armada no primeiro toque e de novo depois de cada Voltar. */
@@ -3216,9 +3217,25 @@ document.addEventListener('keydown', e => {
     bts[i].focus({ preventScroll: true });
   } /* Enter: o próprio botão selecionado recebe o toque (mesmo caminho de um clique) */
 }, true);
+/* 38: na tela de entrada, as setas trocam o usuário selecionado e o cursor fica no campo da senha */
+document.addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey || !/^Arrow/.test(e.key)) return;
+  const pin = document.getElementById('lg-pin'); if (!pin || document.getElementById('saiu') || document.querySelector('#modals .ov')) return;
+  const t = e.target;
+  if (t && t !== pin && t.closest && t.closest('input,textarea,select,[contenteditable]')) return;
+  if (t === pin && pin.value && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) return;
+  const U = [...document.querySelectorAll('.lg-u')]; if (U.length < 2) return;
+  const i = Math.max(0, U.findIndex(b => b.classList.contains('on')));
+  e.preventDefault(); e.stopPropagation();
+  U[(i + (e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : -1) + U.length) % U.length].click();
+  lgFoco();
+}, true);
 /* 38: na tela “Você saiu”, Enter volta à tela de entrada (e nada por trás recebe a tecla) */
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.getElementById('saiu')) { e.preventDefault(); e.stopPropagation(); ACT['voltar-app'](); } }, true);
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); if (document.getElementById('saiu')) { /* 37.13: na tela “Você saiu”, Esc fecha o aplicativo */ try { window.close(); } catch { } return; } ACT['voltar-tela'](); } });
+/* 38: na pergunta “Sair do aplicativo?”, dois Esc seguidos (até 2 s) saem do aplicativo e tentam fechar a janela; um Esc só avisa */
+let ESC_Q = 0;
+document.addEventListener('keydown', e => { if (e.key !== 'Escape' || document.getElementById('saiu') || !document.getElementById('sair-q')) return; e.preventDefault(); e.stopImmediatePropagation(); const t = Date.now(); if (t - ESC_Q < 2000) { ESC_Q = 0; try { ACT['app-sair'](document.body); } catch { } } else { ESC_Q = t; toast('Aperte Esc de novo para fechar o aplicativo.'); } }, true);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); if (document.getElementById('saiu')) { /* 37.13: na tela “Você saiu”, Esc fecha o aplicativo (38: tira antes a tela cheia, que o navegador exige para fechar) */ try { if (document.fullscreenElement) document.exitFullscreen().catch(() => { }); } catch { } setTimeout(() => { try { window.close(); } catch { } }, 150); return; } ACT['voltar-tela'](); } });
 let tTimer;
 function toast(msg) { const r = $('#toast-root'); r.innerHTML = `<div class="toast" role="status">${esc(msg)}</div>`; clearTimeout(tTimer); tTimer = setTimeout(() => r.innerHTML = '', 3600); }
 /* confirmação bem visível de que a alteração foi salva: botão vira "Salvo", aviso verde e faixa na tela que fica aberta */
@@ -16049,7 +16066,8 @@ function cxPertoFim(antes) { const T = horarioTurnos(); if (!T.length) return tr
   return ag >= ult - (antes ?? 30) || fins.some(f => ag >= f - (antes ?? 30) && ag <= f + 30); }
 function cxSaidaAviso(cont) { try { const cx = cxMeuAberto(); if (!cx || M.cxSaidaOk || !cxPertoFim()) return cont(); M.cxSaidaCont = cont;
     openModal('O caixa está aberto', `<p style="margin-top:0">O caixa aberto ${cx.por ? 'por <b>' + esc(quem(cx.por) || '') + '</b> ' : ''}em ${tsBR(cx.abertura)} ainda está <b>aberto</b>. ${horarioTurnos().length ? 'Está perto do fim do expediente: ' : ''}faça o <b>fechamento do caixa</b> antes de sair.</p>`,
-      `<button type="button" class="btn ul-fixo" data-act="close">Continuar</button><button type="button" class="btn primary ul-fixo" data-act="cx-saida-fechar">Fechar o caixa agora</button><button type="button" class="btn ul-fixo" data-act="cx-saida-sair">Sair mesmo assim</button>`); } catch { cont(); } }
+      `<button type="button" class="btn ul-fixo" data-act="close">Continuar</button><button type="button" class="btn primary ul-fixo" data-act="cx-saida-fechar">Fechar o caixa agora</button><button type="button" class="btn ul-fixo" data-act="cx-saida-sair">Sair mesmo assim</button>`);
+    [30, 120, 300].forEach(t => setTimeout(() => { const b = document.querySelector('#modals [data-act="cx-saida-fechar"]'); if (b && document.activeElement !== b) b.focus({ preventScroll: true }); }, t)); } catch { cont(); } }
 ACT['cx-saida-fechar'] = () => { M.cxSaidaCont = null; closeAll(); try { ACT['caixa-fechar'](); } catch { } };
 ACT['cx-saida-sair'] = () => { const c = M.cxSaidaCont; M.cxSaidaCont = null; closeModal(); M.cxSaidaOk = true; try { c && c(); } finally { setTimeout(() => { M.cxSaidaOk = false; }, 1500); } };
 setTimeout(() => { try { const _sa = sairApp; sairApp = function () { const a = arguments, me = this; cxSaidaAviso(() => _sa.apply(me, a)); };
@@ -16711,7 +16729,7 @@ const waqPend = () => (S.envios || []).filter(x => x.status === 'fila').sort((a,
 /* v445 REGRA DE SEGURANÇA: com a tela de entrada (senha) aberta, nada do aplicativo responde — avisos, filas e botões flutuantes
    só aparecem e só funcionam depois de entrar com a senha. Exceção: o aviso de versão nova (Recarregar / Lembrar). */
 const appLiberado = () => { try { return !!(S && S.op && S.op.id) && !document.querySelector('.lg-wrap'); } catch { return false; } };
-const ACT_SEM_LOGIN = /^(emp-info$|man-|sobre|rosto|bio|copiar-txt$|ver-|sobre-recarregar$|lg-|login|bio-|pin-|cam-|close$|in-limpar$|voltar-app$|nuvem-|nv-|ac-|acesso-|sync-)/;
+const ACT_SEM_LOGIN = /^(emp-info$|man-|sobre|rosto|bio|copiar-txt$|ver-|sobre-recarregar$|lg-|login|bio-|pin-|cam-|close$|in-limpar$|voltar-app$|app-sair$|nuvem-|nv-|ac-|acesso-|sync-)/;
 window.addEventListener('click', e => { const el = e.target && e.target.closest && e.target.closest('[data-act]'); if (!el || !document.querySelector('.lg-wrap')) return;
   if (el.closest('.lg-wrap, #ver-nova, #ver-pill, #boot-tela') || ACT_SEM_LOGIN.test(el.dataset.act || '')) return;
   e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); toast('Entre com a sua senha primeiro.'); }, true);
