@@ -2691,10 +2691,10 @@ function avisoSemNuvem() {
 /* Versão: APP_VER é o número que aparece para as pessoas (uma versão por dia de atualizações: 15/10 = 1 … 01/11 = 12).
    APP_BUILD sobe a cada publicação e é o que os aparelhos comparam para baixar a versão nova.
    Compatibilidade com aparelhos que ainda estão nas versões antigas (que procuram o texto "const APP_VER = número;"): const APP_VER = 99999; */
-const APP_VER = 37, APP_BUILD = 567;
+const APP_VER = 37, APP_BUILD = 568;
 /* v415: número que as pessoas veem = versão do DIA + ponto + nº da atualização do dia (ex.: 18.1, 18.2…; no dia seguinte 19.1).
    APP_BUILD continua só por dentro (os aparelhos comparam por ele para baixar a versão nova). */
-const APP_SUB = 20, APP_ROT = APP_VER + '.' + APP_SUB;
+const APP_SUB = 21, APP_ROT = APP_VER + '.' + APP_SUB;
 /* v281: versão nova — janela com “Atualizar agora” e “Lembrar depois”; escondida, volta sozinha depois de alguns minutos
    (quando não há janela aberta nem campo sendo digitado) e fica um botão no canto para atualizar quando quiser */
 let VER_NOVA = 0, VER_LEMBRAR = 0, VER_NOVA_ROT = '';
@@ -4743,6 +4743,7 @@ const DOC_CSS = `.doc{position:relative}.doc-wm{position:absolute;inset:0;z-inde
 .doc .dh .dco{flex:1;min-width:0;text-align:right}
 .doc .dh .dco b{font-size:16px;display:block;font-family:"Bricolage Grotesque",Arial,sans-serif}
 .doc .dh .dco span{display:block;color:#555;font-size:11px}
+.doc .dh .dco .l1{white-space:normal!important;overflow-wrap:anywhere;text-align:right}
 .doc .idbar{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;border-top:2px solid #1a1a1a;border-bottom:1px solid #1a1a1a;padding:7px 0;margin-bottom:18px}
 .doc .idbar .t{font-family:"Bricolage Grotesque",Arial,sans-serif;font-weight:700;font-size:15px;text-transform:uppercase;letter-spacing:.04em}
 .doc .idbar .n{font-family:"JetBrains Mono",monospace;font-size:13px;font-weight:600}
@@ -4805,8 +4806,8 @@ function docHead(titulo, numero, data, os) {
   const tx = `<span class="t">${esc(titulo)}</span><span class="n">${esc(numero)}</span><span class="d">${esc(data)}</span>`;
   const idb = q ? `<div class="idbar has-iqr"><span class="iqr">${q}</span><span class="itx">${tx}</span></div>` : `<div class="idbar">${tx}</div>`;
   const tst = MODO_TESTE() ? `<div class="doc-wm" aria-hidden="true"></div><p class="doc-teste" style="text-align:center;font-weight:800;border:2px dashed currentColor;padding:3px 6px;margin:6px 0;letter-spacing:.06em">VERSÃO DE TESTE — DOCUMENTO SEM VALIDADE</p>` : '';
-  return `${nomeFonteTag()}${tst}<div class="dh">${dhth}<div class="lg" style="width:auto;max-width:62%"><div style="display:flex;align-items:center;gap:10px">${e.logo ? `<img src="${esc(e.logo)}" alt="" style="width:auto;max-width:34mm;max-height:22mm;height:auto;object-fit:contain">` : ''}${(e.telefone || e.whatsapp) ? `<div style="font-size:.92em;line-height:1.35;white-space:nowrap">${[e.telefone, e.whatsapp && 'WhatsApp ' + e.whatsapp].filter(Boolean).map(x => esc(x)).join('<br>')}</div>` : ''}</div></div><div class="dco"><b class="emp-nome" style="${nst}">${esc(e.fantasia || 'Sua empresa')}</b>
-    ${dhLinhas(e, true)}</div></div>
+  return `${nomeFonteTag()}${tst}<div class="dh">${dhth}<div class="lg">${e.logo ? `<img src="${esc(e.logo)}" alt="">` : ''}</div><div class="dco"><b class="emp-nome" style="${nst}">${esc(e.fantasia || 'Sua empresa')}</b>
+    ${dhLinhas(e)}</div></div>
     ${idb}`;
 }
 /* QR code da OS nos documentos: no Bancada, “Ler OS” abre a ordem direto */
@@ -26065,7 +26066,8 @@ function dhLinhas(e, semTel) {
   /* se nem com a letra mínima a linha cabe, ela pode quebrar (entre palavras) em vez de sair do papel */
   const larT = (x, q) => { try { _dhCv = _dhCv || document.createElement('canvas'); const g = _dhCv.getContext('2d'); g.font = `bold ${q}px Arial, sans-serif`; return g.measureText(x).width * 1.06; } catch { return x.length * q * .6; } };
   const th = (t, w, base, cl) => partes(t, w, base).map(x => { const f = dhFsT(x, w, base); return `<span class="l1 ${cl}" style="--ft:${f}px${larT(x, f) > w ? ';white-space:normal!important' : ''}">${esc(x)}</span>`; }).join('');
-  return L.filter(Boolean).map(t => { const f = dhFs(t, larg); return `<span class="l1 so-a4" style="font-size:${f}px${dhLarg(t, f) > larg ? ';white-space:normal!important' : ''}">${esc(t)}</span>${th(t, 70 * 3.78, 11.5, 'so-80')}${th(t, 46 * 3.78, 10.5, 'so-58')}`; }).join('');
+  /* 38: o endereço não deixa o CEP sozinho numa linha: o CEP vai inteiro para a linha de baixo */
+  return L.flatMap(t => { if (!t || !t.includes(' - CEP ')) return [t]; const i = t.indexOf(' - CEP '), antes = t.slice(0, i), j = antes.lastIndexOf(' - '); if (j < 0) return [t]; /* 38: a quebra vai antes da cidade: a cidade fica junto com o CEP na linha de baixo */ return [antes.slice(0, j), antes.slice(j + 3) + ' - ' + t.slice(i + 3)]; }).filter(Boolean).map(t => { const f = dhFs(t, larg); return `<span class="l1 so-a4" style="font-size:${f}px${dhLarg(t, f) > larg ? ';white-space:normal!important' : ''}">${esc(t)}</span>${th(t, 70 * 3.78, 11.5, 'so-80')}${th(t, 46 * 3.78, 10.5, 'so-58')}`; }).join('');
 }
 
 
