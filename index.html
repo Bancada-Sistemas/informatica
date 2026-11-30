@@ -390,6 +390,9 @@ main .toolbar>.search+.ord-sel select{max-width:150px!important}
 .fg>.f{display:flex;flex-direction:column;gap:4px;justify-content:flex-end}.fg>.f>select,.fg>.f>input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=color]),.fg>.f .mk-add>input{min-height:40px;box-sizing:border-box}.fg>.f>span:first-child{line-height:1.25}.fg>div.f>span:first-child{font-size:.8rem;font-weight:600;color:var(--muted)}
 .fg>.f .mk-add{display:flex;align-items:stretch;gap:6px}.fg>.f .mk-add>input{flex:1;min-width:0}.fg>.f .mk-add .seg{display:flex;flex:none}.fg>.f .mk-add .seg button{min-height:100%}
 
+/* 38: caixa aberto — no celular os 3 botões ficam em coluna (Sair por último) */
+#modals .sheet-f:has(>[data-act="cx-saida-sair"]){flex-wrap:nowrap}
+@media (max-width:640px){#modals .sheet-f:has(>[data-act="cx-saida-sair"]){flex-direction:column;align-items:stretch}#modals .sheet-f:has(>[data-act="cx-saida-sair"])>.btn{width:100%}}
 </style></head><body>
 <script>
 var DEPR_MODO = 'A';
@@ -2686,10 +2689,10 @@ function avisoSemNuvem() {
 /* Versão: APP_VER é o número que aparece para as pessoas (uma versão por dia de atualizações: 15/10 = 1 … 01/11 = 12).
    APP_BUILD sobe a cada publicação e é o que os aparelhos comparam para baixar a versão nova.
    Compatibilidade com aparelhos que ainda estão nas versões antigas (que procuram o texto "const APP_VER = número;"): const APP_VER = 99999; */
-const APP_VER = 37, APP_BUILD = 560;
+const APP_VER = 37, APP_BUILD = 561;
 /* v415: número que as pessoas veem = versão do DIA + ponto + nº da atualização do dia (ex.: 18.1, 18.2…; no dia seguinte 19.1).
    APP_BUILD continua só por dentro (os aparelhos comparam por ele para baixar a versão nova). */
-const APP_SUB = 13, APP_ROT = APP_VER + '.' + APP_SUB;
+const APP_SUB = 14, APP_ROT = APP_VER + '.' + APP_SUB;
 /* v281: versão nova — janela com “Atualizar agora” e “Lembrar depois”; escondida, volta sozinha depois de alguns minutos
    (quando não há janela aberta nem campo sendo digitado) e fica um botão no canto para atualizar quando quiser */
 let VER_NOVA = 0, VER_LEMBRAR = 0, VER_NOVA_ROT = '';
@@ -3197,6 +3200,24 @@ function sairApp() {
   $('#modals').appendChild(ov);
   try { window.close(); } catch { }
 }
+/* 38: setas mudam o botão selecionado no rodapé da janela de cima; Enter confirma o selecionado (vale no aplicativo todo) */
+document.addEventListener('keydown', e => {
+  if (document.getElementById('saiu')) return;
+  const top = $('#modals').lastElementChild; if (!top) return;
+  const bts = [...top.querySelectorAll('.sheet-f > button.btn, .sheet-f > a.btn')].filter(b => b.offsetParent && !b.disabled);
+  if (!bts.length) return;
+  const at = document.activeElement;
+  if (at && (/^(INPUT|TEXTAREA|SELECT)$/.test(at.tagName) || at.isContentEditable)) return;
+  let i = bts.indexOf(at);
+  if (e.key === 'ArrowRight' || e.key === 'ArrowLeft' || e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault(); e.stopPropagation();
+    if (i < 0) { const pr = bts.findIndex(b => b.classList.contains('primary')); i = pr >= 0 ? pr : 0; }
+    else i = (i + (e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : -1) + bts.length) % bts.length;
+    bts[i].focus({ preventScroll: true });
+  } /* Enter: o próprio botão selecionado recebe o toque (mesmo caminho de um clique) */
+}, true);
+/* 38: na tela “Você saiu”, Enter volta à tela de entrada (e nada por trás recebe a tecla) */
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.getElementById('saiu')) { e.preventDefault(); e.stopPropagation(); ACT['voltar-app'](); } }, true);
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); if (document.getElementById('saiu')) { /* 37.13: na tela “Você saiu”, Esc fecha o aplicativo */ try { window.close(); } catch { } return; } ACT['voltar-tela'](); } });
 let tTimer;
 function toast(msg) { const r = $('#toast-root'); r.innerHTML = `<div class="toast" role="status">${esc(msg)}</div>`; clearTimeout(tTimer); tTimer = setTimeout(() => r.innerHTML = '', 3600); }
@@ -5527,7 +5548,7 @@ const ACT = {
   close: () => closeModal(),
   dash: el => { if (el.dataset.k) S.filt[el.dataset.k] = el.dataset.v; if (el.dataset.tab) S.vendasTab = el.dataset.tab; closeAll(); go(el.dataset.r); },
   sair: el => arm(el, 'Confirmar saída', () => sairApp()),
-  'voltar-app': () => { const o = $('#saiu'); if (o) { o.remove(); histSync(); } },
+  'voltar-app': () => { const o = $('#saiu'); if (o) { o.remove(); histSync(); lgFoco(); } },
   filt: el => { S.filt[el.dataset.k] = el.dataset.v; render(); },
   vtab: el => { S.vendasTab = el.dataset.t; render(); },
 
@@ -16028,7 +16049,7 @@ function cxPertoFim(antes) { const T = horarioTurnos(); if (!T.length) return tr
   return ag >= ult - (antes ?? 30) || fins.some(f => ag >= f - (antes ?? 30) && ag <= f + 30); }
 function cxSaidaAviso(cont) { try { const cx = cxMeuAberto(); if (!cx || M.cxSaidaOk || !cxPertoFim()) return cont(); M.cxSaidaCont = cont;
     openModal('O caixa está aberto', `<p style="margin-top:0">O caixa aberto ${cx.por ? 'por <b>' + esc(quem(cx.por) || '') + '</b> ' : ''}em ${tsBR(cx.abertura)} ainda está <b>aberto</b>. ${horarioTurnos().length ? 'Está perto do fim do expediente: ' : ''}faça o <b>fechamento do caixa</b> antes de sair.</p>`,
-      `<button type="button" class="btn primary" data-act="cx-saida-fechar">Fechar o caixa agora</button><button type="button" class="btn" data-act="cx-saida-sair">Sair mesmo assim</button>`); } catch { cont(); } }
+      `<button type="button" class="btn ul-fixo" data-act="close">Continuar</button><button type="button" class="btn primary ul-fixo" data-act="cx-saida-fechar">Fechar o caixa agora</button><button type="button" class="btn ul-fixo" data-act="cx-saida-sair">Sair mesmo assim</button>`); } catch { cont(); } }
 ACT['cx-saida-fechar'] = () => { M.cxSaidaCont = null; closeAll(); try { ACT['caixa-fechar'](); } catch { } };
 ACT['cx-saida-sair'] = () => { const c = M.cxSaidaCont; M.cxSaidaCont = null; closeModal(); M.cxSaidaOk = true; try { c && c(); } finally { setTimeout(() => { M.cxSaidaOk = false; }, 1500); } };
 setTimeout(() => { try { const _sa = sairApp; sairApp = function () { const a = arguments, me = this; cxSaidaAviso(() => _sa.apply(me, a)); };
@@ -20491,6 +20512,7 @@ function lgFoco() {
   let n = 0;
   const tenta = () => {
     const i = document.getElementById('lg-pin'); if (!i || !i.isConnected) return;
+    if (document.getElementById('saiu')) return; /* 38: tela “Você saiu” por cima: não roubar o foco do login */
     if (!document.getElementById('lg-user')?.value) return;
     if (document.activeElement !== i) { try { window.focus(); } catch { } try { i.focus({ preventScroll: true }); } catch { } }
     if (document.activeElement !== i && ++n < 12) setTimeout(tenta, 250);
