@@ -2718,10 +2718,10 @@ function avisoSemNuvem() {
 /* Versão: APP_VER é o número que aparece para as pessoas (uma versão por dia de atualizações: 15/10 = 1 … 01/11 = 12).
    APP_BUILD sobe a cada publicação e é o que os aparelhos comparam para baixar a versão nova.
    Compatibilidade com aparelhos que ainda estão nas versões antigas (que procuram o texto "const APP_VER = número;"): const APP_VER = 99999; */
-const APP_VER = 37, APP_BUILD = 574;
+const APP_VER = 37, APP_BUILD = 575;
 /* v415: número que as pessoas veem = versão do DIA + ponto + nº da atualização do dia (ex.: 18.1, 18.2…; no dia seguinte 19.1).
    APP_BUILD continua só por dentro (os aparelhos comparam por ele para baixar a versão nova). */
-const APP_SUB = 27, APP_ROT = APP_VER + '.' + APP_SUB;
+const APP_SUB = 28, APP_ROT = APP_VER + '.' + APP_SUB;
 /* v281: versão nova — janela com “Atualizar agora” e “Lembrar depois”; escondida, volta sozinha depois de alguns minutos
    (quando não há janela aberta nem campo sendo digitado) e fica um botão no canto para atualizar quando quiser */
 let VER_NOVA = 0, VER_LEMBRAR = 0, VER_NOVA_ROT = '';
@@ -17634,9 +17634,9 @@ function tercInserir(form, x, col) {
   if (!form || form.querySelector('.terc-box')) return; const c = form.querySelector('select[name="clienteId"]'), lab = c && c.closest('label'); const box = document.createElement('div'); box.style.cssText = 'grid-column:1/-1'; box.innerHTML = tercBlocoHTML(x, col);
   const ref = form.querySelector('#os-prv') || lab; if (ref) ref.insertAdjacentElement('afterend', box); else form.prepend(box);
   try { cbMelhorar(box); } catch { } if (x && x.terc && x.terc.id) tercFiltraClientes(form);
-  if (!x || !x.id) { const cl = c && get('clientes', c.value); if (cl && cl.parceiraId) tercPreencher(form, cl.parceiraId); }
+  /* 39.14: o cliente de uma parceira NÃO preenche a parceira sozinho; ela só entra se a pessoa escolher */
 }
-document.addEventListener('change', e => { const t = e.target; if (t && t.name === 'clienteId') { const f = t.closest('form'); const cl = get('clientes', t.value); if (f && cl && cl.parceiraId && !f.dataset.id) tercPreencher(f, cl.parceiraId); } });
+/* 39.14: escolher o cliente não preenche mais a empresa parceira (antes preenchia sozinha e abria a pergunta “Para quem vai”) */
 for (const [fn, col, form] of [['osForm', 'os', 'os'], ['orcForm', 'orcamentos', 'orcamento'], ['alugForm', 'alugueis', 'aluguel']]) {
   const orig = window[fn]; if (typeof orig !== 'function') continue;
   window[fn] = function (id, ...r) { const out = orig.call(this, id, ...r); setTimeout(() => { const f = document.querySelector(`#modals .ov:last-child form[data-form="${form}"]`) || document.querySelector(`form[data-form="${form}"]`); tercInserir(f, id ? get(col, id) : null, col); }, 60); return out; };
