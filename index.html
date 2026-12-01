@@ -2718,10 +2718,10 @@ function avisoSemNuvem() {
 /* Versão: APP_VER é o número que aparece para as pessoas (uma versão por dia de atualizações: 15/10 = 1 … 01/11 = 12).
    APP_BUILD sobe a cada publicação e é o que os aparelhos comparam para baixar a versão nova.
    Compatibilidade com aparelhos que ainda estão nas versões antigas (que procuram o texto "const APP_VER = número;"): const APP_VER = 99999; */
-const APP_VER = 37, APP_BUILD = 572;
+const APP_VER = 37, APP_BUILD = 573;
 /* v415: número que as pessoas veem = versão do DIA + ponto + nº da atualização do dia (ex.: 18.1, 18.2…; no dia seguinte 19.1).
    APP_BUILD continua só por dentro (os aparelhos comparam por ele para baixar a versão nova). */
-const APP_SUB = 25, APP_ROT = APP_VER + '.' + APP_SUB;
+const APP_SUB = 26, APP_ROT = APP_VER + '.' + APP_SUB;
 /* v281: versão nova — janela com “Atualizar agora” e “Lembrar depois”; escondida, volta sozinha depois de alguns minutos
    (quando não há janela aberta nem campo sendo digitado) e fica um botão no canto para atualizar quando quiser */
 let VER_NOVA = 0, VER_LEMBRAR = 0, VER_NOVA_ROT = '';
@@ -13366,19 +13366,22 @@ ACT['p-ia-forcar'] = () => { if (!PROD_IA_ULT) return; const f = prodAplicarIA(P
 /* v17: Parar só pausa a espera — a pesquisa continua por trás; Continuar volta a esperar (ou mostra na hora, se já terminou); Recomeçar faz uma pesquisa nova. Fechar a janela cancela de vez. */
 function iaEsperar(op, tarefa) { let rp; const pausa = new Promise((_, r) => { rp = r; }); pausa.catch(() => { }); op.pausar = () => { op.pausada = true; rp({ code: 'ia_pausada' }); }; op.pausada = false; return Promise.race([tarefa, pausa]); }
 let IA_PAUSA = null;
+/* configuração da pesquisa para o cadastro de produto/serviço: mesmo motor; só mostra, preenche e oferece o que é do produto */
+function prodCfg() { return {
+  p: 'prod', tela: 'p-busca', oque: 'o produto', item: 'produto',
+  mostrar: (h, k) => { const b = $('#p-busca'); if (!b) return; b.hidden = false; b.className = 'banner' + (k ? ' info' : ''); b.innerHTML = h; },
+  guardar: (o, r, extra) => bkGuardar(o, normIA(r), { origem: 'pesquisado no cadastro de produto' }),
+  aplicar: (r) => { const n = normIA(r); PROD_IA_ULT = n; const f = prodAplicarIA(n, false); return { f, nomeR: n.nome || '' }; },
+  sucesso: (r, f, nomeR, fonte, t0, ctx) => { const b = $('#p-busca'); if (!b) return; const n = PROD_IA_ULT || normIA(r); try { prodFotosOferecer(n, ctx && ctx.o && ctx.o.file); } catch { } b.className = 'banner info';
+    b.innerHTML = prodIAResumo(n, f) + (fonte ? `<p class="muted" style="margin:6px 0 0;font-size:.82rem">✅ ${fonte}</p>` : '') + `<div style="width:100%;margin-top:6px"><small class="muted">Não é este? Toque em outra etapa:</small>${etapasHTML('p-busca', 0)}</div>`; },
+  erro: (msg, o, e) => { const b = $('#p-busca'); if (!b) return; b.className = 'banner'; b.innerHTML = `<span class="grow">${esc(msg)} Tente outra etapa, a foto da caixa ou digite o que está escrito (marca, modelo, nome):</span><span class="actions">${fotoIdBtn()}<button type="button" class="btn sm" data-act="p-desc-abrir">${ic('edit')}Digitar</button>${(e && e.code !== 'nada' && e.code !== 'ia_parado') ? `<button type="button" class="btn sm" data-act="ia-testar">${ic('search')}Testar a IA</button>` : ''}</span>${etapasHTML('p-busca', 0)}`; },
+  acoes: () => `${fotoIdBtn()}<button type="button" class="btn sm" data-act="p-desc-abrir">${ic('edit')}Digitar</button>`,
+}; }
+/* o cadastro de produto usa o mesmo motor da OS (pesquisa, etapas, Parar, Continuar e Recomeçar) */
 async function prodIAExecutar(o, ret) {
-  const nivel = Math.max(1, Math.min(3, +(o && o.nivel) || 1));
   const box = $('#p-busca'); if (!box) return false; box.hidden = false; box.className = 'banner info';
-  let op, tarefa;
-  PULAR_O['p-busca'] = { ...(o || {}) }; delete PULAR_O['p-busca'].nivel;
-  const aviso = t => { if (op) op.ult = t; const b = $('#p-busca'); if (op && IA_OP === op && !op.pausada && b) b.innerHTML = `<span class="grow">${esc(t)}</span>${nivel >= 3 ? pularBtn('p-busca', 3) : ''}${pararBtn()}${etapasHTML('p-busca', nivel, '', true)}`; };
-  if (ret && ret.op && ret.op === IA_OP) { op = ret.op; tarefa = ret.tarefa; op.pausada = false; aviso(op.ult || 'Procurando o produto…'); }
-  else { op = iaOpIni('p-busca'); aviso('Procurando o produto…'); tarefa = prodBuscarIA({ ...o, aviso, nivel }); tarefa.catch(() => { }); }
-  try { const r = normIA(await iaEsperar(op, tarefa)); if (op.superada) return false; iaOpFim(op); IA_PAUSA = { tipo: 'cad', o }; if (!r.nome && !r.modelo) throw { code: 'nada' }; PROD_IA_ULT = r; const f = prodAplicarIA(r, false); const b = $('#p-busca'); if (!b) return true; b.className = 'banner info'; try { prodFotosOferecer(r, o && o.file); } catch { } b.innerHTML = prodIAResumo(r, f) + `<div style="width:100%;margin-top:6px"><small class="muted">Não é este? Toque em outra etapa:</small>${etapasHTML('p-busca', 0)}</div>`; return true; }
-  catch (e) { const b = $('#p-busca'); if (!b || (op && op.superada)) return false;
-    if (e && e.code === 'ia_pausada') { IA_PAUSA = { tipo: 'cad', op, tarefa, o }; b.className = 'banner'; b.innerHTML = `<span class="grow"><b>Pesquisa parada.</b> Ela continua por trás por alguns instantes: toque em <b>Continuar</b> para voltar a esperar o resultado, ou em <b>Recomeçar</b> para pesquisar de novo. Também dá para seguir pela foto ou digitando.</span><span class="actions"><button type="button" class="btn sm primary" data-act="ia-continuar">${ic('search')}Continuar</button><button type="button" class="btn sm" data-act="ia-recomecar">↻ Recomeçar</button>${fotoIdBtn()}<button type="button" class="btn sm" data-act="p-desc-abrir">${ic('edit')}Digitar</button></span>`; return false; }
-    iaOpFim(op); IA_PAUSA = { tipo: 'cad', o };
-    b.className = 'banner'; b.innerHTML = `<span class="grow">${e && e.code === 'ia_parado' ? 'Pesquisa cancelada.' : e && e.code === 'nada' ? 'Não encontrei este produto na internet.' : e && e.code === 'ia_lenta' ? 'A pesquisa demorou demais.' : esc(fotoErroMsg(e))} Tente outra etapa, a foto da caixa ou digite o que está escrito (marca, modelo, nome):</span><span class="actions">${fotoIdBtn()}<button type="button" class="btn sm" data-act="p-desc-abrir">${ic('edit')}Digitar</button>${(e && e.code !== 'nada' && e.code !== 'ia_parado') ? `<button type="button" class="btn sm" data-act="ia-testar">${ic('search')}Testar a IA</button>` : ''}</span>${etapasHTML('p-busca', 0)}`; return false; }
+  const oo = { ...(o || {}) }; const nivel = Math.max(1, Math.min(3, +oo.nivel || 1)); delete oo.nivel; delete oo._semIA;
+  await buscaUnica(prodCfg(), oo, nivel, ret); return true;
 }
 /* identificar o produto pela foto da embalagem (o próprio Claude lê a foto; pede permissão no 1º uso) */
 const fotoIdBtn = () => `<label class="btn sm primary" style="cursor:pointer">${ic('camera')}${document.getElementById(JUN_ID('prod')) ? 'Juntar foto' : 'Identificar pela foto'}<input type="file" accept="image/*" capture="environment" class="vh p-idfoto"></label>`;
@@ -13444,10 +13447,19 @@ function eqFotosOferta(p, o) {
   const fs = eqFotosLista(o); if (!fs.length) return;
   window.EQF = { p, fotos: fs };
   const thumbs = fs.map((f, i) => `<label style="display:inline-flex;flex-direction:column;align-items:center;gap:4px;margin:4px"><img src="${esc(URL.createObjectURL(f))}" alt="" style="width:72px;height:72px;object-fit:cover;border-radius:8px"><span><input type="checkbox" class="eqf-ck" data-i="${i}" checked> usar</span></label>`).join('');
-  host.insertAdjacentHTML('beforeend', `<div id="eq-fotos-${p}" style="grid-column:1/-1;margin-top:8px;padding:10px;border:1px solid var(--line,#2a3140);border-radius:10px"><div style="font-size:.85rem;margin-bottom:4px">📷 Fotos desta pesquisa: quer incluir num produto ou serviço?</div><div style="display:flex;flex-wrap:wrap">${thumbs}</div><div class="actions" style="justify-content:flex-start;gap:8px;margin-top:6px"><button type="button" class="btn sm primary" data-act="eqf-incluir" data-p="${p}">Incluir no cadastro…</button><button type="button" class="btn sm" data-act="eqf-descartar" data-p="${p}">Descartar fotos</button></div></div>`);
+  host.insertAdjacentHTML('beforeend', `<div id="eq-fotos-${p}" style="grid-column:1/-1;margin-top:8px;padding:10px;border:1px solid var(--line,#2a3140);border-radius:10px"><div style="font-size:.85rem;margin-bottom:4px">📷 Fotos desta pesquisa: quer incluir num produto ou serviço?</div><div style="display:flex;flex-wrap:wrap">${thumbs}</div><div class="actions" style="justify-content:flex-start;gap:8px;margin-top:6px">${p === 'os' && document.getElementById('ft-thumbs') ? `<button type="button" class="btn sm primary" data-act="eqf-os" data-p="${p}">Incluir nesta OS</button>` : ''}<button type="button" class="btn sm" data-act="eqf-incluir" data-p="${p}">Incluir em outro cadastro…</button><button type="button" class="btn sm" data-act="eqf-descartar" data-p="${p}">Descartar fotos</button></div></div>`);
 }
 ACT['eqf-descartar'] = el => { const b = document.getElementById('eq-fotos-' + el.dataset.p); if (b) b.remove(); window.EQF = null; };
 ACT['eqf-cancel'] = () => closeModal();
+/* 39.10: as fotos da pesquisa entram na OS que está aberta (são salvas junto com a OS, como as demais fotos dela) */
+ACT['eqf-os'] = el => { const E = window.EQF; if (!E) return;
+  const marcadas = [...document.querySelectorAll('#eq-fotos-' + el.dataset.p + ' .eqf-ck')].filter(c => c.checked).map(c => E.fotos[+c.dataset.i]);
+  if (!marcadas.length) { toast('Marque ao menos uma foto.'); return; }
+  if (!document.getElementById('ft-thumbs')) { toast('Abra a ordem de serviço para incluir as fotos nela.'); return; }
+  marcadas.forEach(f => ftAdd(f));
+  toast(`${marcadas.length} foto(s) entram na OS ao salvar.`);
+  const b = document.getElementById('eq-fotos-' + el.dataset.p); if (b) b.remove(); window.EQF = null; };
+ACT_PERM['eqf-os'] = '';
 ACT['eqf-incluir'] = el => {
   const E = window.EQF; if (!E) return;
   const sel = [...document.querySelectorAll('#eq-fotos-' + E.p + ' .eqf-ck')].filter(c => c.checked).map(c => E.fotos[+c.dataset.i]);
@@ -13468,6 +13480,31 @@ ACT['eqf-pick'] = async el => {
 };
 const _eqBusca39 = eqBusca;
 eqBusca = async function (p, o, nivel) { const r = await _eqBusca39(p, o, nivel); try { eqFotosOferta(p, o); } catch { } return r; };
+/* configuração da pesquisa para a OS/orçamento: só o que é do equipamento (onde mostrar, como preencher, o que oferecer no erro) */
+function eqCfg(p) { const tela = 'eq-ler-' + p; return {
+  p, tela, oque: 'o equipamento', item: 'equipamento', lerEtiqueta: true,
+  mostrar: (h, k) => eqAviso(p, h, k),
+  valida: (r, q) => eqPontePlausivel(r, q),
+  inicio: (o, nivel) => { window.EQ_ULT = { p, o, nivel }; if (o.codigo && !/^\d{8,14}$/.test(o.codigo)) eqSet(p, { serie: o.codigo }); },
+  guardar: (o, r, extra) => bkGuardar(o, normIA(r), { serie: extra && extra.serie, origem: 'pesquisado na entrada de OS' }),
+  aplicar: (r, extra, ctx) => eqAplicarAchado(p, r, extra, ctx),
+  sucesso: (r, f, nomeR, fonte, t0) => eqAviso(p, `<span class="grow">✅ <b>Identificado:</b> ${esc(nomeR || '—')}${r.confianca === 'baixa' ? ' <b>(pouca certeza)</b>' : ''}. ${f.length ? 'Preenchido: ' + f.join(', ') + '.' : 'Os campos já estavam preenchidos.'} Confira. <small class="muted">(${Math.round((Date.now() - t0) / 1000)} s)</small><span class="eq-fonte">${fonte}</span><small class="muted" style="display:block;margin-top:6px">Não é este? Toque em outra etapa (o que foi preenchido sai antes) ou em Limpar.</small></span><span class="actions"><button type="button" class="btn sm" data-act="eq-desfazer" data-p="${p}">✕ Não é este: limpar</button></span>${etapasHTML(tela, 0, ' data-errado="1"')}`, 'ok'),
+  erro: (msg, o) => eqAviso(p, `<span class="grow">❌ ${esc(msg)} ${o.codigo && !/^\d{8,14}$/.test(o.codigo) ? 'O código ficou no Nº de série. ' : ''}Tente outra etapa, outra foto, digite o nome (ex.: Notebook Dell Inspiron 15) ou preencha os campos.</span><span class="actions"><button type="button" class="btn sm" data-act="eq-dig" data-p="${p}">${ic('edit')}Digitar</button></span>${etapasHTML(tela, 0)}`),
+  acoes: () => `<button type="button" class="btn sm" data-act="eq-dig" data-p="${p}">${ic('edit')}Digitar</button>`,
+}; }
+/* aplica o achado no equipamento (tipo, marca, modelo, nº de série; e características da impressora) */
+function eqAplicarAchado(p, r, extra, ctx) {
+  window.EQ_ULT = { ...(window.EQ_ULT || {}), p, o: ctx.o, nivel: ctx.nivel, bk: ctx.bk };
+  const nomeR = r.nome || [r.marca, r.modelo].filter(Boolean).join(' ');
+  const modelo = r.modelo || (nomeR || '').replace(/^(impressora|multifuncional|notebook|monitor|tablet|celular|smartphone)\s+/i, '').replace(new RegExp('^' + (r.marca || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*', 'i'), '');
+  const tipo = TIPOS_EQ.includes(r.tipo) ? r.tipo : tipoDoTexto([r.tipo, r.categoria, r.subcategoria, nomeR].filter(Boolean).join(' '));
+  const f = eqSet(p, { tipo, marca: r.marca, modelo, serie: extra && extra.serie });
+  if (tipo === 'Impressora' || /impress|multifunc/i.test(tipo || '')) { const txt = [nomeR, r.modelo, r.categoria, r.subcategoria, r.descricao, Array.isArray(r.caracteristicas) ? r.caracteristicas.join(' ') : '', r.marca].filter(Boolean).join(' '), c = caracDe(txt); eqChkCarac(p, c, f);
+    const falta = ['tec', 'mf'].filter(x => c[x] == null); if (falta.length) eqCaracIA(p, r.marca, modelo, falta).then(c2 => { if (!c2) return; const f2 = []; eqChkCarac(p, { tec: c.tec || c2.tec, mf: c.mf != null ? c.mf : c2.mf }, f2); if (f2.length) toast('Preenchido também: ' + f2.join(', ') + '. Confira.', 5000); }); }
+  return { f, nomeR };
+}
+async function eqBusca(p, o, nivel, ret) { return buscaUnica(eqCfg(p), o, nivel, ret); }
+
 async function eqPorCodigo(p, code) { code = String(code || '').trim(); if (!code) return; return eqBusca(p, /\s/.test(code) && !/^\d[\d\s]*$/.test(code) ? { texto: code } : { codigo: code }); }
 function eqDigPor(p, code) { const box = $('#eq-dig-' + p), i = $('#eq-dig-in-' + p); if (!box || !i) return false; box.hidden = false; const b = document.querySelector(`[data-act="eq-dig"][data-p="${p}"]`); if (b) b.classList.add('on'); i.value = code; i.dispatchEvent(new Event('input', { bubbles: true })); try { i.focus(); i.select(); } catch { } return true; }
 async function eqPorFoto(p, file) { return eqBusca(p, { file }); }
@@ -13479,75 +13516,107 @@ function eqAviso(p, html, tipo) { const st = document.querySelector(`#eq-ler-${p
 function eqPontePlausivel(r, q) { const t = [r.nome, r.marca, r.modelo, r.categoria, r.tipo].filter(Boolean).join(' '); if (!t.trim()) return false; if (tipoDoTexto(t)) return true;
   const nt = norm(t); if (catMarcasDe(null).some(m => m.length >= 2 && new RegExp('\\b' + norm(m).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b').test(nt))) return true;
   return norm(q || '').split(/[^a-z0-9]+/).some(w => w.length >= 4 && !/^\d+$/.test(w) && nt.includes(w)); }
-async function eqBusca(p, o, nivel) {
+/* 39.9 (passo 2 da unificação): UM motor de pesquisa para as 3 telas.
+   buscaNucleo só PESQUISA e devolve o achado { r, extra, fonte } (não mexe na tela, então pode ser pausada e retomada).
+   buscaUnica cuida da tela, das etapas, do tempo e de Parar / Continuar / Recomeçar.
+   cfg (uma por tela) diz só o que muda: onde mostrar, como aplicar o achado no formulário e o que oferecer no erro. */
+async function buscaNucleo(cfg, o, nivel, op, aviso) {
+  let serie = '';
+  if (nivel === 1) { /* base da empresa primeiro (código, nome/modelo ou etiqueta lida no aparelho) */
+    aviso('Procurando na base da empresa…');
+    const loc = (o.codigo && bkPorCodigo(o.codigo)) || (o.texto && bkPorTexto(o.texto)) || null;
+    const fl = !loc && o.file ? await bkPorFoto(o.file, aviso) : null;
+    const R = loc || (fl && fl.r);
+    if (op.superada) return null;
+    if (R) return { r: R, extra: { serie: (fl && fl.serie) || R._serie || (o.codigo && !/^\d{8,14}$/.test(o.codigo) ? o.codigo : '') }, fonte: ` <small class="muted">· da base da empresa (${esc(R._base || 'catálogo')}), sem usar a internet</small>` };
+  }
+  if (o.codigo && /^\d{8,14}$/.test(o.codigo)) {
+    aviso('Procurando nas bases públicas de códigos de barras…');
+    const r = await comPrazo(buscarProdutoNet(o.codigo), 20000, 'ia_lenta').catch(e => { if (e && e.code === 'ia_parado') throw e; return null; });
+    if (op.superada) return null;
+    if (r && r.nome) return { r, extra: {} };
+  }
+  if (nivel === 1 && buscaOk()) { /* a ponte de busca (internet, sem IA) antes da IA */
+    const serieP = o.codigo && !/^\d{8,14}$/.test(o.codigo) ? o.codigo : '';
+    /* 24.3: nº de série sozinho não vai para a pesquisa na internet (acha qualquer página); vai o texto da foto ou o digitado */
+    const rp0 = await pontePesq({ file: o.file, codigo: serieP ? '' : o.codigo, texto: o.texto, aviso });
+    const rp = rp0 && (!cfg.valida || cfg.valida(rp0, [o.texto, o.codigo].filter(Boolean).join(' '))) ? rp0 : null;
+    if (op.superada) return null;
+    if (rp0 && !rp) aviso('A pesquisa na internet achou uma página que não é do item: ignorada.');
+    if (rp) return { r: rp, extra: { serie: serieP }, fonte: rp._fonteTxt || ' <small class="muted">· achado pela ponte de busca, sem usar a IA</small>' };
+  }
+  /* UMA pesquisa só com tudo junto: todas as fotos, o texto e o código */
+  const fotosP = o.files && o.files.length ? o.files : (o.file ? [o.file] : []);
+  if (fotosP.length) {
+    aviso('Procurando código de barras ou QR nas fotos…');
+    let cod = ''; for (const ff of fotosP) { try { const c = await comPrazo(lerCodigo(ff), 8000, 'ia_lenta'); if (c && !cod) cod = String(c).trim(); } catch (e) { if (e && e.code === 'ia_parado') throw e; } }
+    if (cod) { if (/^\d{8,14}$/.test(cod)) { const r = await comPrazo(buscarProdutoNet(cod), 15000, 'ia_lenta').catch(() => null); if (r && r.nome) return { r, extra: {} }; } else serie = cod; }
+    const extraP = (o.texto ? ` Texto informado: "${o.texto}".` : '') + (o.codigo ? ` Código informado: "${o.codigo}".` : '');
+    if (cfg.lerEtiqueta) { aviso('Lendo a etiqueta (modelo e nº de série)…'); try { const r0 = normJ(await comPrazo(claudeLerFoto(fotosP, `Foto de um equipamento de informática/eletrônico (ou da etiqueta dele) para uma ordem de serviço no Brasil. Responda SOMENTE um JSON com: "tipo" (um destes: ${TIPOS_EQ.join(', ')}), "marca", "modelo" (modelo comercial ou código de modelo da etiqueta), "serie" (S/N, Serial ou Service Tag, só se legível), "confianca" ("alta", "media" ou "baixa"). Deixe vazio o que não der para ler. Não invente.` + extraP, aviso), 45000, 'ia_lenta'));
+      serie = String(r0.serie || '').replace(/\s+/g, '') || serie;
+      if (r0.marca && r0.modelo && nivel === 1) return { r: r0, extra: { serie } };
+    } catch (e) { if (e && /^ia_(parado|pausada)$/.test(e.code)) throw e; } }
+    aviso('Identificando pela pesquisa de produtos…');
+    const r = normIA(await comPrazo(prodBuscarIA({ files: fotosP, codigo: o.codigo, texto: o.texto, aviso, nivel, semBase: true, _semPonte: true }), 100000, 'ia_lenta'));
+    if (r.nome || r.modelo || r.marca) return { r, extra: { serie } };
+    throw { code: 'nada' };
+  }
+  aviso(o.codigo ? 'Não está nas bases públicas: pesquisando pela IA…' : 'Pesquisando pelo nome…');
+  const r = normIA(await comPrazo(prodBuscarIA({ codigo: o.codigo, texto: o.texto, aviso, nivel, semBase: true, _semPonte: true }), 100000, 'ia_lenta'));
+  if (!r.nome && !r.modelo && !r.marca) throw { code: 'nada' };
+  return { r, extra: { serie: o.codigo && !/^\d{8,14}$/.test(o.codigo) ? o.codigo : '' } };
+}
+/* pausa: a pesquisa continua por trás; Continuar volta a esperar (ou mostra na hora, se já terminou); Recomeçar faz uma pesquisa nova */
+function buscaPausaMostrar(cfg, o, nivel, op, tarefa, t0) {
+  IA_PAUSA = { tipo: 'busca', cfg, o, nivel, op, tarefa, t0, retomar: () => buscaUnica(cfg, o, nivel, { op, tarefa, t0 }), novo: () => buscaUnica(cfg, o, nivel) };
+  cfg.mostrar(`<span class="grow"><b>Pesquisa parada.</b> Ela continua por trás por alguns instantes: toque em <b>Continuar</b> para voltar a esperar o resultado, ou em <b>Recomeçar</b> para pesquisar de novo. Também dá para seguir pela foto ou digitando.</span><span class="actions"><button type="button" class="btn sm primary" data-act="ia-continuar">${ic('search')}Continuar</button><button type="button" class="btn sm" data-act="ia-recomecar">↻ Recomeçar</button>${cfg.acoes()}</span>`, '');
+}
+function buscaAplicar(cfg, o, nivel, res, t0) {
+  const r = res.r, extra = res.extra || {};
+  let bk = {}; try { bk = (r._base || !cfg.guardar) ? {} : (cfg.guardar(o, r, extra) || {}); } catch { }
+  const { f, nomeR } = cfg.aplicar(r, extra, { o, nivel, bk, t0 }) || { f: [], nomeR: '' };
+  cfg.sucesso(r, f, nomeR, res.fonte || '', t0);
+}
+function buscaErro(cfg, o, nivel, e) {
+  const msg = e && e.code === 'ia_parado' ? 'Pesquisa parada.' : e && e.code === 'nada' ? 'Não encontrei este ' + cfg.item + '.' : e && e.code === 'ia_lenta' ? 'A pesquisa demorou demais.' : fotoErroMsg(e);
+  cfg.erro(msg, o, e, nivel);
+}
+async function buscaUnica(cfg, o, nivel, ret) {
   nivel = Math.max(1, Math.min(3, +nivel || 1));
-  const tela = 'eq-ler-' + p, op = iaOpIni(tela), t0 = Date.now(); let etapa = 'Começando…';
+  const tela = cfg.tela;
+  let op, tarefa, t0;
+  if (ret && ret.op && ret.op === IA_OP) { op = ret.op; tarefa = ret.tarefa; t0 = ret.t0; op.pausada = false; }
+  else { op = iaOpIni(tela); op.viva = () => (cfg.viva ? cfg.viva() : !!document.getElementById(tela)); t0 = Date.now(); if (cfg.inicio) cfg.inicio(o, nivel); }
   const nome = junDesc(o, true);
   PULAR_O[tela] = o;
-  const pinta = () => { if (IA_OP !== op) return; eqAviso(p, `<span class="grow"><span class="spin" aria-hidden="true"></span> <b>Pesquisando o equipamento</b> (${NIVEL_NOME[nivel]}, ${nivel} de 3) por ${nome} · <b>${Math.round((Date.now() - t0) / 1000)} s</b><br><small>${esc(etapa)}</small></span>${pararBtn()}${etapasHTML(tela, nivel, '', true)}`, 'info'); };
-  const aviso = t => { etapa = t; pinta(); }; pinta(); const iv = setInterval(() => { if (IA_OP !== op || !document.getElementById(tela)) { clearInterval(iv); return; } pinta(); }, 1000);
+  let etapa = op.ult || cfg.etapa0 || 'Começando…';
+  const viva = () => (cfg.viva ? cfg.viva() : !!document.getElementById(tela));
+  const pinta = () => { if (IA_OP !== op || op.pausada) return; if (cfg.pinta) return cfg.pinta(nivel, t0, etapa); cfg.mostrar(`<span class="grow"><span class="spin" aria-hidden="true"></span> <b>Pesquisando ${cfg.oque}</b> (${NIVEL_NOME[nivel]}, ${nivel} de 3) por ${nome} · <b>${Math.round((Date.now() - t0) / 1000)} s</b><br><small>${esc(etapa)}</small></span>${pararBtn()}${etapasHTML(tela, nivel, '', true)}`, 'info'); };
+  const aviso = t => { etapa = op.ult = t; pinta(); };
+  const iv = setInterval(() => { if (IA_OP !== op || !viva()) { clearInterval(iv); return; } pinta(); }, 1000);
   const fim = () => { clearInterval(iv); iaOpFim(op); };
-  const deNovo = ''; window.EQ_ULT = { p, o, nivel }; /* global: o M da janela muda quando abre outra (ex.: ajuste da foto) e o “Pesquisar de novo” ficava sem saber o que repetir */
-  const preencher = (r, extra) => { if (op.superada) return; let bk = {}; try { bk = (r && r._base) ? {} : (bkGuardar(o, normIA(r), { serie: extra && extra.serie, origem: 'pesquisado na entrada de OS' }) || {}); } catch { } window.EQ_ULT = { ...(window.EQ_ULT || {}), p, o, nivel, bk }; const nomeR = r.nome || [r.marca, r.modelo].filter(Boolean).join(' ');
-    const modelo = r.modelo || (nomeR || '').replace(/^(impressora|multifuncional|notebook|monitor|tablet|celular|smartphone)\s+/i, '').replace(new RegExp('^' + (r.marca || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*', 'i'), '');
-    const tipo = TIPOS_EQ.includes(r.tipo) ? r.tipo : tipoDoTexto([r.tipo, r.categoria, r.subcategoria, nomeR].filter(Boolean).join(' '));
-    const f = eqSet(p, { tipo, marca: r.marca, modelo, serie: extra && extra.serie });
-    if (tipo === 'Impressora' || /impress|multifunc/i.test(tipo || '')) { const txt = [nomeR, r.modelo, r.categoria, r.subcategoria, r.descricao, Array.isArray(r.caracteristicas) ? r.caracteristicas.join(' ') : '', r.marca].filter(Boolean).join(' '), c = caracDe(txt); eqChkCarac(p, c, f);
-      const falta = ['tec', 'mf'].filter(x => c[x] == null); if (falta.length) eqCaracIA(p, r.marca, modelo, falta).then(c2 => { if (!c2) return; const f2 = []; eqChkCarac(p, { tec: c.tec || c2.tec, mf: c.mf != null ? c.mf : c2.mf }, f2); if (f2.length) toast('Preenchido também: ' + f2.join(', ') + '. Confira.', 5000); }); }
-    eqAviso(p, `<span class="grow">✅ <b>Identificado:</b> ${esc(nomeR || '—')}${r.confianca === 'baixa' ? ' <b>(pouca certeza)</b>' : ''}. ${f.length ? 'Preenchido: ' + f.join(', ') + '.' : 'Os campos já estavam preenchidos.'} Confira. <small class="muted">(${Math.round((Date.now() - t0) / 1000)} s)</small><span class="eq-fonte"></span><small class="muted" style="display:block;margin-top:6px">Não é este? Toque em outra etapa (o que foi preenchido sai antes) ou em Limpar.</small></span><span class="actions"><button type="button" class="btn sm" data-act="eq-desfazer" data-p="${p}">✕ Não é este: limpar</button></span>${etapasHTML(tela, 0, ' data-errado="1"')}`, 'ok'); };
+  if (!tarefa) tarefa = cfg.nucleo ? cfg.nucleo(o, nivel, op, aviso) : buscaNucleo(cfg, o, nivel, op, aviso);
+  tarefa.catch(() => { });
+  pinta();
   try {
-    let serie = '';
-    if (nivel === 1) { /* v17: base da empresa primeiro (código, nome/modelo ou etiqueta lida no aparelho) */
-      aviso('Procurando na base da empresa…');
-      const loc = (o.codigo && bkPorCodigo(o.codigo)) || (o.texto && bkPorTexto(o.texto)) || null;
-      const fl = !loc && o.file ? await bkPorFoto(o.file, aviso) : null;
-      const R = loc || (fl && fl.r);
-      if (op.superada) return;
-      if (R) { fim(); const sr = (fl && fl.serie) || R._serie || (o.codigo && !/^\d{8,14}$/.test(o.codigo) ? o.codigo : ''); preencher(R, { serie: sr }); const st = document.querySelector(`#eq-ler-${p} .eq-st .eq-fonte`); if (st) st.insertAdjacentHTML('beforeend', ` <small class="muted">· da base da empresa (${esc(R._base || 'catálogo')}), sem usar a internet</small>`); return; }
-    }
-    if (o.codigo && /^\d{8,14}$/.test(o.codigo)) {
-      aviso('Procurando nas bases públicas de códigos de barras…'); const r = await comPrazo(buscarProdutoNet(o.codigo), 20000, 'ia_lenta').catch(e => { if (e && e.code === 'ia_parado') throw e; return null; });
-      if (op.superada) return;
-      if (r && r.nome) { fim(); preencher(r); return; }
-    } else if (o.codigo) { eqSet(p, { serie: o.codigo }); }
-    if (nivel === 1 && buscaOk()) { /* v464: a ponte de busca antes da IA */
-      let serieP = o.codigo && !/^\d{8,14}$/.test(o.codigo) ? o.codigo : '';
-      /* 24.3: nº de série sozinho não vai para a pesquisa na internet (acha qualquer página, ex.: “Fundos | ANBIMA Data”); vai o texto da foto ou o digitado */
-      const rp0 = await pontePesq({ file: o.file, codigo: serieP ? '' : o.codigo, texto: o.texto, aviso });
-      const rp = rp0 && eqPontePlausivel(rp0, [o.texto, o.codigo].filter(Boolean).join(' ')) ? rp0 : null;
-      if (op.superada) return;
-      if (rp0 && !rp) aviso('A pesquisa na internet achou uma página que não é de equipamento: ignorada.');
-      if (rp) { fim(); preencher(rp, { serie: serieP }); const st = document.querySelector(`#eq-ler-${p} .eq-st .eq-fonte`); if (st) st.insertAdjacentHTML('beforeend', ' <small class="muted">· achado pela ponte de busca, sem usar a IA</small>'); return; }
-    }
-    /* 39.6: UMA pesquisa só com tudo junto: todas as fotos, o texto e o código */
-    const fotosP = o.files && o.files.length ? o.files : (o.file ? [o.file] : []);
-    if (fotosP.length) {
-      aviso('Procurando código de barras ou QR nas fotos…');
-      let cod = ''; for (const ff of fotosP) { try { const c = await comPrazo(lerCodigo(ff), 8000, 'ia_lenta'); if (c && !cod) cod = String(c).trim(); } catch (e) { if (e && e.code === 'ia_parado') throw e; } }
-      if (cod) { if (/^\d{8,14}$/.test(cod)) { const r = await comPrazo(buscarProdutoNet(cod), 15000, 'ia_lenta').catch(() => null); if (r && r.nome) { fim(); preencher(r); return; } } else serie = cod; }
-      aviso('Lendo a etiqueta (modelo e nº de série)…');
-      const extraP = (o.texto ? ` Texto informado: "${o.texto}".` : '') + (o.codigo ? ` Código informado: "${o.codigo}".` : '');
-      try { const r0 = normJ(await comPrazo(claudeLerFoto(fotosP, `Foto de um equipamento de informática/eletrônico (ou da etiqueta dele) para uma ordem de serviço no Brasil. Responda SOMENTE um JSON com: "tipo" (um destes: ${TIPOS_EQ.join(', ')}), "marca", "modelo" (modelo comercial ou código de modelo da etiqueta), "serie" (S/N, Serial ou Service Tag, só se legível), "confianca" ("alta", "media" ou "baixa"). Deixe vazio o que não der para ler. Não invente.` + extraP, aviso), 45000, 'ia_lenta'));
-        serie = String(r0.serie || '').replace(/\s+/g, '') || serie;
-        if (r0.marca && r0.modelo && nivel === 1) { fim(); preencher(r0, { serie }); return; }
-      } catch (e) { if (e && /^ia_(parado|pausada)$/.test(e.code)) throw e; }
-      aviso('Identificando pela pesquisa de produtos…');
-      const r = normIA(await comPrazo(prodBuscarIA({ files: fotosP, codigo: o.codigo, texto: o.texto, aviso, nivel, semBase: true, _semPonte: true }), 100000, 'ia_lenta')); fim();
-      if (r.nome || r.modelo || r.marca) { preencher(r, { serie }); return; }
-      throw { code: 'nada' };
-    }
-    aviso(o.codigo ? 'Não está nas bases públicas: pesquisando pela IA…' : 'Pesquisando pelo nome…');
-    const r = normIA(await comPrazo(prodBuscarIA({ codigo: o.codigo, texto: o.texto, aviso, nivel, semBase: true, _semPonte: true }), 100000, 'ia_lenta')); fim();
-    if (!r.nome && !r.modelo && !r.marca) throw { code: 'nada' };
-    preencher(r, { serie: o.codigo && !/^\d{8,14}$/.test(o.codigo) ? o.codigo : '' });
-  } catch (e) { fim(); if (op.superada || !document.getElementById(tela)) return;
-    const msg = e && e.code === 'ia_parado' ? 'Pesquisa parada.' : e && e.code === 'nada' ? 'Não encontrei este equipamento.' : e && e.code === 'ia_lenta' ? 'A pesquisa demorou demais.' : fotoErroMsg(e);
-    eqAviso(p, `<span class="grow">❌ ${esc(msg)} ${o.codigo && !/^\d{8,14}$/.test(o.codigo) ? 'O código ficou no Nº de série. ' : ''}Tente outra etapa, outra foto, digite o nome (ex.: Notebook Dell Inspiron 15) ou preencha os campos.</span><span class="actions"><button type="button" class="btn sm" data-act="eq-dig" data-p="${p}">${ic('edit')}Digitar</button></span>${etapasHTML(tela, 0)}`); }
+    const res = await iaEsperar(op, tarefa);
+    fim();
+    if (op.superada || !res) return;
+    buscaAplicar(cfg, o, nivel, res, t0); IA_PAUSA = { tipo: 'busca', cfg, o, nivel, novo: () => buscaUnica(cfg, o, nivel) };
+  } catch (e) {
+    if (e && e.code === 'ia_pausada') { clearInterval(iv); buscaPausaMostrar(cfg, o, nivel, op, tarefa, t0); return; }
+    fim(); if (op.superada || !viva()) return;
+    buscaErro(cfg, o, nivel, e);
+  }
 }
+
 /* v464: TUDO pela ponte de busca primeiro (equipamento da OS, fotos do produto e qualquer pesquisa de produto): só se a ponte não achar é que a IA entra.
    A mesma pesquisa não é repetida na ponte em menos de 2 minutos (não gasta crédito duas vezes). */
 const PONTE_ULT = { q: '', t: 0, achou: false };
 async function pontePesq(a) { if (!buscaOk()) return null; a = a || {}; const av = t => { try { if (a.aviso) a.aviso(t); } catch { } };
+  /* 39.9: a foto vai primeiro para o Lens (internet, sem IA), se estiver ligado nas configurações */
+  if (a.file && buscaCfg().lens) { av('🔎 Procurando a foto na internet (Lens, sem IA)…'); let rl = null; try { const img = await blobB64(await imgReduzIA(a.file)); rl = await buscaSemIA('lens', { imagem: img }, 35000); try { const c = { ...buscaCfg() }, ym = lensYM(); c.lensUso = { [ym]: ((c.lensUso || {})[ym] || 0) + 1 }; save('ajustes', 'busca-cfg', c); } catch { } } catch { rl = null; }
+    if (rl && rl.produto && rl.produto.nome) { let loja = ''; try { loja = new URL(rl.produto.fonte_url).hostname.replace(/^www\./, ''); } catch { } return { ...rl.produto, precos: rl.precos || [], imagens: rl.imagens || [], _fontes: (rl.paginas || []).map(x => ({ url: x.url })), _semIA: true, _fonteTxt: '<b>Achado SEM usar a IA</b>' + (loja ? ' em ' + esc(loja) : '') + (rl.lens && rl.lens.rotulo ? ' (Lens: “' + esc(rl.lens.rotulo) + '”)' : '') + '.' }; } }
   let q = [a.texto, a.codigo && !/^\d{8,14}$/.test(a.codigo) ? a.codigo : (a.codigo || '')].filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
   if (!q && a.file) { av('Lendo o texto da foto no próprio aparelho (sem IA)…'); try { q = (await ocrTexto(a.file, t => av(t))).replace(/\s+/g, ' ').trim().slice(0, 120); } catch { q = ''; } }
   if (q.length < 3) return null; const k = norm(q);
@@ -13623,24 +13692,6 @@ ACT['jun-lens-sh'] = async el => { const J = JUN[M.lensK] || {}; const f0 = (J.f
   try { if (matchMedia('(pointer:coarse)').matches && navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: 'Pesquisar com o Google Lens' }); toast('Escolheu “Google Lens”? Depois volte aqui e cole o nome ou o código encontrado.', 9000); setTimeout(() => { try { $('#lens-txt') && $('#lens-txt').focus(); } catch { } }, 400); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
   try { const u = URL.createObjectURL(f), a = document.createElement('a'); a.href = u; a.download = 'produto-lens.jpg'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); } catch { }
   abrirExterno('https://lens.google.com/'); toast('A foto foi salva (produto-lens.jpg, em Downloads). No Google Lens, arraste a foto ou toque em “enviar um arquivo”. Depois volte aqui e cole o que ele achou.', 10000); };
-{ const _pie = prodIAExecutar; prodIAExecutar = async function (o, ret) {
-    if (ret || (o && (o.nivel || o._semIA)) || !buscaOk()) return _pie.apply(this, arguments);
-    const box = $('#p-busca'); if (!box) return false; const seq = ++BUSCA_SEQ; PULAR_O['p-busca'] = { ...o, _semIA: true };
-    const st = t => { if (seq !== BUSCA_SEQ) return; const b = $('#p-busca'); if (!b) return; b.hidden = false; b.className = 'banner info'; b.innerHTML = `<span class="grow">${t}</span>${pararBtn()}${etapasHTML('p-busca', 1, '', true)}`; };
-    let r = null;
-    try {
-      let q = [o.texto, o.codigo].filter(Boolean).join(' ').trim();
-      if (o.file && buscaCfg().lens) { st('🔎 Procurando a foto na internet (Lens, sem IA)…'); try { const img = await blobB64(await imgReduzIA(o.file)); r = await buscaSemIA('lens', { imagem: img }, 35000); try { const c = { ...buscaCfg() }, ym = lensYM(); c.lensUso = { [ym]: ((c.lensUso || {})[ym] || 0) + 1 }; save('ajustes', 'busca-cfg', c); } catch { } } catch { r = null; } }
-      if ((!r || !r.produto) && o.file && !q) { st('📷 Lendo o texto da foto no próprio celular (sem IA)…'); try { q = (await ocrTexto(o.file, t => st(esc(t)))).replace(/\s+/g, ' ').trim().slice(0, 120); } catch { q = ''; } }
-      if ((!r || !r.produto) && q.length >= 3) { st(`🌐 Pesquisando na internet sem IA: “${esc(q.slice(0, 60))}”…`); r = await buscaSemIA('busca', { q }); }
-    } catch (e) { r = null; }
-    if (seq !== BUSCA_SEQ || !$('#p-busca')) return false;
-    if (r && r.produto && r.produto.nome) {
-      const n = normIA({ ...r.produto, precos: r.precos || [], imagens: r.imagens || [], _fontes: (r.paginas || []).map(p => ({ url: p.url })) }); PROD_IA_ULT = n; const f = prodAplicarIA(n, false); try { prodFotosOferecer(n, o.file); } catch { }
-      const b = $('#p-busca'); if (b) { b.className = 'banner info'; let loja = ''; try { loja = new URL(r.produto.fonte_url).hostname.replace(/^www\./, ''); } catch { } b.innerHTML = prodIAResumo(n, f) + `<p class="muted" style="margin:6px 0 0;font-size:.82rem">✅ Achado SEM usar a IA${loja ? ' em ' + esc(loja) : ''}${r.lens && r.lens.rotulo ? ' (Lens: “' + esc(r.lens.rotulo) + '”)' : ''}.  Não está certo? Toque em outra etapa (2 e 3 usam a IA):</p>${etapasHTML('p-busca', 0)}`; }
-      return true; }
-    const b = $('#p-busca'); if (b) b.innerHTML = '<span class="grow">Não achei sem IA. Passando para a IA…</span>';
-    return _pie.call(this, { ...o, nivel: 1 }); }; }
 /* v463: créditos do Firecrawl sempre à vista na área da pesquisa sem IA (ponte 1.3+); consultar não gasta crédito */
 let BC_CRED = (() => { try { return JSON.parse(lsGet('bancada-fc-cred') || 'null'); } catch { return null; } })(), BC_CRED_IND = false;
 function bcCredGuardar(c) { BC_CRED = c; try { lsSet('bancada-fc-cred', JSON.stringify(c)); } catch { } try { document.querySelectorAll('.bc-chip-w').forEach(w => { w.innerHTML = bcChipHTML(true); }); } catch { } try { if (S.route === 'config') scheduleRender(); } catch { } }
@@ -15788,11 +15839,11 @@ document.addEventListener('change', e => { const t = e.target; if (t && t.matche
 setTimeout(() => { try { ACT_PERM['iat-cod-ok'] = ''; AJUDA['iat-cod-ok'] = 'Procura o código digitado nas bases públicas e na IA, sem cadastrar nada. Ex.: 7891234567895.'; } catch { } }, 0);
 ACT['ia-parar'] = () => { const tinha = !!IA_OP; if (IA_OP && IA_OP.pausar && !IA_OP.pausada) { IA_OP.pausar(); return; } iaParar(); try { BUSCA_SEQ++; } catch { } const box = $('#p-busca'); if (box && !tinha && /Buscando/.test(box.textContent)) { box.className = 'banner'; box.innerHTML = `<span class="grow">Pesquisa parada. Preencha pela foto ou digitando o que está escrito na caixa:</span><span class="actions">${fotoIdBtn()}<button type="button" class="btn sm" data-act="p-desc-abrir">${ic('edit')}Digitar</button></span>`; } toast(tinha ? 'Pesquisa parada.' : 'Nenhuma pesquisa em andamento.'); };
 /* fechou a janela da pesquisa: para a pesquisa junto */
-new MutationObserver(() => { IA_OPS.filter(o => o.vivo && o.tela && !document.getElementById(o.tela)).forEach(o => iaParar(true, o)); }).observe(document.getElementById('modals'), { childList: true, subtree: true });
+new MutationObserver(() => { IA_OPS.filter(o => o.vivo && o.tela && (o.viva ? !o.viva() : !document.getElementById(o.tela))).forEach(o => iaParar(true, o)); }).observe(document.getElementById('modals'), { childList: true, subtree: true });
 setTimeout(() => { try { ACT_PERM['ia-parar'] = ''; AJUDA['ia-parar'] = 'Para na hora a pesquisa do produto na IA. Ex.: a IA está demorando e você prefere digitar.'; } catch { } }, 0);
 ACT['iat-de-novo'] = () => { iaParar(); closeModal(); ACT['ia-testar'](); };
-ACT['ia-continuar'] = () => { const p = IA_PAUSA; if (!p || !p.op) { toast('A pesquisa já terminou. Toque em Recomeçar.'); return; } if (p.op !== IA_OP) { toast('Esta pesquisa foi cancelada. Toque em Recomeçar.'); return; } IA_PAUSA = null; if (p.tipo === 'cad') prodIAExecutar(p.o, p); else iaTesteProduto(p.o, p); };
-ACT['ia-recomecar'] = () => { const p = IA_PAUSA; if (!p) { toast('Não há pesquisa para recomeçar.'); return; } IA_PAUSA = null; if (p.op && p.op === IA_OP) iaParar(); if (p.tipo === 'cad') prodIAExecutar(p.o); else iaTesteProduto(p.o, { row: p.row }); };
+ACT['ia-continuar'] = () => { const p = IA_PAUSA; if (!p || !p.op) { toast('A pesquisa já terminou. Toque em Recomeçar.'); return; } if (p.op !== IA_OP) { toast('Esta pesquisa foi cancelada. Toque em Recomeçar.'); return; } IA_PAUSA = null; if (p.retomar) return p.retomar(); if (p.tipo === 'cad') prodIAExecutar(p.o, p); else iaTesteProduto(p.o, p); };
+ACT['ia-recomecar'] = () => { const p = IA_PAUSA; if (!p) { toast('Não há pesquisa para recomeçar.'); return; } IA_PAUSA = null; if (p.op && p.op === IA_OP) iaParar(); if (p.novo) return p.novo(); if (p.tipo === 'cad') prodIAExecutar(p.o); else iaTesteProduto(p.o, { row: p.row }); };
 setTimeout(() => { try { Object.assign(ACT_PERM, { 'ia-continuar': '', 'ia-recomecar': '', 'iat-de-novo': '' }); Object.assign(AJUDA, { 'ia-continuar': 'Volta a esperar o resultado da pesquisa que foi parada. Se ela já terminou, mostra na hora.', 'ia-recomecar': 'Começa a pesquisa de novo, do zero. Ex.: a IA deu erro de sobrecarga e você quer tentar outra vez.', 'iat-de-novo': 'Faz o teste da IA de novo, do começo.' }); } catch { } }, 0);
 /* v17: toda "Tirar foto" do aplicativo usa a câmera aqui dentro (o Chrome não vai para segundo plano, então o Android não fecha o aplicativo).
    A foto entra no mesmo campo de antes, como se viesse da câmera do celular: nada mais muda. "Usar a câmera do celular" continua disponível. */
@@ -19024,7 +19075,7 @@ function pfeBarra() {
   const b = $('#p-busca'); if (!b || !PFE || PFE.box !== b) return; let bar = $('#pfe-bar'); const n = pfeProntas().length;
   if (!n) { if (bar) bar.hidden = true; return; }
   if (!bar) { b.insertAdjacentHTML('afterend', '<div id="pfe-bar" class="pfe-bar" style="grid-column:1/-1"></div>'); bar = $('#pfe-bar'); }
-  const html = `<button type="button" class="btn sm" data-act="pfe-abrir">🖼 Escolher fotos para o cadastro (${n})</button>`; if (bar.innerHTML !== html) bar.innerHTML = html; bar.hidden = false;
+  const html = `<button type="button" class="btn sm primary" data-act="pfe-direto" title="Inclui neste produto as fotos da pesquisa que ainda não estão no cadastro">📥 Incluir neste produto (${n})</button><button type="button" class="btn sm" data-act="pfe-abrir">🖼 Escolher fotos para o cadastro (${n})</button>`; if (bar.innerHTML !== html) bar.innerHTML = html; bar.hidden = false;
 }
 function pfeAutoAbrir() {
   const P = PFE; if (!P || P.aberto || P.auto || !$('#p-busca')) return;
@@ -19191,13 +19242,18 @@ JUN_FN.nota = async (k, o) => {
     if (info && !o._semSefaz) { const fo0 = S.fornecedores.find(f => String(f.doc || '').replace(/\D/g, '') === info.cnpj); if (!fo0) cnpjFaixa(info.cnpj); }
     if (info && !o._semSefaz && !o._escolha && buscaOk() && /^https?:\/\//i.test(String(o.codigo || ''))) { notaSefaz(k, o, info); return; }
     notaSt(info ? `<span class="grow" style="flex-basis:100%">QR code da NFC-e lido: nota nº <b>${esc(info.numero)}</b>${S.fornecedores.find(f => String(f.doc || '').replace(/\D/g, '') === info.cnpj) ? ', fornecedor encontrado' : ` (CNPJ ${esc(info.cnpj)} não cadastrado)`}. O QR não traz os itens: falta a <b>foto da nota</b>.</span><span class="actions" style="flex-basis:100%;justify-content:flex-start;gap:6px"><button type="button" class="btn sm primary" data-act="nota-foto-ja" data-k="${esc(k)}" data-m="cam">📷 Tirar foto da nota</button><button type="button" class="btn sm" data-act="nota-foto-ja" data-k="${esc(k)}" data-m="gal">🖼 Escolher da galeria</button></span><span class="grow" style="flex-basis:100%;font-size:.82rem">Depois da foto, a leitura dos produtos começa sozinha.` : 'Junte a foto da nota (ou o texto dela) para ler os itens.', info ? 'warn' : 'warn'); try { const b = $('#cp-nota-st'); if (b) { b.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); b.classList.remove('pisca'); void b.offsetWidth; b.classList.add('pisca'); } } catch { } JUN_AUTO[k] = Date.now(); return; }
-  const nivel = Math.max(1, Math.min(3, +o.nivel || 1)), t0 = Date.now(), seq = (M.notaSeq = (M.notaSeq || 0) + 1); let etapaTxt = 'Mandando a foto…';
+  const nivel = Math.max(1, Math.min(3, +o.nivel || 1));
   M.notaO = { ...o }; delete M.notaO.nivel;
-  const pinta = () => { if (M.notaSeq !== seq) return; notaSt(`<span class="grow"><span class="spin" aria-hidden="true"></span> <b>Lendo a nota</b> (${NOTA_ETAPA[nivel]}, ${nivel} de 3) · <b>${Math.round((Date.now() - t0) / 1000)} s</b><br><small>${esc(etapaTxt)}</small></span>${etapasHTML('cp-nota', nivel, '', true)}`); };
-  pinta(); const iv = setInterval(() => { if (M.notaSeq !== seq || !$('#cp-nota-st')) { clearInterval(iv); return; } pinta(); }, 1000);
-  const fim = () => clearInterval(iv);
-  let r; try { r = o.pronto ? o.pronto : await notaLerIA(o, nivel, t => { etapaTxt = String(t || '').replace(/produto|equipamento/gi, 'nota'); pinta(); }); } catch (e) { fim(); if (M.notaSeq !== seq) return; notaSt(`<span class="grow">❌ Não consegui ler a nota (${NOTA_ETAPA[nivel]}): ${esc(iaErroMsg(e || {}))} Tente a próxima etapa, outra foto (bem de perto, reta e com luz) ou digite os itens.</span>${etapasHTML('cp-nota', Math.min(3, nivel + 1), '', false)}`, 'warn'); return; }
-  fim(); if (M.notaSeq !== seq) return;
+  return buscaUnica(notaCfg(k, o, info), o, nivel);
+};
+/* 39.9: a leitura da nota usa o MESMO motor das outras telas (Parar, etapas, Continuar e Recomeçar). Aqui fica só o que é da compra. */
+function notaCfg(k, o, info) { return {
+  p: k, tela: 'cp-nota', oque: 'a nota', item: 'nota', etapa0: 'Mandando a foto…',
+  viva: () => !!$('#cp-nota-st') && !!M.compra,
+  mostrar: (h, kind) => notaSt(h, kind),
+  pinta: (nivel, t0, etapaTxt) => notaSt(`<span class="grow"><span class="spin" aria-hidden="true"></span> <b>Lendo a nota</b> (${NOTA_ETAPA[nivel]}, ${nivel} de 3) · <b>${Math.round((Date.now() - t0) / 1000)} s</b><br><small>${esc(etapaTxt)}</small></span>${pararBtn()}${etapasHTML('cp-nota', nivel, '', true)}`),
+  nucleo: (oo, nivel, op, aviso) => (oo.pronto ? Promise.resolve(oo.pronto) : notaLerIA(oo, nivel, t => aviso(String(t || '').replace(/produto|equipamento/gi, 'nota')))).then(r => (op.superada ? null : { r, extra: {}, fonte: '' })),
+  aplicar: async (r0, extra, ctx) => { const nivel = ctx.nivel, t0 = ctx.t0; let r = r0;
   if (typeof r === 'string') { try { r = JSON.parse(r.replace(/^[^{]*/, '').replace(/[^}]*$/, '')); } catch { r = null; } }
   const nN = x => typeof x === 'number' ? x : /^\d+\.\d+$/.test(String(x || '').trim()) ? parseFloat(x) : num(x); const r4n = x => Math.round(x * 10000) / 10000;
   const itens = ((r && r.itens) || []).map(x => ({ codigo: String(x.codigo || '').trim(), ean: String(x.ean || '').replace(/\D/g, ''), descricao: String(x.descricao || '').trim(), qtd: nN(x.qtd) || 1, un: String(x.unidade || ''), custo: r4n(nN(x.valor_total) && nN(x.qtd) ? nN(x.valor_total) / nN(x.qtd) : nN(x.valor_unit)) })).filter(x => x.descricao); /* v445: custo com 4 casas (300 × 0,3333) e número da IA com ponto decimal */
@@ -19211,7 +19267,11 @@ JUN_FN.nota = async (k, o) => {
   else if (fo) setTimeout(() => { const b = $('#cp-nota-st'); if (b) b.insertAdjacentHTML('beforeend', `<span class="grow" style="flex-basis:100%;font-size:.85rem">🏢 Fornecedor: <b>${esc(empRot(fo))}</b> (achado pelo ${cnpj && String(fo.doc || '').replace(/\D/g, '') === cnpj ? 'CNPJ' : 'nome'}).</span>`); }, 60);
   M.nota = { itens: itens.map(it => { const C = notaCandidatos(it, fornId), top = C[0]; const certo = top && top.n >= 99; return { ...it, C, esc: top && top.n >= 45 ? top.p.id : (C.length ? top.p.id : 'novo'), certo }; }), fornId, r: r || {}, fornNome: (r && r.fornecedor) || '', cnpj };
   notaDiverg();
-};
+  },
+  sucesso: () => { },
+  erro: (msg, oo, e, nivel) => notaSt(`<span class="grow">❌ Não consegui ler a nota (${NOTA_ETAPA[nivel]}): ${esc(iaErroMsg(e || {}))} Tente a próxima etapa, outra foto (bem de perto, reta e com luz) ou digite os itens.</span>${etapasHTML('cp-nota', Math.min(3, nivel + 1), '', false)}`, 'warn'),
+  acoes: () => '',
+}; }
 function notaDiverg() {
   const N = M.nota; if (!N) return; const dv = N.itens.filter(i => !i.certo).length;
   const op = it => [...it.C.map(c => `<option value="${esc(c.p.id)}"${it.esc === c.p.id ? ' selected' : ''}>${esc(c.p.nome)}${c.n >= 99 ? ' ✓' : ''}</option>`), `<option value="novo"${it.esc === 'novo' ? ' selected' : ''}>➕ Cadastrar produto novo com o nome da nota</option>`, `<option value="todos"${it.esc && !it.C.some(c => c.p.id === it.esc) && !['novo', 'fora'].includes(it.esc) ? ' selected' : ''}>🔎 Escolher outro produto do cadastro…</option>`, `<option value="fora"${it.esc === 'fora' ? ' selected' : ''}>✖ Não lançar este item</option>`].join('');
@@ -19249,6 +19309,13 @@ ACT['pfe-ed'] = el => { if (!PFE) return; const c = PFE.c[+el.dataset.i]; if (!c
   fotoEditor(c.d, { titulo: 'Editar foto do produto', max: 480, prop: 1, saida: { w: 480, h: 480 }, salvarTxt: 'Usar esta foto', onSave: cv => { let d = cv.toDataURL('image/jpeg', .82); c.d = d; if (!PFE.sel.includes(c.i) && PFE.sel.length < pfeLivres()) PFE.sel.push(c.i); setTimeout(pfePintar, 50); return true; } }); };
 ACT['pfe-mais'] = el => { const P = PFE, o = (P && P.ultO) || junObj('pfe'); if (!Object.keys(o).length) return ACT['pfe-buscar'](el, true); return pfeBuscar(o, Math.max(1, Math.min(3, +el.dataset.nivel || 1)), true); };
 ACT['pfe-tog'] = el => { if (!PFE) return; const i = +el.dataset.i, k = PFE.sel.indexOf(i); if (k >= 0) PFE.sel.splice(k, 1); else { if (PFE.sel.length >= pfeLivres()) { toast(`O cadastro aceita no máximo ${PF_MAX + 1} fotos (1 principal e ${PF_MAX} na galeria).`); return; } PFE.sel.push(i); } pfePintar(); };
+/* 39.11: um toque inclui neste produto (cadastro aberto) as fotos da pesquisa que já estão prontas e ainda não estão nele */
+ACT['pfe-direto'] = () => { if (!PFE) return; let n = 0;
+  for (const c of pfeProntas()) { if (!c || !c.d || pfeNoCadastro(c)) continue; const v = $('#fo-val');
+    if (v && !v.value) { v.value = c.d; $('#fo-prev').innerHTML = `<img src="${c.d}" alt="">`; foBotoes(); n++; }
+    else if (PF_FOTOS.length < PF_MAX) { PF_FOTOS.push(c.d); n++; } else break; }
+  pfRe(); pfeBarra(); if (n) toastOk(`${n} foto${n > 1 ? 's' : ''} incluída${n > 1 ? 's' : ''} neste produto. Salve o produto para gravar.`); else toast('Não há foto pronta da pesquisa para incluir (ou ela já está no produto).'); };
+ACT_PERM['pfe-direto'] = 'produtos';
 ACT['pfe-ok'] = () => {
   if (!PFE || !PFE.sel.length) return; let n = 0;
   for (const i of PFE.sel) { const c = PFE.c[i]; if (!c || !c.d || pfeNoCadastro(c)) continue; const v = $('#fo-val');
