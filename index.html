@@ -2718,10 +2718,10 @@ function avisoSemNuvem() {
 /* Versão: APP_VER é o número que aparece para as pessoas (uma versão por dia de atualizações: 15/10 = 1 … 01/11 = 12).
    APP_BUILD sobe a cada publicação e é o que os aparelhos comparam para baixar a versão nova.
    Compatibilidade com aparelhos que ainda estão nas versões antigas (que procuram o texto "const APP_VER = número;"): const APP_VER = 99999; */
-const APP_VER = 37, APP_BUILD = 570;
+const APP_VER = 37, APP_BUILD = 571;
 /* v415: número que as pessoas veem = versão do DIA + ponto + nº da atualização do dia (ex.: 18.1, 18.2…; no dia seguinte 19.1).
    APP_BUILD continua só por dentro (os aparelhos comparam por ele para baixar a versão nova). */
-const APP_SUB = 23, APP_ROT = APP_VER + '.' + APP_SUB;
+const APP_SUB = 24, APP_ROT = APP_VER + '.' + APP_SUB;
 /* v281: versão nova — janela com “Atualizar agora” e “Lembrar depois”; escondida, volta sozinha depois de alguns minutos
    (quando não há janela aberta nem campo sendo digitado) e fica um botão no canto para atualizar quando quiser */
 let VER_NOVA = 0, VER_LEMBRAR = 0, VER_NOVA_ROT = '';
@@ -13170,9 +13170,9 @@ function oslCorpo(o) {
 }
 function osEtiqueta(id) {
   const o = get('os', id); if (!o) return;
-  M.osl = id; M.oslLib = null; M.job = () => oslJob(get('os', M.osl) || o); M.et = { osl: true };
+  M.osl = id; M.oslLib = null; M.job = () => oslJob(get('os', M.osl) || o); M.et = { osl: true }; M.doc = null; /* 39.3: a etiqueta não pode herdar o documento aberto antes (ex.: entrada) */
   openModal(`Etiqueta · OS ${pad(o.numero)}`, `<div id="osl-b">${oslCorpo(o)}</div>`,
-    `<button type="button" class="btn" data-act="close">Fechar</button><button type="button" class="btn ic-so" data-act="os-enviar" data-id="${id}" title="Enviar laudo, entrada ou recibo pelo WhatsApp" aria-label="Enviar pelo WhatsApp">${ic('chat')}</button><button type="button" class="btn" data-act="bt-print" title="Impressora térmica Bluetooth">${ic('print')}Bluetooth</button><button type="button" class="btn primary" data-act="prev-print">${ic('print')}Imprimir etiqueta</button>`, { wide: true });
+    `<button type="button" class="btn" data-act="close">Fechar</button><button type="button" class="btn" data-act="bt-print" title="Impressora térmica Bluetooth">${ic('print')}Bluetooth</button><button type="button" class="btn primary" data-act="prev-print">${ic('print')}Imprimir etiqueta</button>`, { wide: true });
   M.oslErr = false; loadEtLibs().then(() => { const b = $('#osl-b'); if (b && M.osl === id) b.innerHTML = oslCorpo(o); }).catch(() => { M.oslErr = true; const b = $('#osl-b'); if (b && M.osl === id) b.innerHTML = oslCorpo(o); });
   const ov = $('#modals').lastElementChild, mo = new MutationObserver(() => { if (!ov.isConnected) { mo.disconnect(); if (M.et && M.et.osl) { delete M.et; delete M.osl; } M.oslLib = null; } }); mo.observe($('#modals'), { childList: true });
 }
