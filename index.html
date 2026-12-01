@@ -2718,10 +2718,10 @@ function avisoSemNuvem() {
 /* Versão: APP_VER é o número que aparece para as pessoas (uma versão por dia de atualizações: 15/10 = 1 … 01/11 = 12).
    APP_BUILD sobe a cada publicação e é o que os aparelhos comparam para baixar a versão nova.
    Compatibilidade com aparelhos que ainda estão nas versões antigas (que procuram o texto "const APP_VER = número;"): const APP_VER = 99999; */
-const APP_VER = 37, APP_BUILD = 571;
+const APP_VER = 37, APP_BUILD = 572;
 /* v415: número que as pessoas veem = versão do DIA + ponto + nº da atualização do dia (ex.: 18.1, 18.2…; no dia seguinte 19.1).
    APP_BUILD continua só por dentro (os aparelhos comparam por ele para baixar a versão nova). */
-const APP_SUB = 24, APP_ROT = APP_VER + '.' + APP_SUB;
+const APP_SUB = 25, APP_ROT = APP_VER + '.' + APP_SUB;
 /* v281: versão nova — janela com “Atualizar agora” e “Lembrar depois”; escondida, volta sozinha depois de alguns minutos
    (quando não há janela aberta nem campo sendo digitado) e fica um botão no canto para atualizar quando quiser */
 let VER_NOVA = 0, VER_LEMBRAR = 0, VER_NOVA_ROT = '';
@@ -13318,7 +13318,8 @@ const nivelBtn = (act, n, extra = '') => n < 3 ? `<button type="button" class="b
 /* v409: a identificação voltou ao pedido curto de antes (pedir fotos e preços junto deixava a IA lenta: estourava o tempo e gastava o limite do dia).
    Fotos e preços vêm das páginas que a IA achou (ponte 7.7, sem gastar IA); o pedido com fotos e preços só no botão Internet das fotos. */
 const PROD_IA_EXTRAS = ', "precos": [{"loja": "nome da loja do Brasil", "preco": "preço à vista do produto NOVO em reais, só o número (ex.: 389.90)", "url": "endereço da página do produto na loja"}], "imagens": ["endereços https diretos (terminados em .jpg, .png ou .webp) de até 6 fotos do produto, do site do fabricante ou das lojas"]';
-async function prodBuscarIA({ file, codigo, texto, aviso, nivel, extras }) {
+async function prodBuscarIA({ file, files, codigo, texto, aviso, nivel, extras }) {
+  const fotosPI = files && files.length ? files : (file ? [file] : []); file = fotosPI[0] || null;
   nivel = Math.max(1, Math.min(3, +nivel || 1)); IA_NIVEL = nivel;
   const sample = await iaSample(); if (!sample) throw { code: 'sem_claude' };
   const alvo = [file ? 'Identifique o produto da FOTO (embalagem, etiqueta ou o próprio produto).' : '', codigo ? `Código lido do produto (pode ser código de barras EAN/GTIN, conteúdo de QR Code, part number ou número de série): "${String(codigo).slice(0, 300)}".` : '', texto ? `Texto informado: "${String(texto).slice(0, 300)}".` : ''].filter(Boolean).join(' ');
@@ -13327,18 +13328,18 @@ Descubra exatamente qual é o produto e PESQUISE NA INTERNET as características
 Responda SOMENTE com um JSON neste formato (valores em português; deixe "" o que não encontrar — não invente):
 ${extras ? PROD_IA_JSON.replace(/, "confianca"/, PROD_IA_EXTRAS + ', "confianca"') : PROD_IA_JSON}`;
   aviso && aviso(`${NIVEL_NOME[nivel][0].toUpperCase() + NIVEL_NOME[nivel].slice(1)} (${nivel} de 3): ` + (nivel === 1 ? (file ? 'identificando pela foto…' : 'identificando pelo código…') : nivel === 2 ? 'a IA está analisando com mais atenção…' : 'procurando no site do fabricante e nas lojas…'));
-  let img = null; if (file) { try { img = await fotoReduzida(file, 1600, .88); } catch { img = file; } }
+  let img = null; if (fotosPI.length) { img = []; for (const f of fotosPI) { try { img.push(await fotoReduzida(f, 1600, .88)); } catch { img.push(f); } } }
   const semBusca = () => { try { return Date.now() - +(lsGet('bancada-ia-sem-busca') || 0) < 864e5; } catch { return false; } };
   if (nivel === 3 && sample.buscar && semBusca()) aviso && aviso(`Pesquisa mais aprofundada (3 de 3): a IA analisa com o máximo de atenção, sem a pesquisa no Google (ela ficou sem limite ou lenta há pouco e volta sozinha em ${Math.max(1, Math.ceil((864e5 - (Date.now() - +(lsGet('bancada-ia-sem-busca') || 0))) / 36e5))} h)…`);
-  if (nivel === 3 && sample.buscar && !semBusca()) { try { return await comPrazo(sample.buscar(pedido, img ? { images: [img] } : {}), 70000, 'ia_lenta'); }
+  if (nivel === 3 && sample.buscar && !semBusca()) { try { return await comPrazo(sample.buscar(pedido, img ? { images: img } : {}), 70000, 'ia_lenta'); }
     catch (e) { if (!e || /^ia_(rede|negado|parado|pausada)$/.test(e.code || '') || /API_KEY|API key|not.found|no longer available|not supported/i.test(e.message || '') || e.status === 404) throw e;
       /* v17: a pesquisa no Google (busca na internet) tem limite próprio, menor; sem limite ou sobrecarregada (429/503), identifica só pela IA, que tem outro limite */
       if (e.code === 'ia_cota' || e.status === 429 || e.code === 'ia_lenta') { try { lsSet('bancada-ia-sem-busca', String(Date.now())); } catch { } }
       aviso && aviso(e.code === 'ia_cota' || e.status === 429 || e.status === 503 || e.code === 'ia_lenta' ? 'A pesquisa na internet está sem limite ou sobrecarregada agora. Identificando só pela IA…' : 'A pesquisa na internet não respondeu no formato certo. Tentando identificar só pela IA…');
-      return await comPrazo(sample.json(pedido.replace('PESQUISE NA INTERNET', 'informe, pelo que você conhece,'), img ? { images: [img] } : {}), 70000, 'ia_lenta'); } }
+      return await comPrazo(sample.json(pedido.replace('PESQUISE NA INTERNET', 'informe, pelo que você conhece,'), img ? { images: img } : {}), 70000, 'ia_lenta'); } }
   /* dentro do Claude não há pesquisa na internet: identifica pelo que se vê/lê */
   const sem = pedido.replace('PESQUISE NA INTERNET', 'informe, pelo que você conhece,');
-  if (img) return await comPrazo(claudeLerFoto(file, sem, aviso), nivel === 1 ? 35000 : 70000, 'ia_lenta');
+  if (img) return await comPrazo(claudeLerFoto(fotosPI, sem, aviso), nivel === 1 ? 35000 : 70000, 'ia_lenta');
   return await comPrazo(sample.json(sem), nivel === 1 ? 35000 : 70000, 'ia_lenta');
 }
 const normIA = r => { const n = normJ(r); for (const k of ['subcategoria', 'cor', 'voltagem', 'tamanho', 'peso', 'material', 'garantia', 'compativel', 'codigo_barras', 'fonte', 'fonte_url']) if (r && r[k] != null && n[k] == null) n[k] = String(r[k]); if (r && r._fontes) n._fontes = r._fontes; if (r && Array.isArray(r.imagens)) n.imagens = r.imagens.map(String); if (r && Array.isArray(r.precos)) n.precos = r.precos; if (r && typeof r.caracteristicas === 'string') n.caracteristicas = r.caracteristicas; return n; };
@@ -13435,6 +13436,38 @@ async function eqCaracIA(p, marca, modelo, falta) { try { if (!marca || !modelo 
   const j = normJ(await comPrazo(s.json(`Impressora ${marca} ${modelo}. Responda SOMENTE um JSON {"tecnologia": um destes: "tanque" (tanque de tinta / EcoTank / Ink Tank), "laser", "jato" (jato de tinta com cartucho), "termica", "matricial" ou "" se não souber, "multifuncional": true (imprime, copia e digitaliza), false (só imprime) ou null se não souber}. Responda só se tiver certeza sobre este modelo.`), 30000, 'ia_lenta'));
   const c = {}; if (CARAC_OP[j.tecnologia]) c.tec = j.tecnologia; if (j.multifuncional === true || j.multifuncional === false) c.mf = j.multifuncional; return c; } catch { return null; } }
 function eqStatus(p, html, ruim) { const st = document.querySelector(`#eq-ler-${p} .eq-st`); if (!st) return; st.hidden = false; st.style.color = ruim ? 'var(--red)' : ''; st.innerHTML = html; }
+/* 39.7: fotos da pesquisa da OS: ao terminar a pesquisa (dando certo ou não) oferece as fotos para incluir num produto/serviço, ou descartar */
+function eqFotosLista(o) { return o && o.files && o.files.length ? o.files : (o && o.file ? [o.file] : []); }
+function eqFotosOferta(p, o) {
+  const host = document.getElementById('eq-ler-' + p); if (!host) return;
+  const old = document.getElementById('eq-fotos-' + p); if (old) old.remove();
+  const fs = eqFotosLista(o); if (!fs.length) return;
+  window.EQF = { p, fotos: fs };
+  const thumbs = fs.map((f, i) => `<label style="display:inline-flex;flex-direction:column;align-items:center;gap:4px;margin:4px"><img src="${esc(URL.createObjectURL(f))}" alt="" style="width:72px;height:72px;object-fit:cover;border-radius:8px"><span><input type="checkbox" class="eqf-ck" data-i="${i}" checked> usar</span></label>`).join('');
+  host.insertAdjacentHTML('beforeend', `<div id="eq-fotos-${p}" style="grid-column:1/-1;margin-top:8px;padding:10px;border:1px solid var(--line,#2a3140);border-radius:10px"><div style="font-size:.85rem;margin-bottom:4px">📷 Fotos desta pesquisa: quer incluir num produto ou serviço?</div><div style="display:flex;flex-wrap:wrap">${thumbs}</div><div class="actions" style="justify-content:flex-start;gap:8px;margin-top:6px"><button type="button" class="btn sm primary" data-act="eqf-incluir" data-p="${p}">Incluir no cadastro…</button><button type="button" class="btn sm" data-act="eqf-descartar" data-p="${p}">Descartar fotos</button></div></div>`);
+}
+ACT['eqf-descartar'] = el => { const b = document.getElementById('eq-fotos-' + el.dataset.p); if (b) b.remove(); window.EQF = null; };
+ACT['eqf-cancel'] = () => closeModal();
+ACT['eqf-incluir'] = el => {
+  const E = window.EQF; if (!E) return;
+  const sel = [...document.querySelectorAll('#eq-fotos-' + E.p + ' .eqf-ck')].filter(c => c.checked).map(c => E.fotos[+c.dataset.i]);
+  if (!sel.length) { toast('Marque ao menos uma foto.'); return; }
+  window.EQF_SEL = sel;
+  const itens = (S.produtos || []).filter(Boolean).slice().sort((a, b) => String(a.nome || '').localeCompare(String(b.nome || ''), 'pt-BR'));
+  openModal('Incluir fotos em…', `<p class="muted" style="margin:0 0 8px">Escolha o produto ou serviço. As fotos marcadas entram no cadastro (até 5 fotos no total).</p><div>${itens.length ? itens.map(x => `<button type="button" class="btn" style="width:100%;justify-content:flex-start;margin:3px 0" data-act="eqf-pick" data-id="${x.id}">${esc(x.nome || 'Sem nome')}</button>`).join('') : '<p class="muted">Nenhum produto ou serviço cadastrado ainda.</p>'}</div>`, `<button type="button" class="btn" data-act="eqf-cancel">Cancelar</button>`);
+};
+ACT['eqf-pick'] = async el => {
+  const id = el.dataset.id, it = get('produtos', id); if (!it) return;
+  const fotos = [...(it.fotos || [])]; let n = 0;
+  for (const f of (window.EQF_SEL || [])) { if (fotos.length >= 5) break; try { fotos.push(await reduzFoto(f, 480)); n++; } catch { } }
+  if (!n) { toast('Não consegui incluir as fotos.'); return; }
+  if (await save('produtos', id, { ...it, fotos })) {
+    closeModal(); toast(`${n} foto(s) incluída(s) em ${it.nome || 'o cadastro'}.`);
+    const b = document.getElementById('eq-fotos-' + ((window.EQF || {}).p || '')); if (b) b.remove(); window.EQF = null;
+  }
+};
+const _eqBusca39 = eqBusca;
+eqBusca = async function (p, o, nivel) { const r = await _eqBusca39(p, o, nivel); try { eqFotosOferta(p, o); } catch { } return r; };
 async function eqPorCodigo(p, code) { code = String(code || '').trim(); if (!code) return; return eqBusca(p, /\s/.test(code) && !/^\d[\d\s]*$/.test(code) ? { texto: code } : { codigo: code }); }
 function eqDigPor(p, code) { const box = $('#eq-dig-' + p), i = $('#eq-dig-in-' + p); if (!box || !i) return false; box.hidden = false; const b = document.querySelector(`[data-act="eq-dig"][data-p="${p}"]`); if (b) b.classList.add('on'); i.value = code; i.dispatchEvent(new Event('input', { bubbles: true })); try { i.focus(); i.select(); } catch { } return true; }
 async function eqPorFoto(p, file) { return eqBusca(p, { file }); }
@@ -13486,16 +13519,22 @@ async function eqBusca(p, o, nivel) {
       if (rp0 && !rp) aviso('A pesquisa na internet achou uma página que não é de equipamento: ignorada.');
       if (rp) { fim(); preencher(rp, { serie: serieP }); const st = document.querySelector(`#eq-ler-${p} .eq-st .eq-fonte`); if (st) st.insertAdjacentHTML('beforeend', ' <small class="muted">· achado pela ponte de busca, sem usar a IA</small>'); return; }
     }
-    if (o.file) {
-      aviso('Procurando código de barras ou QR na foto…'); try { const c = await comPrazo(lerCodigo(o.file), 8000, 'ia_lenta'); if (c) { const cc = String(c).trim(); if (/^\d{8,14}$/.test(cc)) { const r = await comPrazo(buscarProdutoNet(cc), 15000, 'ia_lenta').catch(() => null); if (r && r.nome) { fim(); preencher(r); return; } } else serie = cc; } } catch (e) { if (e && e.code === 'ia_parado') throw e; }
+    /* 39.6: UMA pesquisa só com tudo junto: todas as fotos, o texto e o código */
+    const fotosP = o.files && o.files.length ? o.files : (o.file ? [o.file] : []);
+    if (fotosP.length) {
+      aviso('Procurando código de barras ou QR nas fotos…');
+      let cod = ''; for (const ff of fotosP) { try { const c = await comPrazo(lerCodigo(ff), 8000, 'ia_lenta'); if (c && !cod) cod = String(c).trim(); } catch (e) { if (e && e.code === 'ia_parado') throw e; } }
+      if (cod) { if (/^\d{8,14}$/.test(cod)) { const r = await comPrazo(buscarProdutoNet(cod), 15000, 'ia_lenta').catch(() => null); if (r && r.nome) { fim(); preencher(r); return; } } else serie = cod; }
       aviso('Lendo a etiqueta (modelo e nº de série)…');
-      try { const r0 = normJ(await comPrazo(claudeLerFoto(o.file, `Foto de um equipamento de informática/eletrônico (ou da etiqueta dele) para uma ordem de serviço no Brasil. Responda SOMENTE um JSON com: "tipo" (um destes: ${TIPOS_EQ.join(', ')}), "marca", "modelo" (modelo comercial ou código de modelo da etiqueta), "serie" (S/N, Serial ou Service Tag, só se legível), "confianca" ("alta", "media" ou "baixa"). Deixe vazio o que não der para ler. Não invente.`, aviso), 45000, 'ia_lenta'));
+      const extraP = (o.texto ? ` Texto informado: "${o.texto}".` : '') + (o.codigo ? ` Código informado: "${o.codigo}".` : '');
+      try { const r0 = normJ(await comPrazo(claudeLerFoto(fotosP, `Foto de um equipamento de informática/eletrônico (ou da etiqueta dele) para uma ordem de serviço no Brasil. Responda SOMENTE um JSON com: "tipo" (um destes: ${TIPOS_EQ.join(', ')}), "marca", "modelo" (modelo comercial ou código de modelo da etiqueta), "serie" (S/N, Serial ou Service Tag, só se legível), "confianca" ("alta", "media" ou "baixa"). Deixe vazio o que não der para ler. Não invente.` + extraP, aviso), 45000, 'ia_lenta'));
         serie = String(r0.serie || '').replace(/\s+/g, '') || serie;
         if (r0.marca && r0.modelo && nivel === 1) { fim(); preencher(r0, { serie }); return; }
       } catch (e) { if (e && /^ia_(parado|pausada)$/.test(e.code)) throw e; }
       aviso('Identificando pela pesquisa de produtos…');
-      const r = normIA(await comPrazo(prodBuscarIA({ file: o.file, codigo: o.codigo, texto: o.texto, aviso, nivel, semBase: true, _semPonte: true }), 100000, 'ia_lenta')); fim();
-      if (!r.nome && !r.modelo && !r.marca) throw { code: 'nada' }; preencher(r, { serie }); return;
+      const r = normIA(await comPrazo(prodBuscarIA({ files: fotosP, codigo: o.codigo, texto: o.texto, aviso, nivel, semBase: true, _semPonte: true }), 100000, 'ia_lenta')); fim();
+      if (r.nome || r.modelo || r.marca) { preencher(r, { serie }); return; }
+      throw { code: 'nada' };
     }
     aviso(o.codigo ? 'Não está nas bases públicas: pesquisando pela IA…' : 'Pesquisando pelo nome…');
     const r = normIA(await comPrazo(prodBuscarIA({ codigo: o.codigo, texto: o.texto, aviso, nivel, semBase: true, _semPonte: true }), 100000, 'ia_lenta')); fim();
@@ -13669,14 +13708,16 @@ async function ocrTexto(file, aviso) {
 }
 /* pergunta ao Claude: com foto quando o aparelho deixa; senão, com o texto lido da foto */
 async function claudeLerFoto(file, pedido, aviso) {
+  const fotosL = Array.isArray(file) ? file : [file];
   let sample = await iaSample();
   const lim = sample ? await sample.limits().catch(() => null) : null;
   if (sample && lim && lim.images) {
-    let img = file; try { img = await fotoReduzida(file, 1600, .88); } catch { }
-    try { return await sample.json(pedido, { images: [img] }); } catch (e) { if (!e || e.code !== 'images_unavailable') throw e; }
+    const imgsL = []; for (const f of fotosL) { try { imgsL.push(await fotoReduzida(f, 1600, .88)); } catch { imgsL.push(f); } }
+    try { return await sample.json(pedido, { images: imgsL }); } catch (e) { if (!e || e.code !== 'images_unavailable') throw e; }
   }
-  let txt = '';
-  try { txt = await ocrTexto(file, aviso); } catch (e) { throw { code: (e && e.code) || 'ocr_falhou' }; }
+  let txt = ''; let ultErr = null;
+  for (const f of fotosL) { try { txt += ' ' + await ocrTexto(f, aviso); } catch (e) { ultErr = e; } }
+  if (!txt.trim() && ultErr) throw { code: (ultErr && ultErr.code) || 'ocr_falhou' };
   if (txt.replace(/\W/g, '').length < 4) throw { code: 'sem_texto' };
   if (!sample) throw { code: 'sem_claude', texto: txt };
   aviso && aviso('Organizando os dados…');
@@ -19713,7 +19754,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target &&
 document.addEventListener('change', e => { if (e.target && e.target.id === 'os-tipo') { const box = $('#os-accbox'); if (box) box.innerHTML = accHTML(e.target.value, ($('#os-acc') || {}).value); } });
 
 /* digitar o código do equipamento (código de barras busca os dados; outro código vira o nº de série) */
-ACT['eq-dig'] = el => { const p = el.dataset.p, box = $('#eq-dig-' + p); if (!box) return; box.hidden = !box.hidden; el.classList.toggle('on', !box.hidden); if (!box.hidden) setTimeout(() => { const i = $('#eq-dig-in-' + p); if (i) i.focus(); }, 30); };
+ACT['eq-dig'] = el => ACT['jun-dig']({ dataset: { k: 'eq:' + el.dataset.p } }); /* 39.4: o Digitar do aviso usa o mesmo campo de juntar informações do painel (a caixa antiga não existe mais) */
 /* campos de código (lidos pela câmera ou foto) ganham um × fixo para apagar */
 function codigoXs() { const ids = new Set(['p-cod']); document.querySelectorAll('[data-act="cam-scan"][data-target]').forEach(b => { const t = b.dataset.target; if (t && !t.includes(':') && t !== 'pdv') ids.add(t); }); ids.forEach(id => { const i = document.getElementById(id); if (!i || i.tagName !== 'INPUT' || i.closest('.in-x')) return; const w = document.createElement('span'); w.className = 'in-x'; i.parentNode.insertBefore(w, i); w.appendChild(i); i.dataset.semX = '1'; const b = document.createElement('button'); b.type = 'button'; b.className = 'in-x-b'; b.dataset.act = 'in-limpar'; b.dataset.alvo = id; b.title = 'Apagar o código'; b.setAttribute('aria-label', 'Apagar o código'); b.textContent = '×'; w.appendChild(b); }); }
 new MutationObserver(() => { try { codigoXs(); } catch { } }).observe(document.getElementById('modals') || document.body, { childList: true, subtree: true });
