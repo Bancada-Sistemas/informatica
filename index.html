@@ -2718,10 +2718,10 @@ function avisoSemNuvem() {
 /* Versão: APP_VER é o número que aparece para as pessoas (uma versão por dia de atualizações: 15/10 = 1 … 01/11 = 12).
    APP_BUILD sobe a cada publicação e é o que os aparelhos comparam para baixar a versão nova.
    Compatibilidade com aparelhos que ainda estão nas versões antigas (que procuram o texto "const APP_VER = número;"): const APP_VER = 99999; */
-const APP_VER = 37, APP_BUILD = 576;
+const APP_VER = 37, APP_BUILD = 577;
 /* v415: número que as pessoas veem = versão do DIA + ponto + nº da atualização do dia (ex.: 18.1, 18.2…; no dia seguinte 19.1).
    APP_BUILD continua só por dentro (os aparelhos comparam por ele para baixar a versão nova). */
-const APP_SUB = 29, APP_ROT = APP_VER + '.' + APP_SUB;
+const APP_SUB = 30, APP_ROT = APP_VER + '.' + APP_SUB;
 /* 39.15: regra do aplicativo — ao entrar num campo de texto ou número, o cursor vai para o FIM do que já está escrito (depois do último caractere), e não no começo nem selecionando tudo */
 document.addEventListener('focusin', e => { const t = e.target; if (!t || !t.matches || !t.matches('input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=button]):not([type=submit]):not([type=date]):not([type=hidden]):not([type=range]):not([type=color]):not([type=time]), textarea')) return;
   setTimeout(() => { if (document.activeElement !== t) return; try { const n = (t.value || '').length; t.setSelectionRange(n, n); } catch { } }, 0); }, true);
@@ -4222,9 +4222,11 @@ const feEstado = () => JSON.stringify({ rot: FE.rot, flip: FE.flip, crop: FE.cro
 function feUndoBtn() { const b = $('#fe-undo'); if (b) b.disabled = !(FE.hist && FE.hist.length); }
 function feGuardar(antes) { antes = antes || feEstado(); if (!FE.hist) FE.hist = []; if (FE.hist[FE.hist.length - 1] !== antes) FE.hist.push(antes); if (FE.hist.length > 40) FE.hist.shift(); feUndoBtn(); }
 const feGiraPts = (f) => (FE.strokes || []).forEach(s => s.pts = s.pts.map(f));
+/* 40.2: girar/espelhar leva junto o recorte (antes ele era apagado): os dois cantos do recorte passam pela mesma transformação da foto */
+const feGiraCrop = (f) => { const c = FE.crop; if (!c) { if (FE.prop) feCropMax(); return; } const a = f({ x: c.x, y: c.y }), b = f({ x: c.x + c.w, y: c.y + c.h }); FE.crop = { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(a.x - b.x), h: Math.abs(a.y - b.y) }; };
 const FE_ACT = {
-  'fe-rot': el => { feGuardar(); const d = Number(el.dataset.d); FE.rot = (FE.rot + d + 4) % 4; feGiraPts(d > 0 ? p => ({ x: 1 - p.y, y: p.x }) : p => ({ x: p.y, y: 1 - p.x })); FE.crop = null; feCropMax(); feDraw(); },
-  'fe-flip': () => { feGuardar(); FE.flip = !FE.flip; feGiraPts(p => ({ x: 1 - p.x, y: p.y })); FE.crop = null; feCropMax(); feDraw(); },
+  'fe-rot': el => { feGuardar(); const d = Number(el.dataset.d); FE.rot = (FE.rot + d + 4) % 4; const fr = d > 0 ? p => ({ x: 1 - p.y, y: p.x }) : p => ({ x: p.y, y: 1 - p.x }); feGiraPts(fr); feGiraCrop(fr); feDraw(); },
+  'fe-flip': () => { feGuardar(); FE.flip = !FE.flip; const ff = p => ({ x: 1 - p.x, y: p.y }); feGiraPts(ff); feGiraCrop(ff); feDraw(); },
   'fe-tool': el => { FE.tool = el.dataset.v; el.parentElement.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === el)); const m = document.querySelector('.fe-marca'); if (m) m.hidden = !['lapis', 'circulo', 'seta'].includes(FE.tool); const d = $('#fe-dica'); if (d) d.textContent = FE_DICAS[FE.tool]; feDraw(); },
   'fe-cor': el => { FE.cor = el.dataset.v; el.parentElement.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === el)); },
   'fe-esp': el => { FE.esp = Number(el.dataset.v); el.parentElement.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === el)); },
@@ -4397,6 +4399,7 @@ function prodForm(id, preset = {}) {
       <fieldset class="p-carac" style="grid-column:1/-1"><legend>Características</legend><div class="fg" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
         ${field('Modelo', inp('p-modelo', 'modelo', p.modelo), 'w2')}${field('Cor', inp('p-cor', 'cor', p.cor))}${field('Tamanho / capacidade', inp('p-tam', 'tamanho', p.tamanho))}${field('Voltagem', inp('p-volt', 'voltagem', p.voltagem))}${field('Linha', `<select id="p-orig" name="linha"><option value="">—</option>${['Original', 'Compatível', 'Remanufaturado'].map(x => `<option${p.linha === x ? ' selected' : ''}>${x}</option>`).join('')}</select>`)}${field('Rendimento (páginas)', inp('p-rend', 'rendimento', p.rendimento || '', 'placeholder="Ex.: 1.600"'))}<input type="hidden" id="p-peso" name="peso" value="${esc(p.peso || '')}">${field('Material', inp('p-mat', 'material', p.material))}${field('Garantia', inp('p-gar', 'garantia', p.garantia))}</div>
         <datalist id="dl-cor">${['Preto', 'Branco', 'Prata', 'Cinza', 'Azul', 'Vermelho', 'Verde', 'Rosa', 'Dourado', 'Grafite'].map(x => `<option value="${x}">`).join('')}</datalist><datalist id="dl-volt">${['Bivolt', '110 V', '127 V', '220 V', '12 V', '5 V (USB)', 'Bateria'].map(x => `<option value="${x}">`).join('')}</datalist></fieldset>
+      <fieldset class="p-carac" id="p-ficha" style="grid-column:1/-1"><legend>Ficha técnica</legend><div class="fg" id="p-ficha-c" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))"></div></fieldset>
       ${medFsHTML(p)}
       ${fracFsHTML(p)}
       ${field('Fornecedor', `<select id="p-forn" name="fornecedorId"><option value="">Nenhum</option>${[...S.fornecedores].sort((a, b) => fnN(a).localeCompare(fnN(b), 'pt-BR')).map(x => `<option value="${esc(x.id)}"${x.id === p.fornecedorId ? ' selected' : ''}>${esc(fnN(x))}</option>`).join('')}</select>`)}
@@ -4704,6 +4707,7 @@ function orcForm(id) {
   openModal(id ? `Editar orçamento ${pad(o.numero)}${orcRef(o)}` : 'Novo orçamento', `
     <div class="fg">${field('Cliente', `<div style="display:flex;gap:6px"><select class="cli-sel" id="o-cli" name="clienteId">${cliOpts(o.clienteId, 'Selecione o cliente')}</select><button type="button" class="icon-btn" data-act="cli-new" data-target="o-cli" aria-label="Novo cliente" title="Novo cliente">${ic('plus')}</button><button type="button" class="icon-btn" data-act="cli-edit-sel" data-target="o-cli" aria-label="Editar cliente" title="Editar o cliente escolhido">${ic('edit')}</button></div>`, 'full')}
       <h3 style="grid-column:1/-1;margin:6px 0 0">Equipamento do cliente</h3>${eqLerHTML('o')}
+      <div id="o-ficha-w" class="fg" style="grid-column:1/-1"><h3 style="grid-column:1/-1;margin:6px 0 0">Ficha técnica do equipamento</h3><div class="fg" id="o-ficha-c" style="grid-column:1/-1;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))"></div></div>
       ${(() => { const so = !o.tipoEquip && !o.marca && !o.modelo && o.equipamento; return field('Tipo', `<select id="o-tipo" name="tipoEquip"><option value="">Nenhum</option>${TIPOS_EQ.map(t => `<option${o.tipoEquip === t ? ' selected' : ''}>${t}</option>`).join('')}</select>`)
         + field('Marca', inp('o-marca', 'marca', o.marca, 'placeholder="Ex.: Dell"'))
         + field('Modelo', inp('o-modelo', 'modelo', so ? o.equipamento : o.modelo, 'placeholder="Ex.: Inspiron 15 3520"'))
@@ -4873,7 +4877,7 @@ function docOrc(o) {
   const c = cliente(o.clienteId);
   return `<div class="doc">${docHead('Orçamento', 'Nº ' + pad(o.numero) + orcRef(o), 'Emitido em ' + dBR(dayISO(o.at)))}
     ${docCli(c)}
-    ${o.equipamento || o.problema ? `<h3>Equipamento e serviço</h3><div class="box">${o.equipamento ? `<div><b>Equipamento:</b> ${esc(o.equipamento)}</div>` : ''}${o.problema ? `<div><b>Defeito relatado / solicitação:</b> ${esc(o.problema)}</div>` : ''}</div>` : ''}
+    ${o.equipamento || o.problema ? `<h3>Equipamento e serviço</h3><div class="box">${o.equipamento ? `<div><b>Equipamento:</b> ${esc(o.equipamento)}</div>` : ''}${Object.entries(o.eqFicha || {}).filter(([k, v]) => v && k !== 'Nível de tinta').map(([k, v]) => `<div><b>${esc(k)}:</b> ${esc(v)}</div>`).join('')}${o.problema ? `<div><b>Defeito relatado / solicitação:</b> ${esc(o.problema)}</div>` : ''}</div>` : ''}
     <h3>Itens</h3><table><thead><tr><th>Descrição</th><th class="r">Qtd</th><th class="r opt">Valor unit.</th><th class="r">Subtotal</th></tr></thead><tbody>
     ${(o.itens || []).map(i => `<tr><td>${esc(i.nome)}</td><td class="r m">${fmtQ(i.qtd)}</td><td class="r m opt">${brl(i.preco)}</td><td class="r m">${brl(i.qtd * i.preco)}</td></tr>`).join('')}</tbody></table>
     <div class="tot"><div><span>Subtotal</span><span class="m">${brl(o.subtotal)}</span></div>${num(o.desconto) ? `<div><span>${descLabel(o.descTipo, o.descIn)}</span><span class="m">− ${brl(o.desconto)}</span></div>` : ''}${num(o.frete) ? `<div><span>Frete</span><span class="m">+ ${brl(o.frete)}</span></div>` : ''}${num(o.acrescimo) ? `<div><span>Acréscimo</span><span class="m">+ ${brl(o.acrescimo)}</span></div>` : ''}<div class="g"><span>Total</span><span class="m">${brl(o.total)}</span></div></div>
@@ -7014,6 +7018,7 @@ const FORMS = {
     if (d.tipo === 'produto') Object.assign(o, { uso: d.uso || 'venda', embNome: (d.embNome || '').trim(), embQtd: num(d.embQtd) > 1 ? num(d.embQtd) : 0, custoEmb: r2(num(d.custoEmb)) });
     if (d.tipo !== 'aluguel') Object.assign(o, { preco: num(d.preco), custo: num(d.custo), markupValor: num(d.markupValor), markupTipo: d.markupTipo || 'val' }, d.tipo === 'produto' && d.freteTipo !== undefined ? { compQtd: num(d.compQtd) || 1, custoCompra: num(d.custoCompra), compDesc: num(d.compDesc), freteValor: num(d.freteValor), freteTipo: d.freteTipo || 'val', impValor: num(d.impValor), impTipo: d.impTipo || 'val', custoOutros: num(d.custoOutros) } : {}, d.tipo === 'produto' ? { estoque: num(d.estoque), minimo: num(d.minimo), unidade: d.unidade || 'un', precoAtacado: num(d.precoAtacado), precoPrazo: num(d.precoPrazo), atacadoMin: num(d.atacadoMin), lote: (d.lote || '').trim(), validade: d.validade || '' } : { precoAtacado: num(d.precoAtacado), precoPrazo: num(d.precoPrazo), atacadoMin: num(d.atacadoMin) });
     if (d.tipo === 'produto') o.tamanhos = fracLer();
+    if (d.tipo === 'produto' || d.tipo === 'servico') { const fi = fichaLer(f); if (Object.keys(fi).length) o.ficha = fi; else delete o.ficha; }
     if (d.tipo === 'produto' || d.tipo === 'aluguel') { try { const ex = Array.isArray(old.patrimonio) ? old.patrimonio : [], ser = String(d.patSeries || '').split(/\r?\n/).map(x => x.trim()).filter(Boolean); let n = 0;
       if (d.tipo === 'produto') { n = Math.floor(num(d.patQtd)); if (n > 0) { if (n > Math.floor(num(o.estoque))) { toast('Há menos unidades em estoque do que a quantidade de patrimônio informada.'); return; } if (ser.length !== n) { toast(`Informe ${n} número(s) de série, um por linha.`); return; } o.estoque = r4(num(o.estoque) - n); } }
       else n = Math.max(0, Math.floor(num(o.estoque)) - ex.length);
@@ -7039,7 +7044,7 @@ const FORMS = {
     if (!itens.length) { toast('Adicione pelo menos um item.'); return; }
     const id = f.dataset.id || uid(), old = get('orcamentos', id) || {};
     const subtotal = r2(sum(itens, i => i.qtd * i.preco)), desconto = descCalc(subtotal, d.descontoIn, d.descTipo), frete = num(d.frete), at = old.at || Date.now(), dias = num(d.validadeDias) || 7;
-    const o = { ...old, numero: old.numero || nextNum('orcamentos'), at, clienteId: d.clienteId, equipamento: [d.tipoEquip, (d.marca || '').trim(), (d.modelo || '').trim()].filter(Boolean).join(' ') + ((d.serie || '').trim() ? ', nº série ' + d.serie.trim() : ''), tipoEquip: d.tipoEquip || '', marca: (d.marca || '').trim(), modelo: (d.modelo || '').trim(), serie: (d.serie || '').trim(), problema: d.problema, itens, subtotal, desconto, descTipo: d.descTipo || 'valor', descIn: num(d.descontoIn), frete, acrescimo: num(old.acrescimo), total: r2(Math.max(0, subtotal - desconto + frete + num(old.acrescimo))), validadeDias: dias, validadeAte: somaDiasPrazo(dayISO(at), dias), prazo: d.prazo, garantia: d.garantia, condicoes: d.condicoes, obs: d.obs, status: old.status || (['aberto', 'aprovado', 'recusado'].includes(d.orcSt) ? d.orcSt : 'aberto'), por: old.por || OPID() };
+    const o = { ...old, numero: old.numero || nextNum('orcamentos'), at, clienteId: d.clienteId, eqFicha: fichaEqLer('o'), equipamento: [d.tipoEquip, (d.marca || '').trim(), (d.modelo || '').trim()].filter(Boolean).join(' ') + ((d.serie || '').trim() ? ', nº série ' + d.serie.trim() : ''), tipoEquip: d.tipoEquip || '', marca: (d.marca || '').trim(), modelo: (d.modelo || '').trim(), serie: (d.serie || '').trim(), problema: d.problema, itens, subtotal, desconto, descTipo: d.descTipo || 'valor', descIn: num(d.descontoIn), frete, acrescimo: num(old.acrescimo), total: r2(Math.max(0, subtotal - desconto + frete + num(old.acrescimo))), validadeDias: dias, validadeAte: somaDiasPrazo(dayISO(at), dias), prazo: d.prazo, garantia: d.garantia, condicoes: d.condicoes, obs: d.obs, status: old.status || (['aberto', 'aprovado', 'recusado'].includes(d.orcSt) ? d.orcSt : 'aberto'), por: old.por || OPID() };
     if (await save('orcamentos', id, o)) { closeModal(); toast(`Orçamento ${pad(o.numero)} salvo.`); if (!f.dataset.id) showDoc('orc', { ...o, id }); }
   },
   async aluguel(f, d) {
@@ -7719,7 +7724,7 @@ function osBody(o) { /* b403: faixa “cliente aprovou pelo link” é inserida 
   <p class="muted" id="osv-salvo" style="font-size:.78rem;margin:-6px 0 0">Toque no status para mudar; salva sozinho. A observação fica na OS até o status mudar.</p>
   <section class="osv-sec"><div class="panel-head"><h3>Cliente e equipamento</h3><button type="button" class="btn sm" data-act="os-edit" data-id="${o.id}">Editar entrada</button></div>
     <div class="dl"><div><span class="k">Cliente</span><span class="v">${c ? `<a href="#" class="cli-lk" data-act="cli-view" data-id="${c.id}" data-tab="fin" title="Abrir a ficha de ${esc(c.nome)} (financeiro, histórico)">${esc(c.nome)}</a>` : '—'}</span></div><div><span class="k">Telefone</span><span class="v">${esc((c && c.telefone) || '—')}</span></div>
-      <div><span class="k">Equipamento</span><span class="v">${esc(osEquip(o))}</span></div><div><span class="k">Nº de série</span><span class="v mono">${esc(o.serie || '—')}</span></div>
+      <div><span class="k">Equipamento</span><span class="v">${esc(osEquip(o))}</span></div><div><span class="k">Nº de série</span><span class="v mono">${esc(o.serie || '—')}</span></div>${Object.entries(o.eqFicha || {}).filter(([k, v]) => v && k !== 'Nível de tinta').map(([k, v]) => `<div><span class="k">${esc(k)}</span><span class="v">${esc(v)}</span></div>`).join('')}
       <div><span class="k">Senha / desbloqueio</span><span class="v mono">${esc(o.senha || '—')}${patSeq(o.senha) ? `<span class="pat-mini">${patSVG(patSeq(o.senha), 96)}</span>` : ''}</span></div><div><span class="k">Técnico</span><span class="v">${esc(o.tecnico || '—')}</span></div>
       <div class="full"><span class="k">Acessórios deixados</span><span class="v">${esc(o.acessorios || 'Nenhum')}</span></div>
       <div class="full"><span class="k">Estado na entrada</span><span class="v">${esc([...(o.estadoChk || []), o.estado].filter(Boolean).join(' · ') || '—')}</span></div>
@@ -7765,6 +7770,7 @@ function osForm(id) {
       <small class="muted os-prev-med" id="os-prev-med">${esc(osMedEntradaTxt(o.tipoEquip || ''))}</small>
       ${field('Técnico responsável', inp('os-tec', 'tecnico', o.tecnico))}</div>
     </div><div class="xl-c">
+    <fieldset id="os-ficha-fs"><legend>Ficha técnica do equipamento</legend><div class="fg" id="os-ficha-c" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))"></div></fieldset>
     <fieldset><legend>Estado na entrada</legend><div id="os-chkbox">${chkHTML(o.tipoEquip || TIPOS_EQ[0], o.checklist ? o.checklist.resp : null, o.estadoChk)}</div>
       ${field('Outras observações do estado físico', `<div class="est-row">${inp('os-est', 'estado', o.estado, 'placeholder="Ex.: risco na tampa, adesivo no teclado"')}<button type="button" class="btn est-add" data-act="est-add" title="Salvar como item do checklist deste tipo de equipamento">${ic('plus')}<span>Salvar no checklist</span></button></div><p class="muted" style="font-size:.76rem;margin:4px 0 0">Escreveu só para esta OS? Não precisa tocar em nada. Toque em <b>Salvar no checklist</b> para que o item apareça nas próximas entradas.</p>`)}</fieldset>
     <div class="fg os-fim os-def1">${field('Defeito relatado pelo cliente *', `<textarea id="os-def" name="defeito">${esc(o.defeito || '')}</textarea>`, 'full')}</div>
@@ -7911,8 +7917,10 @@ async function inlineBlobs(html) {
 }
 
 const figs = fs => fs.map(f => `<figure><img src="${esc(fotoSrc(f))}" alt=""><figcaption>${esc(ETAPAS[f.etapa] || 'Foto')}${f.legenda ? ' · ' + esc(f.legenda) : ''}</figcaption></figure>`).join('');
+/* 40.8: a ficha técnica do equipamento sai na OS (impressa e na tela) */
+function fichaLinhas(f) { if (!f || typeof f !== 'object') return ''; const niv = f['Nível de tinta'] ? String(f['Nível de tinta']).split(',').map(x => { const [c, n] = x.split(':'); return ((FI_TINTA_COR[c] || [c])[0]) + ' ' + n + '%'; }).join(' · ') : ''; return Object.entries(f).filter(([k, v]) => v && k !== 'Nível de tinta').map(([k, v]) => `<div><span>${esc(k)}</span>${esc(v)}</div>`).join('') + (niv ? `<div><span>Nível de tinta</span>${esc(niv)}</div>` : ''); }
 function docEquip(o) {
-  return `<h3>Equipamento</h3><div class="box grid"><div><span>Equipamento</span>${esc(osEquip(o))}</div><div><span>Nº de série</span>${esc(o.serie || '—')}</div>
+  return `<h3>Equipamento</h3><div class="box grid"><div><span>Equipamento</span>${esc(osEquip(o))}</div><div><span>Nº de série</span>${esc(o.serie || '—')}</div>${fichaLinhas(o.eqFicha)}
     <div style="grid-column:1/-1"><span>Acessórios deixados</span>${esc(o.acessorios || 'Nenhum')}</div>
     <div style="grid-column:1/-1"><span>Estado na entrada (checklist)</span>${(() => { const L = (o.estadoChk || []).filter(Boolean); if (!docCompacto()) return esc([...L, o.estado].filter(Boolean).join(' · ') || '—'); return L.length ? `<div class="chk-g">${L.map(x => `<div>• ${esc(x)}</div>`).join('')}</div>${o.estado ? `<div style="font-size:10.5px;margin-top:2px">${esc(o.estado)}</div>` : ''}` : esc(o.estado || '—'); })()}</div></div>
     <h3>Defeito relatado pelo cliente</h3><div class="box">${esc(o.defeito || '—')}</div>`;
@@ -8053,7 +8061,7 @@ Object.assign(ACT, {
     /* 36.4: OS sem peças nem serviços (tudo zerado): não gera orçamento em branco sem perguntar */
     if (!el.dataset.branco && !(o.itens || []).some(i => num(i.preco) * (num(i.qtd) || 1) > 0.004) && !(num(o.total) > 0.004)) { openModal('Orçamento em branco?', `<p style="margin-top:0">A <b>OS nº ${pad(o.numero)}</b> ainda não tem peças nem serviços com valor (total R$ 0,00). O orçamento sairia em branco.</p><p class="muted" style="font-size:.85rem">Preencha o laudo com as peças e serviços primeiro — o orçamento já sai com tudo.</p>`, `<button type="button" class="btn" data-act="close">Cancelar</button><button type="button" class="btn" data-act="os-orc" data-id="${o.id}" data-branco="1">Gerar em branco mesmo</button><button type="button" class="btn primary" data-act="os-orc-laudo" data-id="${o.id}">Preencher o laudo</button>`); return; }
     if (el.dataset.branco) closeModal();
-    const orc = { numero: nextNum('orcamentos'), osId: o.id, osNumero: o.numero, at, clienteId: o.clienteId, equipamento: osEquip(o) + (o.serie ? ', nº série ' + o.serie : ''), tipoEquip: o.tipoEquip || '', marca: o.marca || '', modelo: o.modelo || '', serie: o.serie || '', problema: [o.defeito, L.diagnostico && 'Diagnóstico: ' + L.diagnostico].filter(Boolean).join('\n'), itens: (o.itens || []).map(i => ({ ...i })), subtotal: num(o.subtotal), desconto: num(o.desconto), frete: num(o.frete), acrescimo: num(o.acrescimo), total: num(o.total), validadeDias: dias, validadeAte: somaDiasPrazo(dayISO(at), dias), prazo: '', garantia: L.garantia || S.empresa.garantia || '', condicoes: S.empresa.condicoes || '', obs: '', status: 'aberto', osId: o.id, por: OPID() };
+    const orc = { numero: nextNum('orcamentos'), osId: o.id, osNumero: o.numero, at, clienteId: o.clienteId, eqFicha: o.eqFicha || {}, equipamento: osEquip(o) + (o.serie ? ', nº série ' + o.serie : ''), tipoEquip: o.tipoEquip || '', marca: o.marca || '', modelo: o.modelo || '', serie: o.serie || '', problema: [o.defeito, L.diagnostico && 'Diagnóstico: ' + L.diagnostico].filter(Boolean).join('\n'), itens: (o.itens || []).map(i => ({ ...i })), subtotal: num(o.subtotal), desconto: num(o.desconto), frete: num(o.frete), acrescimo: num(o.acrescimo), total: num(o.total), validadeDias: dias, validadeAte: somaDiasPrazo(dayISO(at), dias), prazo: '', garantia: L.garantia || S.empresa.garantia || '', condicoes: S.empresa.condicoes || '', obs: '', status: 'aberto', osId: o.id, por: OPID() };
     const oid = uid();
     if (!(await save('orcamentos', oid, orc))) return;
     const toOrc = ['recebido', 'analise'].includes(o.status);
@@ -8108,7 +8116,7 @@ Object.assign(FORMS, {
     const C = chkColetar(f); if (C.faltam.length) { toast('Preencha no checklist: ' + C.faltam.join(', ') + '.'); const el = f.querySelector('.chq.falta'); return; } /* v413: a tela vai até o item do checklist pelo aviso (irParaFalta) */
     const chk = C.lista;
     const id = f.dataset.id || uid(), old = get('os', id), at = old ? old.at : Date.now();
-    const o = { ...(old || { numero: nextNum('os'), status: 'recebido', historico: [{ st: 'recebido', at, por: OPID(), obs: 'Entrada do equipamento' }], itens: [], subtotal: 0, desconto: 0, total: 0, por: OPID() }), at, clienteId: d.clienteId, tipoEquip: d.tipoEquip, marca: d.marca.trim(), modelo: d.modelo.trim(), serie: d.serie.trim(), senha: d.senha, acessorios: d.acessorios, estadoChk: chk, checklist: { perfis: C.perfis, resp: C.resp }, estado: d.estado, defeito: d.defeito.trim(), previsao: d.previsao, ...(old ? {} : { prevAval: d.previsao }), tecnico: d.tecnico, prioridade: d.prioridade , obsEntrada: (d.obsEntrada || '').trim()};
+    const o = { ...(old || { numero: nextNum('os'), status: 'recebido', historico: [{ st: 'recebido', at, por: OPID(), obs: 'Entrada do equipamento' }], itens: [], subtotal: 0, desconto: 0, total: 0, por: OPID() }), at, clienteId: d.clienteId, tipoEquip: d.tipoEquip, marca: d.marca.trim(), modelo: d.modelo.trim(), serie: d.serie.trim(), senha: d.senha, acessorios: d.acessorios, estadoChk: chk, checklist: { perfis: C.perfis, resp: C.resp }, eqFicha: fichaEqLer('os'), estado: d.estado, defeito: d.defeito.trim(), previsao: d.previsao, ...(old ? {} : { prevAval: d.previsao }), tecnico: d.tecnico, prioridade: d.prioridade , obsEntrada: (d.obsEntrada || '').trim()};
     if (old) { o.editadoEm = Date.now(); o.editadoPor = S.me; }
     const fim = salvandoBtn(f);
     if (!(await save('os', id, o))) { fim(false); return; }
@@ -12179,7 +12187,7 @@ function prodFichaHTML(p) {
   const extra = [L('Categoria', [p.categoria, p.subcategoria].filter(Boolean).join(' › ')), L('Marca', p.marca), L('Modelo', p.modelo), L('Cor', p.cor), L('Tamanho / capacidade', p.tamanho), L('Voltagem', p.voltagem), L('Peso', p.peso), L('Material', p.material), L('Garantia', p.garantia), L('Compatível com', p.compativel),
     p.tipo === 'aluguel' ? [L('Nº de série / patrimônio', p.serie), L('Valores', alugPrecosTxt(p)), L('Valor de reposição', num(p.valorReposicao) ? brl(p.valorReposicao) : ''), L('Acessórios', p.acessorios)].join('')
       : [L('Lote', p.lote), L('Validade', p.validade ? dBR(p.validade) : '')].join(''),
-    L('Fornecedor', f && f.nome)].join('');
+    L('Fornecedor', f && f.nome), Object.entries(p.ficha || {}).map(([k, v]) => L(k, v)).join('')].join('');
   return `<div class="doc">${docHead('Produtos e estoque — ficha', '1 registro', 'Emitido em ' + tsBR(Date.now()))}
     ${prodRelTab([p], { ...prodRelOpc(), foto: false, precos: ['vista', 'prazo', 'atacado'].filter(k => k === 'vista' || num(k === 'prazo' ? p.precoPrazo : p.precoAtacado)) })}${p.tipo === 'produto' ? prodTotHTML([p]) : ''}
     ${foto ? `<div style="text-align:center;margin:10px 0"><img src="${esc(foto)}" alt="" style="max-width:60mm;max-height:45mm;object-fit:contain"></div>` : ''}
@@ -13315,7 +13323,7 @@ document.addEventListener('input', e => {
 
 /* v357: identifica o produto (foto, código de barras, QR Code ou texto) e busca as características na internet:
    primeiro no site do fabricante; se não achar, nas lojas que vendem o produto */
-const PROD_IA_JSON = '{"nome": "nome comercial curto em português, com modelo/capacidade", "marca": "", "modelo": "", "categoria": "categoria geral (ex.: Impressoras, Monitores, Notebooks, Memória RAM, Cabos e adaptadores, Periféricos)", "subcategoria": "", "cor": "", "voltagem": "", "tamanho": "tamanho, polegadas ou capacidade", "peso": "", "material": "", "garantia": "garantia do fabricante", "compativel": "modelos compatíveis, se for peça ou suprimento", "caracteristicas": "principais especificações técnicas, uma por linha (Item: valor)", "codigo_barras": "EAN/GTIN se encontrar", "tipo": "produto ou servico", "fonte": "nome do site de onde vieram os dados", "fonte_url": "endereço da página", "confianca": "alta, media ou baixa"}';
+const PROD_IA_JSON = '{"nome": "nome comercial curto em português, com modelo/capacidade", "marca": "", "modelo": "", "categoria": "categoria geral (ex.: Impressoras, Monitores, Notebooks, Memória RAM, Cabos e adaptadores, Periféricos)", "subcategoria": "", "cor": "", "voltagem": "", "tamanho": "tamanho, polegadas ou capacidade", "peso": "", "material": "", "ficha": {"chave": "valor"} (ficha técnica do fabricante deste modelo: use como chaves os nomes das características do tipo do produto, como Processador, Memória RAM, Armazenamento, Placa de vídeo, Tamanho da tela, Bateria, Peso, Resolução, Tipo de painel, Taxa de atualização, Tensão, Potência, Capacidade, Padrão Wi-Fi, Velocidade, Bandas, Portas, Cor, Volume (ml), Rendimento (páginas), Impressoras compatíveis, Tipo de impressora, Funções, Rolo térmico, Rolo adesivo, Cor da fita (ribbon), Largura da fita (mm), Comprimento da fita (m), Compatível com; inclua também outras características que o produto tiver; não invente), "garantia": "garantia do fabricante", "compativel": "modelos compatíveis, se for peça ou suprimento", "caracteristicas": "principais especificações técnicas, uma por linha (Item: valor)", "codigo_barras": "EAN/GTIN se encontrar", "tipo": "produto ou servico", "fonte": "nome do site de onde vieram os dados", "fonte_url": "endereço da página", "confianca": "alta, media ou baixa"}';
 /* v17: três níveis de pesquisa — 1 rápida (a IA pensa pouco, sem pesquisar na internet), 2 aprofundada (pensa mais),
    3 a mais aprofundada (pensa mais e pesquisa no Google, quando a chave permite). A pessoa escolhe passar ao próximo nível ou parar. */
 let IA_NIVEL = 1;
@@ -13358,6 +13366,7 @@ function prodAplicarIA(r, forcar) {
   set('p-cor', r.cor, 'cor'); set('p-volt', r.voltagem, 'voltagem'); set('p-tam', r.tamanho, 'tamanho'); set('p-peso', r.peso, 'peso'); set('p-mat', r.material, 'material'); set('p-gar', r.garantia, 'garantia'); set('p-compat', r.compativel, 'compatível com');
   const car = Array.isArray(r.caracteristicas) ? r.caracteristicas.join('\n') : r.caracteristicas && typeof r.caracteristicas === 'object' ? Object.entries(r.caracteristicas).map(([k, v]) => k + ': ' + v).join('\n') : r.caracteristicas;
   set('p-det', car, 'características');
+  if (r.ficha && typeof r.ficha === 'object') { try { fichaAplicar(r.ficha, forcar); feitos.push('ficha técnica'); } catch { } }
   try { const sc = $('#p-subcat'), ct = ($('#p-cat') || {}).value || cat; if (sc && !sc.value.trim() && /impress|multifunc/i.test(ct + ' ' + (r.nome || ''))) { const c = caracDe([r.nome, r.modelo, r.subcategoria, car].filter(Boolean).join(' ')), nm = { tanque: 'tanque de tinta', jato: 'jato de tinta', laser: 'laser' }[c.tec];
     const sub = c.tec === 'termica' ? 'Térmica (cupom)' : c.tec === 'matricial' ? 'Matricial' : nm ? (c.mf ? 'Multifuncional ' + nm : c.mf === false ? (c.tec === 'laser' ? (/color/i.test(r.nome || '') ? 'Laser colorida' : 'Laser monocromática') : nm[0].toUpperCase() + nm.slice(1)) : '') : ''; if (sub) set('p-subcat', sub, 'subcategoria'); } } catch { }
   const cb = String(r.codigo_barras || '').replace(/\D/g, ''); if (cb.length >= 8 && cb.length <= 14) { const c = $('#p-cod'); if (c && (!c.value.trim() || c.value === c.dataset.auto)) { c.value = cb; c.dataset.auto = cb; feitos.push('código de barras'); } }
@@ -13415,7 +13424,7 @@ const EQ_IDS = { os: { t: 'os-tipo', m: 'os-marca', mo: 'os-modelo', s: 'os-seri
 const eqLerHTML = p => `<div class="eq-ler" id="eq-ler-${p}" style="grid-column:1/-1">${junBlocoHTML('eq:' + p, 'Foto da etiqueta')}<div class="eq-st muted" style="font-size:.82rem" hidden></div></div>`;
 function tipoDoTexto(t) {
   const x = norm(t || ''); if (!x) return '';
-  const R = [[/all.?in.?one|aio\b/, 'All-in-one'], [/notebook|laptop|ultrabook|chromebook|macbook/, 'Notebook'], [/tablet|ipad/, 'Tablet'], [/celular|smartphone|iphone|galaxy|telefone movel|mobile phone|cell phone|moto g|redmi|xiaomi/, 'Celular'], [/impressora|printer|multifuncional|laserjet|deskjet|ecotank/, 'Impressora'], [/monitor|display|tela/, 'Monitor'], [/playstation|xbox|nintendo|console|videogame/, 'Console de videogame'], [/nobreak|no-break|\bups\b|estabilizador|fonte de alimentacao|power supply/, 'Nobreak / fonte'], [/roteador|router|switch|modem|access point|repetidor|wi-?fi/, 'Roteador / rede'], [/desktop|computador|gabinete|\bpc\b|torre|mini pc/, 'Computador (desktop)']];
+  const R = [[/all.?in.?one|aio\b/, 'All-in-one'], [/notebook|laptop|ultrabook|chromebook|macbook/, 'Notebook'], [/tablet|ipad/, 'Tablet'], [/celular|smartphone|iphone|galaxy|telefone movel|mobile phone|cell phone|moto g|redmi|xiaomi/, 'Celular'], [/impressora|printer|multifuncional|laserjet|deskjet|ecotank/, 'Impressora'], [/monitor|display|tela/, 'Monitor'], [/playstation|xbox|nintendo|console|videogame/, 'Console de videogame'], [/nobreak|no-break|\bups\b|estabilizador|fonte de alimentacao|power supply/, 'Nobreak / fonte'], [/roteador|router|switch|modem|access point|repetidor/, 'Roteador / rede'], [/desktop|computador|gabinete|\bpc\b|torre|mini pc/, 'Computador (desktop)']];
   for (const [re, v] of R) if (re.test(x)) return v; return '';
 }
 function eqSet(p, dados) {
@@ -13507,6 +13516,7 @@ function eqAplicarAchado(p, r, extra, ctx) {
   const modelo = r.modelo || (nomeR || '').replace(/^(impressora|multifuncional|notebook|monitor|tablet|celular|smartphone)\s+/i, '').replace(new RegExp('^' + (r.marca || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*', 'i'), '');
   const tipo = TIPOS_EQ.includes(r.tipo) ? r.tipo : tipoDoTexto([r.tipo, r.categoria, r.subcategoria, nomeR].filter(Boolean).join(' '));
   const f = eqSet(p, { tipo, marca: r.marca, modelo, serie: extra && extra.serie });
+  try { fichaEqAplicar(p, r.ficha, false); if (r.ficha && typeof r.ficha === 'object') f.push('ficha técnica'); } catch { }
   if (tipo === 'Impressora' || /impress|multifunc/i.test(tipo || '')) { const txt = [nomeR, r.modelo, r.categoria, r.subcategoria, r.descricao, Array.isArray(r.caracteristicas) ? r.caracteristicas.join(' ') : '', r.marca].filter(Boolean).join(' '), c = caracDe(txt); eqChkCarac(p, c, f);
     const falta = ['tec', 'mf'].filter(x => c[x] == null || (x === 'tec' && c.tec === 'jato')); if (falta.length) eqCaracIA(p, r.marca, modelo, falta).then(c2 => { if (!c2) return; const f2 = []; const tec = c2.tec === 'tanque' ? 'tanque' : (c.tec || c2.tec); eqChkCarac(p, { tec, force: tec !== c.tec, mf: c.mf != null ? c.mf : c2.mf }, f2); if (f2.length) toast('Preenchido também: ' + f2.join(', ') + '. Confira.', 5000); }); }
   return { f, nomeR };
@@ -13521,7 +13531,10 @@ async function eqPorFoto(p, file) { return eqBusca(p, { file }); }
    os segundos passando e o botão Parar; tem prazo (não fica minutos parado). */
 function eqAviso(p, html, tipo) { const st = document.querySelector(`#eq-ler-${p} .eq-st`); if (!st) return; st.hidden = false; st.className = 'eq-st banner' + (tipo === 'ok' || tipo === 'info' ? ' info' : ''); st.style.cssText = 'font-size:.9rem;margin-top:8px'; st.innerHTML = html; }
 /* o resultado da pesquisa na internet só vale para o equipamento se parecer equipamento (tipo reconhecível, marca conhecida ou palavra da busca no nome) */
-function eqPontePlausivel(r, q) { const t = [r.nome, r.marca, r.modelo, r.categoria, r.tipo].filter(Boolean).join(' '); if (!t.trim()) return false; if (tipoDoTexto(t)) return true;
+function eqPontePlausivel(r, q) { const t = [r.nome, r.marca, r.modelo, r.categoria, r.tipo].filter(Boolean).join(' '); if (!t.trim()) return false;
+  /* 40.3: peça ou acessório (módulo, cartão, cartucho, cabo…) não é o equipamento */
+  if (/\b(module|modulo|cartao|card|placa|cabo|cable|cartucho|cartridge|toner|adaptador|adapter|bateria|battery|capa|case|cover|pelicula|suporte|mount)\b/i.test(norm(t))) return false;
+  if (tipoDoTexto(t)) return true;
   const nt = norm(t); if (catMarcasDe(null).some(m => m.length >= 2 && new RegExp('\\b' + norm(m).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b').test(nt))) return true;
   return norm(q || '').split(/[^a-z0-9]+/).some(w => w.length >= 4 && !/^\d+$/.test(w) && nt.includes(w)); }
 /* 39.9 (passo 2 da unificação): UM motor de pesquisa para as 3 telas.
@@ -13548,7 +13561,8 @@ async function buscaNucleo(cfg, o, nivel, op, aviso) {
   let lensTxt = '';
   if (cfg.lerEtiqueta && o.file && nivel === 1 && buscaOk() && buscaCfg().lens) { aviso('🔎 Procurando a foto na internet (Lens, sem IA)…'); const L = await lensAchado(o.file).catch(() => null); if (op.superada) return null;
     const nomeL = L ? [L.nome, L.marca, L.modelo].filter(Boolean).join(' ') : ''; if (nomeL && !/homepage|home page|\|/i.test(nomeL)) lensTxt = nomeL.replace(/\s+/g, ' ').slice(0, 120); }
-  if (nivel === 1 && buscaOk()) { /* a ponte de busca (internet, sem IA) antes da IA */
+  const soFoto = cfg.lerEtiqueta && o.file && !o.texto && !(o.codigo && !/^\d{8,14}$/.test(o.codigo));
+  if (nivel === 1 && buscaOk() && !soFoto) { /* a ponte de busca (internet, sem IA) antes da IA; equipamento só com o que foi digitado (texto da foto achava páginas aleatórias) */
     const serieP = o.codigo && !/^\d{8,14}$/.test(o.codigo) ? o.codigo : '';
     /* 24.3: nº de série sozinho não vai para a pesquisa na internet (acha qualquer página); vai o texto da foto ou o digitado */
     const rp0 = await pontePesq({ file: o.file, codigo: serieP ? '' : o.codigo, texto: o.texto, aviso, lens: !!cfg.usaLens });
@@ -13566,7 +13580,16 @@ async function buscaNucleo(cfg, o, nivel, op, aviso) {
     const extraP = (o.texto ? ` Texto informado: "${o.texto}".` : '') + (o.codigo ? ` Código informado: "${o.codigo}".` : '') + (lensTxt ? ` Uma pesquisa de imagem na internet sugeriu: "${lensTxt}" (pode estar errado; confirme pela etiqueta da foto).` : '');
     if (cfg.lerEtiqueta) { aviso('Lendo a etiqueta (modelo e nº de série)…'); try { const r0 = normJ(await comPrazo(claudeLerFoto(fotosP, `Foto de um equipamento de informática/eletrônico (ou da etiqueta dele) para uma ordem de serviço no Brasil. Responda SOMENTE um JSON com: "tipo" (um destes: ${TIPOS_EQ.join(', ')}), "marca", "modelo" (modelo comercial ou código de modelo da etiqueta), "serie" (S/N, Serial ou Service Tag, só se legível), "confianca" ("alta", "media" ou "baixa"). Deixe vazio o que não der para ler. Não invente.` + extraP, aviso), 45000, 'ia_lenta'));
       serie = String(r0.serie || '').replace(/\s+/g, '') || serie;
-      if (r0.marca && r0.modelo && nivel === 1) return { r: r0, extra: { serie } };
+      /* 40.4: a leitura da etiqueta vale nas 3 etapas (antes a 2 e a 3 trocavam o achado pela pesquisa de produto e davam resultados diferentes) */
+      if (r0.marca && r0.modelo) {
+        /* 40.5: com marca e modelo lidos, a pesquisa na internet busca as características DESTE modelo (em qualquer etapa) e elas preenchem a ficha; o modelo e a marca continuam os da etiqueta */
+        let esp = null; aviso('Buscando as características deste modelo na internet…');
+        try { esp = normIA(await comPrazo(prodBuscarIA({ texto: [r0.marca, r0.modelo].join(' '), aviso, nivel: Math.max(2, nivel), semBase: true, _semPonte: true }), 100000, 'ia_lenta')); } catch (e) { if (e && /^ia_(parado|pausada)$/.test(e.code)) throw e; esp = null; }
+        const cmp = v => norm(String(v || '')).replace(/[^a-z0-9]/g, '');
+        const mesmo = esp && cmp(r0.modelo) && cmp(esp.modelo || esp.nome).includes(cmp(r0.modelo));
+        if (mesmo) return { r: { ...r0, categoria: esp.categoria || r0.categoria, descricao: esp.descricao || r0.descricao, caracteristicas: esp.caracteristicas || r0.caracteristicas, ficha: esp.ficha || r0.ficha }, extra: { serie } };
+        return { r: r0, extra: { serie } };
+      }
     } catch (e) { if (e && /^ia_(parado|pausada)$/.test(e.code)) throw e; } }
     aviso('Identificando pela pesquisa de produtos…');
     const r = normIA(await comPrazo(prodBuscarIA({ files: fotosP, codigo: o.codigo, texto: o.texto, aviso, nivel, semBase: true, _semPonte: true }), 100000, 'ia_lenta'));
@@ -13838,10 +13861,11 @@ function normJ(r) {
   if (Array.isArray(r)) r = r[0] || {};
   if (!r || typeof r !== 'object') return {};
   const ks = Object.keys(r); if (ks.length === 1 && r[ks[0]] && typeof r[ks[0]] === 'object' && !Array.isArray(r[ks[0]])) r = r[ks[0]];
-  const M = { nome: /^(nome|name|produto|product|titulo|title|descricao_curta)$/, marca: /^(marca|brand|fabricante|manufacturer)$/, modelo: /^(modelo|model)$/, categoria: /^(categoria|category|tipo_de_produto)$/, caracteristicas: /^(caracteristicas|features|especificacoes|specs|detalhes|descricao|description)$/, tipo: /^(tipo|type|tipo_equipamento)$/, serie: /^(serie|serial|numero_de_serie|sn|s\/n|service_tag)$/, confianca: /^(confianca|confidence)$/ };
+  const M = { nome: /^(nome|name|produto|product|titulo|title|descricao_curta)$/, marca: /^(marca|brand|fabricante|manufacturer)$/, modelo: /^(modelo|model)$/, categoria: /^(categoria|category|tipo_de_produto)$/, caracteristicas: /^(caracteristicas|features|especificacoes|specs|detalhes|descricao|description)$/, tipo: /^(tipo|type|tipo_equipamento)$/, serie: /^(serie|serial|numero_de_serie|sn|s\/n|service_tag)$/, confianca: /^(confianca|confidence)$/, ficha: /^(ficha|ficha_tecnica|caracteristicas_tecnicas)$/ };
   const o = {};
   for (const [k, v] of Object.entries(r)) { const nk = norm(k).replace(/[^a-z_\/]/g, '_').replace(/_+/g, '_').replace(/^_|_$/g, ''); for (const [c, re] of Object.entries(M)) if (!(c in o) && re.test(nk)) o[c] = v; }
   for (const c of ['nome', 'marca', 'modelo', 'categoria', 'tipo', 'serie', 'confianca']) if (o[c] != null && typeof o[c] !== 'string') o[c] = Array.isArray(o[c]) ? o[c].join(', ') : String(o[c]);
+  if (o.ficha && (typeof o.ficha !== 'object' || Array.isArray(o.ficha))) delete o.ficha;
   if (Array.isArray(o.caracteristicas)) o.caracteristicas = o.caracteristicas.filter(Boolean).join('\n'); else if (o.caracteristicas && typeof o.caracteristicas === 'object') o.caracteristicas = Object.entries(o.caracteristicas).map(([k, v]) => k + ': ' + v).join('\n');
   return o;
 }
@@ -14620,6 +14644,69 @@ function perfilAplicar() {
 let PERFIL_T = 0; document.addEventListener('input', e => { if (e.target && ['p-nome', 'p-cat', 'p-subcat'].includes(e.target.id)) { clearTimeout(PERFIL_T); PERFIL_T = setTimeout(perfilAplicar, 250); } });
 document.addEventListener('change', e => { if (e.target && ['p-nome', 'p-cat', 'p-subcat'].includes(e.target.id)) perfilAplicar(); });
 document.addEventListener('click', e => { if (e.target && e.target.closest && e.target.closest('[data-act="ptipo"]')) setTimeout(perfilAplicar, 50); });
+/* 40.6: FICHA TÉCNICA por tipo de produto: cada tipo tem as suas características; a pesquisa preenche e acrescenta o que faltar */
+const FI_RS = ['Sim', 'Não'];
+const FI_IMP = ['Jato de tinta (cartucho)', 'Tanque de tinta (EcoTank)', 'Laser (toner)', 'Térmica sem ribbon', 'Térmica com ribbon', 'Térmica sem e com ribbon', 'Só ribbon'];
+const FI_COR = ['Preto', 'Colorido (3 cores)', 'Ciano', 'Magenta', 'Amarelo', 'Preto fotográfico'];
+const FICHA_TIPO = {
+  desktop: [{ k: 'Processador' }, { k: 'Placa-mãe / socket' }, { k: 'Memória RAM' }, { k: 'Armazenamento' }, { k: 'Placa de vídeo' }, { k: 'Fonte' }, { k: 'Sistema operacional' }, { k: 'Conexões' }],
+  notebook: [{ k: 'Processador' }, { k: 'Memória RAM' }, { k: 'Armazenamento' }, { k: 'Placa de vídeo' }, { k: 'Tamanho da tela' }, { k: 'Bateria' }, { k: 'Peso' }, { k: 'Sistema operacional' }, { k: 'Conexões' }],
+  monitor: [{ k: 'Tamanho da tela' }, { k: 'Resolução' }, { k: 'Tipo de painel' }, { k: 'Taxa de atualização' }, { k: 'Conexões' }],
+  videogame: [{ k: 'Modelo' }, { k: 'Armazenamento' }, { k: 'Saídas de vídeo' }, { k: 'Controles inclusos' }],
+  celular: [{ k: 'Tamanho da tela' }, { k: 'Memória RAM' }, { k: 'Armazenamento' }, { k: 'Câmeras' }, { k: 'Bateria' }, { k: 'Sistema operacional' }, { k: 'Chips' }],
+  roteador: [{ k: 'Padrão Wi-Fi' }, { k: 'Velocidade' }, { k: 'Bandas' }, { k: 'Portas' }, { k: 'Antenas' }],
+  fonte: [{ k: 'Potência' }, { k: 'Tensão' }, { k: 'Saídas' }],
+  memoria: [{ k: 'Capacidade' }, { k: 'Tipo' }, { k: 'Interface' }],
+  cabo: [{ k: 'Comprimento' }, { k: 'Conectores' }],
+  tinta: [{ k: 'Cor', opc: FI_COR }, { k: 'Volume (ml)' }, { k: 'Embalagem' }, { k: 'Impressoras compatíveis' }],
+  cartucho: [{ k: 'Cor', opc: FI_COR }, { k: 'Volume (ml)' }, { k: 'Rendimento (páginas)' }, { k: 'Impressoras compatíveis' }],
+  toner: [{ k: 'Cor', opc: FI_COR }, { k: 'Rendimento (páginas)' }, { k: 'Impressoras compatíveis' }],
+  impressora: [{ k: 'Tipo de impressora', opc: FI_IMP }, { k: 'Funções', opc: ['Só impressora', 'Multifuncional (copia e digitaliza)'] }, { k: 'Conexões' }, { k: 'Cartuchos ou toner compatíveis' },
+    { k: 'Wi-Fi', opc: FI_RS }, { k: 'Bluetooth', opc: FI_RS }, { k: 'Alimentação', opc: ['Tomada (energia)', 'Bateria', 'Bateria e tomada', 'Só fonte externa'], se: /t[eé]rmica/i }, { k: 'Fonte externa acompanha', opc: FI_RS, se: /t[eé]rmica/i }, { k: 'Fonte de energia', opc: ['Interna', 'Externa (fonte separada)'], se: /^(?!.*t[eé]rmica)(?=.+)/i }, { k: 'Rolo térmico', opc: FI_RS, se: /t[eé]rmica/i }, { k: 'Rolo adesivo', opc: FI_RS, se: /t[eé]rmica/i }, { k: 'Cor da fita (ribbon)', se: /ribbon/i }, { k: 'Largura da fita (mm)', se: /ribbon/i }, { k: 'Comprimento da fita (m)', se: /ribbon/i }]
+};
+const FICHA_ORDEM = [['roteador', /roteador|router|access point|repetidor|\bswitch\b/], ['notebook', /notebook|laptop|ultrabook/], ['desktop', /\bcpu\b|desktop|all.?in.?one|\baio\b|mini ?pc|mini ?desktop|computador|gabinete/], ['monitor', /monitor/], ['videogame', /playstation|xbox|nintendo|videogame|console/], ['celular', /celular|smartphone|tablet|iphone|galaxy/], ['tinta', /\btinta\b|refil|garrafa/], ['toner', /\btoner\b/], ['cartucho', /cartuch/], ['impressora', /impressora|multifuncional|printer/], ['fonte', /nobreak|fonte|carregador/], ['memoria', /memoria|\bssd\b|\bhd\b|pen ?drive/], ['cabo', /\bcabo\b|extensao/]];
+function fichaTipoDe(f) { const v = s => (f.querySelector(s) || {}).value || ''; const t = norm([v('#p-cat'), v('#p-subcat'), v('#p-nome')].join(' ')); const hit = FICHA_ORDEM.find(([, rx]) => rx.test(t)); return hit ? hit[0] : ''; }
+function fichaLer(f) { const o = {}; if (!f) return o; f.querySelectorAll('[data-ficha]').forEach(el => { const v = String(el.value || '').trim(); if (v) o[el.dataset.ficha] = v; }); return o; }
+function fichaCampos(t, cur) { const base = (FICHA_TIPO[t] || []).filter(c => !c.se || c.se.test(cur['Tipo de impressora'] || '') || (t === 'impressora' && false)); const ks = new Set(base.map(c => c.k)); const extra = Object.keys(cur).filter(k => !ks.has(k) && !(FICHA_TIPO[t] || []).some(c => c.k === k) && k !== 'Nível de tinta').map(k => ({ k })); return [...base, ...extra]; }
+function fichaAplicar(novos, forcar) { const f = [...document.querySelectorAll('#modals form[data-form="produto"]')].pop(); if (!f) return; const box = f.querySelector('#p-ficha-c'); if (!box) return;
+  const t = fichaTipoDe(f); const atual = fichaLer(f); const cur = { ...(novos && typeof novos === 'object' ? (forcar ? {} : novos) : {}), ...atual };
+  if (novos && typeof novos === 'object' && forcar) Object.entries(novos).forEach(([k, v]) => { if (String(v || '').trim()) cur[k] = String(v).trim(); });
+  if (novos && typeof novos === 'object') Object.entries(novos).forEach(([k, v]) => { if (!(k in cur) && String(v || '').trim()) cur[k] = String(v).trim(); });
+  const campos = fichaCampos(t, cur);
+  if (!campos.length) { box.innerHTML = '<span class="muted" style="font-size:.85rem;grid-column:1/-1">Escolha a categoria ou o nome do item (ex.: notebook, monitor, impressora, cartucho) para ver a ficha técnica dele.</span>'; const fs = f.querySelector('#p-ficha'); if (fs) fs.dataset.tipo = ''; return; }
+  box.innerHTML = campos.map(c => { const v = cur[c.k] || ''; const inner = c.opc ? `<select data-ficha="${esc(c.k)}"><option value="">—</option>${c.opc.map(x => `<option${v === x ? ' selected' : ''}>${esc(x)}</option>`).join('')}${v && !c.opc.includes(v) ? `<option selected>${esc(v)}</option>` : ''}</select>` : `<input data-ficha="${esc(c.k)}" value="${esc(v)}" autocomplete="off">`; return field(esc(c.k), inner); }).join('');
+  const fs = f.querySelector('#p-ficha'); if (fs) fs.dataset.tipo = t; }
+let FI_T = 0; const fichaAgenda = () => { clearTimeout(FI_T); FI_T = setTimeout(() => { try { fichaAplicar(); } catch { } }, 300); };
+document.addEventListener('input', e => { if (e.target && ['p-nome', 'p-cat', 'p-subcat'].includes(e.target.id)) fichaAgenda(); });
+document.addEventListener('change', e => { if (e.target && ['p-cat', 'p-subcat'].includes(e.target.id)) fichaAgenda(); if (e.target && e.target.closest && e.target.closest('#p-ficha') && e.target.matches && e.target.matches('[data-ficha]')) { try { fichaAplicar(); } catch { } } });
+{ const _pfFi = prodForm; prodForm = function (id) { const r = _pfFi.apply(this, arguments); const p0 = id && get('produtos', id); setTimeout(() => { try { fichaAplicar((p0 && p0.ficha) || {}); } catch { } }, 0); return r; }; }
+
+/* 40.7: FICHA TÉCNICA DO EQUIPAMENTO (OS e orçamento): a mesma ficha por tipo do cadastro de produto, com a compatibilidade e o gráfico de tinta dos ecotanques */
+const FI_EQ_TIPO = { 'Notebook': 'notebook', 'Computador (desktop)': 'desktop', 'All-in-one': 'desktop', 'Impressora': 'impressora', 'Monitor': 'monitor', 'Celular': 'celular', 'Tablet': 'celular', 'Console de videogame': 'videogame', 'Nobreak / fonte': 'fonte', 'Roteador / rede': 'roteador' };
+const FI_TINTA_COR = { K: ['Preto', '#111'], C: ['Ciano', '#00a3e0'], M: ['Magenta', '#e0007a'], Y: ['Amarelo', '#ffd400'] };
+function fichaEqBox(p) { return document.getElementById(p === 'os' ? 'os-ficha-c' : 'o-ficha-c'); }
+function fichaEqLer(p) { const b = fichaEqBox(p), o = {}; if (!b) return o; b.querySelectorAll('[data-ficha]').forEach(el => { const v = String(el.value || '').trim(); if (v) o[el.dataset.ficha] = v; }); return o; }
+function fichaTintaHTML(v) { const m = { K: 80, C: 80, M: 80, Y: 80 }; String(v || '').split(',').forEach(x => { const [c, n] = x.split(':'); if (c in m && n !== '' && !isNaN(+n)) m[c] = Math.max(0, Math.min(100, +n)); });
+  const cols = Object.keys(FI_TINTA_COR).map(c => `<div class="tinta-col" style="display:flex;flex-direction:column;align-items:center;gap:4px;min-width:64px"><button type="button" class="btn sm" data-tinta="${c}" data-d="1" aria-label="Subir a tinta ${FI_TINTA_COR[c][0]}">▲</button><div style="position:relative;width:34px;height:120px;border:2px solid var(--line,#2a3140);border-radius:8px;overflow:hidden;background:var(--bg2,#11151c)"><div style="position:absolute;bottom:0;left:0;right:0;height:${m[c]}%;background:${FI_TINTA_COR[c][1]};transition:height .15s"></div></div><b style="font-size:.8rem">${FI_TINTA_COR[c][0]} ${m[c]}%</b><button type="button" class="btn sm" data-tinta="${c}" data-d="-1" aria-label="Descer a tinta ${FI_TINTA_COR[c][0]}">▼</button></div>`).join('');
+  return `<div class="tinta-g" style="grid-column:1/-1"><b style="font-size:.9rem">Nível de tinta nos tanques</b><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px">${cols}</div><input type="hidden" data-ficha="Nível de tinta" value="${Object.entries(m).map(([k, n]) => k + ':' + n).join(',')}"></div>`; }
+function fichaRenderiza(box, t, novos, forcar, p) {
+  const cur0 = {}; box.querySelectorAll('[data-ficha]').forEach(el => { const v = String(el.value || '').trim(); if (v) cur0[el.dataset.ficha] = v; });
+  const cur = { ...cur0 }; if (novos && typeof novos === 'object') Object.entries(novos).forEach(([k, v]) => { if (String(v || '').trim() && (forcar || !(k in cur0))) cur[k] = String(v).trim(); });
+  const campos = fichaCampos(t, cur); if (p && !campos.some(c => c.k === 'Compatível com')) campos.push({ k: 'Compatível com' });
+  if (!campos.length) { box.innerHTML = '<span class="muted" style="font-size:.85rem;grid-column:1/-1">Escolha o tipo do equipamento para ver a ficha técnica dele.</span>'; box.dataset.tipo = ''; return; }
+  const campos_html = campos.map(c => { const v = cur[c.k] || ''; const inner = c.opc ? `<select data-ficha="${esc(c.k)}"><option value="">—</option>${c.opc.map(x => `<option${v === x ? ' selected' : ''}>${esc(x)}</option>`).join('')}${v && !c.opc.includes(v) ? `<option selected>${esc(v)}</option>` : ''}</select>` : `<input data-ficha="${esc(c.k)}" value="${esc(v)}" autocomplete="off">`; return field(esc(c.k), inner); }).join('');
+  const tanque = p && t === 'impressora' && /tanque/i.test(cur['Tipo de impressora'] || '');
+  box.innerHTML = campos_html + (tanque ? fichaTintaHTML(cur['Nível de tinta']) : '');
+  box.dataset.tipo = t;
+  if (p) { const cb = document.getElementById(p === 'os' ? 'os-chkbox' : 'o-chkbox'); if (cb) cb.querySelectorAll('.chq').forEach(q => { if (/nível de tinta/i.test(q.dataset.t || '')) q.hidden = !!tanque; }); }
+}
+function fichaEqAplicar(p, novos, forcar) { const box = fichaEqBox(p); if (!box) return; const sel = document.getElementById(p === 'os' ? 'os-tipo' : 'o-tipo'); const t = FI_EQ_TIPO[(sel && sel.value) || ''] || ''; fichaRenderiza(box, t, novos, forcar, p); }
+document.addEventListener('click', e => { const b = e.target && e.target.closest && e.target.closest('[data-tinta]'); if (!b) return; const box = b.closest('[id$="-ficha-c"]'); if (!box) return; e.preventDefault();
+  const h = box.querySelector('[data-ficha="Nível de tinta"]'); if (!h) return; const m = { K: 80, C: 80, M: 80, Y: 80 }; String(h.value || '').split(',').forEach(x => { const [c, n] = x.split(':'); if (c in m && n !== '' && !isNaN(+n)) m[c] = +n; });
+  const c = b.dataset.tinta; m[c] = Math.max(0, Math.min(100, m[c] + (+b.dataset.d) * 10)); h.value = Object.entries(m).map(([k, n]) => k + ':' + n).join(','); const p = box.id === 'os-ficha-c' ? 'os' : 'o'; fichaRenderiza(box, box.dataset.tipo || '', null, false, p); });
+document.addEventListener('change', e => { const id = e.target && e.target.id; if (id === 'os-tipo' || id === 'o-tipo') { const p = id === 'os-tipo' ? 'os' : 'o'; try { fichaEqAplicar(p, null, false); } catch { } } });
+{ const _ofF = osForm; osForm = function (id) { const r = _ofF.apply(this, arguments); const o0 = id && get('os', id); setTimeout(() => { try { fichaEqAplicar('os', (o0 && o0.eqFicha) || {}, false); } catch { } }, 0); return r; }; }
+{ const _orF = orcForm; orcForm = function (id) { const r = _orF.apply(this, arguments); const o0 = id && get('orcamentos', id); setTimeout(() => { try { fichaEqAplicar('o', (o0 && o0.eqFicha) || {}, false); } catch { } }, 0); return r; }; }
 /* etiqueta: características que podem sair (cor, capacidade, compatível, marca/modelo, validade) */
 function etExtras(p) { const c = (M.et && M.et.campos) || {}, L = [];
   if (c.cor && p.cor) { const k = norm(p.cor).trim(), cc = CMYK_COR[k]; L.push(['cor', `${cc ? `<span class="lb-dot" style="background:${cc}"></span>` : ''}${esc(p.cor)}`]); }
