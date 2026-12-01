@@ -2718,10 +2718,10 @@ function avisoSemNuvem() {
 /* Versão: APP_VER é o número que aparece para as pessoas (uma versão por dia de atualizações: 15/10 = 1 … 01/11 = 12).
    APP_BUILD sobe a cada publicação e é o que os aparelhos comparam para baixar a versão nova.
    Compatibilidade com aparelhos que ainda estão nas versões antigas (que procuram o texto "const APP_VER = número;"): const APP_VER = 99999; */
-const APP_VER = 37, APP_BUILD = 573;
+const APP_VER = 37, APP_BUILD = 574;
 /* v415: número que as pessoas veem = versão do DIA + ponto + nº da atualização do dia (ex.: 18.1, 18.2…; no dia seguinte 19.1).
    APP_BUILD continua só por dentro (os aparelhos comparam por ele para baixar a versão nova). */
-const APP_SUB = 26, APP_ROT = APP_VER + '.' + APP_SUB;
+const APP_SUB = 27, APP_ROT = APP_VER + '.' + APP_SUB;
 /* v281: versão nova — janela com “Atualizar agora” e “Lembrar depois”; escondida, volta sozinha depois de alguns minutos
    (quando não há janela aberta nem campo sendo digitado) e fica um botão no canto para atualizar quando quiser */
 let VER_NOVA = 0, VER_LEMBRAR = 0, VER_NOVA_ROT = '';
@@ -5766,7 +5766,7 @@ const ACT = {
   'prev-pdf': el => pedirFormato('Baixar PDF', el, () => ACT['_prev-pdf'](el)),
   'doc-wa': el => waEscolher(M.doc, el.dataset.url || '', el),
   'doc-share': () => { const D = M.doc; if (!D) return; compartilharDoc(D, D.wa || '', { semAviso: true }); },
-  'prev-print': el => { if (M.et && !M.doc && el.id === 'et-print') return ACT['et-full'](el); /* etiquetas: a previa vem antes do pedido de impressora */ if ((M.et && !M.doc) || !ehCelular) return ACT['_prev-print'](el); pedirFormato('Imprimir', el, () => ACT['_prev-print'](el)); },
+  'prev-print': el => { if (etiquetaNaFrente()) return ACT['_prev-print'](el); if (M.et && !M.doc && el.id === 'et-print') return ACT['et-full'](el); /* etiquetas: a previa vem antes do pedido de impressora */ if ((M.et && !M.doc) || !ehCelular) return ACT['_prev-print'](el); pedirFormato('Imprimir', el, () => ACT['_prev-print'](el)); },
   'fmt-ok': el => {
     const cb = FMT_CB; FMT_CB = null; closeModal();
     aplicarFormato(el.dataset.v);
@@ -8112,7 +8112,7 @@ Object.assign(FORMS, {
     if (old) { await salvoConfirmar(fim, `Entrada da OS ${pad(o.numero)} atualizada.`); if (enviarWa) setTimeout(() => entAbrirWa(id), 300); return; } /* 38.7: só na primeira vez a entrada pergunta; depois, o envio é manual (ícone ao lado de Entrada) */
     closeModal(); toast(`OS ${pad(o.numero)} registrada.`);
     /* 38.9: primeiro registro da entrada é automático: a etiqueta sai e a entrada vai pelo WhatsApp, sem perguntar */
-    setTimeout(() => entAbrirWa(id), 600);
+    if (enviarWa) setTimeout(() => entAbrirWa(id), 600); /* 39.13: só abre o WhatsApp da entrada quando a pessoa escolheu gravar e enviar; “Registrar entrada” só grava */
     if (!old) { let n = 0; const tryOpen = () => { if (get('os', id)) { osView(id); if (lsGet('bancada-osl-auto') !== '0') setTimeout(() => osEtiqueta(id), 150); } else if (n++ < 20) setTimeout(tryOpen, 150); }; tryOpen(); }
   },
   async laudo(f, d) {
@@ -12249,7 +12249,10 @@ ACT['bt-desfaz'] = () => {
 document.addEventListener('change', e => { const t = e.target; if (!t.classList || !t.classList.contains('bt-imp-sel')) return; const k = t.dataset.k, v = k === 'pacote' ? +t.value : t.value; btImpAtual(t.dataset.id, { [k]: v }); toast('Alteração salva. Faça o teste para conferir.'); });
 /* Bluetooth: pergunta em qual impressora cadastrada imprimir (a Padrão vem primeiro e já selecionada) */
 let BT_JOB = null;
+/* 39.12: com a ETIQUETA na frente, Imprimir etiqueta e Bluetooth imprimem a etiqueta mesmo se outro documento (ex.: a entrada) abriu por trás depois dela */
+function etiquetaNaFrente() { const top = $('#modals') && $('#modals').lastElementChild, h = top && top.querySelector('h2'); if (!h || !/^Etiqueta · OS/.test(h.textContent || '') || !M.osl) return false; const o = get('os', M.osl); if (!o) return false; M.job = () => oslJob(get('os', M.osl) || o); M.doc = null; M.et = { osl: true }; return true; }
 ACT['bt-print'] = () => {
+  etiquetaNaFrente();
   if (!btLiberado()) return ACT['th-guia'](); BT_T = Date.now();
   const job = jobAtual(); if (!job) { toast('Abra um documento para imprimir.'); return; }
   const L = btImps().slice().sort((a, b) => (b.padrao ? 1 : 0) - (a.padrao ? 1 : 0));
