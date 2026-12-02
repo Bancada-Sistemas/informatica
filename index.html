@@ -2718,10 +2718,10 @@ function avisoSemNuvem() {
 /* Versão: APP_VER é o número que aparece para as pessoas (uma versão por dia de atualizações: 15/10 = 1 … 01/11 = 12).
    APP_BUILD sobe a cada publicação e é o que os aparelhos comparam para baixar a versão nova.
    Compatibilidade com aparelhos que ainda estão nas versões antigas (que procuram o texto "const APP_VER = número;"): const APP_VER = 99999; */
-const APP_VER = 37, APP_BUILD = 580;
+const APP_VER = 37, APP_BUILD = 581;
 /* v415: número que as pessoas veem = versão do DIA + ponto + nº da atualização do dia (ex.: 18.1, 18.2…; no dia seguinte 19.1).
    APP_BUILD continua só por dentro (os aparelhos comparam por ele para baixar a versão nova). */
-const APP_SUB = 33, APP_ROT = APP_VER + '.' + APP_SUB;
+const APP_SUB = 34, APP_ROT = APP_VER + '.' + APP_SUB;
 /* 39.15: regra do aplicativo — ao entrar num campo de texto ou número, o cursor vai para o FIM do que já está escrito (depois do último caractere), e não no começo nem selecionando tudo */
 document.addEventListener('focusin', e => { const t = e.target; if (!t || !t.matches || !t.matches('input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=button]):not([type=submit]):not([type=date]):not([type=hidden]):not([type=range]):not([type=color]):not([type=time]), textarea')) return;
   setTimeout(() => { if (document.activeElement !== t) return; try { const n = (t.value || '').length; t.setSelectionRange(n, n); } catch { } }, 0); }, true);
@@ -13048,6 +13048,8 @@ new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.nod
 setInterval(() => document.querySelectorAll('select[data-ss]').forEach(s => s._ssSync && s._ssSync()), 700);
 document.addEventListener('pointerdown', e => { if (!e.target.closest || !e.target.closest('.cb, .cb-pop, .cp-pn')) cbFechar(); }, true);
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.querySelector('.cb-pop')) { e.stopPropagation(); cbFechar(); } }, true);
+/* 41.4: regra geral de todas as setinhas: ao escolher uma opção, a lista fecha (não fica aberta com as outras opções); “Editar”, “Ocultar” e “Ver os” continuam abertos */
+document.addEventListener('click', e => { const b = e.target && e.target.closest && e.target.closest('.cb-pop button'); if (!b) return; if (b.classList.contains('cb-e') || b.classList.contains('cb-x') || b.classList.contains('bs-ab') || b.classList.contains('cb-novo')) return; if (!(b.classList.contains('cb-v') || b.classList.contains('bs-v') || b.classList.contains('cb-outro'))) return; setTimeout(() => cbFechar(), 0); }, true);
 /* 37.13: setas escolhem na lista de sugestões; Enter confirma a escolha destacada */
 (function () { if (!document.getElementById('kb-cb-css')) { const st = document.createElement('style'); st.id = 'kb-cb-css'; st.textContent = '.cb-pop .cb-v.kb-on{outline:2px solid currentColor;outline-offset:-2px;background:rgba(127,127,127,.22)}'; document.head.appendChild(st); } })();
 document.addEventListener('keydown', e => {
@@ -13579,7 +13581,7 @@ async function buscaNucleo(cfg, o, nivel, op, aviso) {
     /* 41.2: o código da etiqueta (QR, código de barras ou número) também pode ser o nº de série; se não achar um produto com ele, vira o nº de série */
     if (cod) { if (/^\d{8,14}$/.test(cod)) { const r = await comPrazo(buscarProdutoNet(cod), 15000, 'ia_lenta').catch(() => null); if (r && r.nome) return { r, extra: {} }; } serie = cod; }
     const extraP = (o.texto ? ` Texto informado: "${o.texto}".` : '') + (o.codigo ? ` Código informado: "${o.codigo}".` : '') + (lensTxt ? ` Uma pesquisa de imagem na internet sugeriu: "${lensTxt}" (pode estar errado; confirme pela etiqueta da foto).` : '');
-    if (cfg.lerEtiqueta) { aviso('Lendo a etiqueta (modelo e nº de série)…'); try { const r0 = normJ(await comPrazo(iaComEspera(() => claudeLerFoto(fotosP, `Foto de um equipamento de informática/eletrônico (ou da etiqueta dele) para uma ordem de serviço no Brasil. Responda SOMENTE um JSON com: "tipo" (um destes: ${TIPOS_EQ.join(', ')}), "marca", "modelo" (modelo comercial ou código de modelo da etiqueta), "serie" (o número de série impresso na etiqueta, marcado como S/N, Serial, Serial Number, Nº de série ou Service Tag; copie os caracteres exatamente como estão escritos, sem espaços extras), "confianca" ("alta", "media" ou "baixa"), "ficha" (objeto com as características técnicas que você conhece com segurança deste modelo: chaves = nomes como Tipo de impressora, Funções, USB / rede, Wi-Fi, Bluetooth, Tamanho da tela, Processador, Memória RAM, Armazenamento, Bateria, Peso. Em "Compatível com", para impressora, liste algumas referências e marcas de tinta, cartucho ou toner compatíveis com o modelo; deixe fora o que não souber). Deixe vazio o que não der para ler. Não invente.` + extraP, aviso), aviso), 150000, 'ia_lenta'));
+    if (cfg.lerEtiqueta) { aviso('Lendo a etiqueta (modelo e nº de série)…'); try { const r0 = normJ(await comPrazo(iaComEspera(() => claudeLerFoto(fotosP, `Foto de um equipamento de informática/eletrônico (ou da etiqueta dele) para uma ordem de serviço no Brasil. Responda SOMENTE um JSON com: "tipo" (um destes: ${TIPOS_EQ.join(', ')}), "marca", "modelo" (modelo comercial ou código de modelo da etiqueta), "serie" (o número de série impresso na etiqueta, marcado como S/N, Serial, Serial Number, Nº de série ou Service Tag; copie os caracteres exatamente como estão escritos, sem espaços extras), "confianca" ("alta", "media" ou "baixa"), "ficha" (objeto com as características técnicas que você conhece com segurança deste modelo: chaves = nomes como Tipo de impressora, Funções, USB / rede, Wi-Fi, Bluetooth, Fonte de energia (Interna ou Externa), Tamanho da tela, Processador, Memória RAM, Armazenamento, Bateria, Peso. Em "Compatível com", para impressora, liste algumas referências e marcas de tinta, cartucho ou toner compatíveis com o modelo; deixe fora o que não souber). Deixe vazio o que não der para ler. Não invente.` + extraP, aviso), aviso), 150000, 'ia_lenta'));
       serie = String(r0.serie || '').replace(/\s+/g, '') || serie;
       /* 40.4: a leitura da etiqueta vale nas 3 etapas (antes a 2 e a 3 trocavam o achado pela pesquisa de produto e davam resultados diferentes) */
       if (r0.marca && r0.modelo && nivel === 1) return { r: r0, extra: { serie } }; /* 40.10: a rápida usa uma só chamada à IA (a leitura já traz a ficha); evita o limite de uso */
@@ -14690,21 +14692,23 @@ document.addEventListener('change', e => { if (e.target && ['p-cat', 'p-subcat']
 
 /* 40.7: FICHA TÉCNICA DO EQUIPAMENTO (OS e orçamento): a mesma ficha por tipo do cadastro de produto, com a compatibilidade e o gráfico de tinta dos ecotanques */
 const FI_EQ_TIPO = { 'Notebook': 'notebook', 'Computador (desktop)': 'desktop', 'All-in-one': 'desktop', 'Impressora': 'impressora', 'Monitor': 'monitor', 'Celular': 'celular', 'Tablet': 'celular', 'Console de videogame': 'videogame', 'Nobreak / fonte': 'fonte', 'Roteador / rede': 'roteador' };
-const FI_TINTA_COR = { K: ['Preto', '#111'], C: ['Ciano', '#00a3e0'], M: ['Magenta', '#e0007a'], Y: ['Amarelo', '#ffd400'] };
+const FI_TINTA_COR = { K: ['Preto', '#8f949c'], C: ['Ciano', '#00a3e0'], M: ['Magenta', '#e0007a'], Y: ['Amarelo', '#ffd400'] };
 function fichaEqBox(p) { return document.getElementById(p === 'os' ? 'os-ficha-c' : 'o-ficha-c'); }
 function fichaEqLer(p) { const b = fichaEqBox(p), o = {}; if (!b) return o; b.querySelectorAll('[data-ficha]').forEach(el => { const v = String(el.value || '').trim(); if (v) o[el.dataset.ficha] = v; }); return o; }
 function fichaTintaHTML(v) { const m = { K: 80, C: 80, M: 80, Y: 80 }; String(v || '').split(',').forEach(x => { const [c, n] = x.split(':'); if (c in m && n !== '' && !isNaN(+n)) m[c] = Math.max(0, Math.min(100, +n)); });
   const cols = Object.keys(FI_TINTA_COR).map(c => `<div class="tinta-col" style="display:flex;flex-direction:column;align-items:center;gap:4px;min-width:64px"><button type="button" class="btn sm" data-tinta="${c}" data-d="1" aria-label="Subir a tinta ${FI_TINTA_COR[c][0]}">▲</button><div data-tbar="${c}" title="Toque ou arraste para ajustar o nível" style="position:relative;width:34px;height:120px;border:2px solid var(--line,#2a3140);border-radius:8px;overflow:hidden;background:var(--bg2,#11151c);cursor:ns-resize;touch-action:none;user-select:none"><div class="tinta-fill" style="position:absolute;bottom:0;left:0;right:0;height:${m[c]}%;background:${FI_TINTA_COR[c][1]}"></div></div><b data-lbl="${c}" style="font-size:.8rem">${FI_TINTA_COR[c][0]} ${m[c]}%</b><button type="button" class="btn sm" data-tinta="${c}" data-d="-1" aria-label="Descer a tinta ${FI_TINTA_COR[c][0]}">▼</button></div>`).join('');
   return `<div class="tinta-g" style="grid-column:1/-1"><b style="font-size:.9rem">Nível de tinta nos tanques</b><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px">${cols}</div><input type="hidden" data-ficha="Nível de tinta" value="${Object.entries(m).map(([k, n]) => k + ':' + n).join(',')}"></div>`; }
+function fichaOpc(opc, v) { const n = norm(v); if (!n) return v; return opc.find(o => norm(o) === n) || opc.find(o => n.includes(norm(o)) || norm(o).includes(n)) || v; }
 function fichaRenderiza(box, t, novos, forcar, p) {
   const cur0 = {}; box.querySelectorAll('[data-ficha]').forEach(el => { const v = String(el.value || '').trim(); if (v) cur0[el.dataset.ficha] = v; });
   const cur = { ...cur0 }; if (novos && typeof novos === 'object') Object.entries(novos).forEach(([k, v]) => { if (String(v || '').trim() && (forcar || !(k in cur0))) cur[k] = String(v).trim(); });
   const campos = fichaCampos(t, cur); if (p && !campos.some(c => c.k === 'Compatível com')) campos.push({ k: 'Compatível com' });
   if (!campos.length) { box.innerHTML = '<span class="muted" style="font-size:.85rem;grid-column:1/-1">Escolha o tipo do equipamento para ver a ficha técnica dele.</span>'; box.dataset.tipo = ''; return; }
-  const campos_html = campos.map(c => { const v = cur[c.k] || ''; const inner = c.opc ? `<select data-ficha="${esc(c.k)}"><option value="">—</option>${c.opc.map(x => `<option${v === x ? ' selected' : ''}>${esc(x)}</option>`).join('')}${v && !c.opc.includes(v) ? `<option selected>${esc(v)}</option>` : ''}</select>` : `<input data-ficha="${esc(c.k)}" value="${esc(v)}" autocomplete="off">`; return field(esc(c.k), inner); }).join('');
+  const campos_html = campos.map(c => { const v = c.opc ? fichaOpc(c.opc, cur[c.k] || '') : (cur[c.k] || ''); const inner = c.opc ? `<select data-ficha="${esc(c.k)}"><option value="">—</option>${c.opc.map(x => `<option${v === x ? ' selected' : ''}>${esc(x)}</option>`).join('')}${v && !c.opc.includes(v) ? `<option selected>${esc(v)}</option>` : ''}</select>` : `<input data-ficha="${esc(c.k)}" value="${esc(v)}" autocomplete="off">`; return field(esc(c.k), inner); }).join('');
   const tanque = p && t === 'impressora' && /tanque/i.test(cur['Tipo de impressora'] || '');
   box.innerHTML = campos_html + (tanque ? fichaTintaHTML(cur['Nível de tinta']) : '');
   box.dataset.tipo = t;
+  if (p) { try { accSync(); } catch { } }
   if (p) { const cb = document.getElementById(p === 'os' ? 'os-chkbox' : 'o-chkbox'); if (cb) cb.querySelectorAll('.chq').forEach(q => { if (/nível de tinta/i.test(q.dataset.t || '')) q.hidden = !!tanque; }); }
 }
 function fichaEqAplicar(p, novos, forcar) { const box = fichaEqBox(p); if (!box) return; const sel = document.getElementById(p === 'os' ? 'os-tipo' : 'o-tipo'); const t = FI_EQ_TIPO[(sel && sel.value) || ''] || ''; fichaRenderiza(box, t, novos, forcar, p); }
@@ -19926,7 +19930,15 @@ function accHTML(tipo, atual) {
   return `<div class="acc-chips">${accLista(tipo).map(a => `<button type="button" class="acc-chip${sel.has(norm(a)) ? ' on' : ''}" data-act="acc-tog" data-v="${esc(a)}" aria-pressed="${sel.has(norm(a))}">${sel.has(norm(a)) ? '✓ ' : '+ '}${esc(a)}</button>`).join('')}</div>
     <div class="acc-novo"><input id="os-acc-novo" placeholder="Outro acessório para ${esc(tipo)} (fica salvo na lista)" autocomplete="off"><button type="button" class="btn sm" data-act="acc-novo">${ic('plus')}Adicionar</button></div>`;
 }
-function accSync() { const i = $('#os-acc'); if (!i) return; const sel = new Set(accSel(i.value).map(norm)); document.querySelectorAll('#os-accbox .acc-chip').forEach(b => { const on = sel.has(norm(b.dataset.v)); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.textContent = (on ? '✓ ' : '+ ') + b.dataset.v; }); }
+/* 41.3: o chip “Fonte externa” some quando a ficha já diz a alimentação (não repete a informação) */
+/* 41.5: um acessório que a ficha ou a checklist já informa (ex.: “Fonte externa acompanha”, “Cabo de vídeo acompanha”) não aparece como chip */
+const ACC_CHK = [['Fonte externa', 'Fonte externa acompanha'], ['Cabo HDMI', 'Cabo de vídeo acompanha'], ['Cabo VGA', 'Cabo de vídeo acompanha'], ['Base / pé', 'Base / pé acompanha']];
+function accOculto(v) { const k = norm(v); const box = document.getElementById('os-ficha-c');
+  if (k === norm('Fonte externa') && box && ['Fonte de energia', 'Fonte externa acompanha', 'Alimentação'].some(f => { const el = box.querySelector(`[data-ficha="${f}"]`); return !!(el && String(el.value || '').trim()); })) return true;
+  const par = ACC_CHK.find(([a]) => norm(a) === k); if (!par) return false; const alvo = norm(par[1]);
+  return [...document.querySelectorAll('#os-chkbox .chq')].some(el => norm(el.dataset.t || '') === alvo && el.querySelector('input:checked')); }
+document.addEventListener('change', e => { if (e.target && e.target.closest && e.target.closest('#os-chkbox')) { try { accSync(); } catch { } } }, true);
+function accSync() { const i = $('#os-acc'); if (!i) return; const sel = new Set(accSel(i.value).map(norm)); document.querySelectorAll('#os-accbox .acc-chip').forEach(b => { b.hidden = accOculto(b.dataset.v); const on = sel.has(norm(b.dataset.v)); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.textContent = (on ? '✓ ' : '+ ') + b.dataset.v; }); }
 ACT['acc-tog'] = el => { const i = $('#os-acc'); if (!i) return; const L = accSel(i.value), k = norm(el.dataset.v), j = L.findIndex(x => norm(x) === k); if (j >= 0) L.splice(j, 1); else L.push(el.dataset.v); i.value = L.join(', '); accSync(); };
 ACT['acc-novo'] = async () => {
   const n = $('#os-acc-novo'), v = n ? n.value.trim() : ''; if (!v) { toast('Escreva o nome do acessório.'); return; }
