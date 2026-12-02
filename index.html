@@ -2682,7 +2682,7 @@ function waAltAviso(url) { try { const { tel } = waqLer(url), d0 = String(tel ||
     const d = d0.length <= 11 ? '55' + d0 : d0; M.waAlt = { url, d, alt: waNumAlt(d) }; document.querySelectorAll('.wa-alt-av').forEach(e => e.remove());
     const b = document.createElement('div'); b.className = 'banner warn wa-alt-av'; b.style.cssText = 'position:fixed;left:12px;right:12px;bottom:84px;z-index:9001;max-width:560px;margin:0 auto;box-shadow:0 6px 24px rgba(0,0,0,.35);flex-wrap:wrap;gap:6px';
     b.innerHTML = `<span class="grow" style="font-size:.86rem;flex-basis:100%">O WhatsApp abriu o número <b>${esc(envTelFmt(d.slice(2)))}</b> certo?</span><button type="button" class="btn sm primary" data-act="wa-ok">Abriu certo</button><button type="button" class="btn sm" data-act="wa-nao">Não abriu</button>`;
-    document.body.appendChild(b); setTimeout(() => b.remove(), 90000); } catch { } }
+    document.body.appendChild(b); setTimeout(() => b.remove(), 180000); } catch { } }
 /* 38: “Abriu certo” grava o número para este contato (não pergunta de novo). “Não abriu” abre a escolha, com as mesmas regras de conflito do cadastro */
 function waOk(d) { const k = String(d || '').slice(-8); if (!k) return Promise.resolve(); const doc = (S.ajustes || []).find(x => x.id === 'wa-alt') || { m: {} }, ok = { ...(doc.ok || {}), [k]: true }; return save('ajustes', 'wa-alt', { ...doc, ok }).catch(() => { }); }
 function waSalvaNum(full) { const k = full.slice(-8); const doc = (S.ajustes || []).find(x => x.id === 'wa-alt') || { m: {} }, m = { ...(doc.m || {}), [k]: full }, ok = { ...(doc.ok || {}), [k]: true }; return save('ajustes', 'wa-alt', { ...doc, m, ok }).catch(() => { }); }
@@ -2718,10 +2718,10 @@ function avisoSemNuvem() {
 /* Versão: APP_VER é o número que aparece para as pessoas (uma versão por dia de atualizações: 15/10 = 1 … 01/11 = 12).
    APP_BUILD sobe a cada publicação e é o que os aparelhos comparam para baixar a versão nova.
    Compatibilidade com aparelhos que ainda estão nas versões antigas (que procuram o texto "const APP_VER = número;"): const APP_VER = 99999; */
-const APP_VER = 37, APP_BUILD = 584;
+const APP_VER = 37, APP_BUILD = 585;
 /* v415: número que as pessoas veem = versão do DIA + ponto + nº da atualização do dia (ex.: 18.1, 18.2…; no dia seguinte 19.1).
    APP_BUILD continua só por dentro (os aparelhos comparam por ele para baixar a versão nova). */
-const APP_SUB = 37, APP_ROT = APP_VER + '.' + APP_SUB;
+const APP_SUB = 38, APP_ROT = APP_VER + '.' + APP_SUB;
 /* 39.15: regra do aplicativo — ao entrar num campo de texto ou número, o cursor vai para o FIM do que já está escrito (depois do último caractere), e não no começo nem selecionando tudo */
 document.addEventListener('focusin', e => { const t = e.target; if (!t || !t.matches || !t.matches('input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=button]):not([type=submit]):not([type=date]):not([type=hidden]):not([type=range]):not([type=color]):not([type=time]), textarea')) return;
   setTimeout(() => { if (document.activeElement !== t) return; try { const n = (t.value || '').length; t.setSelectionRange(n, n); } catch { } }, 0); }, true);
@@ -4338,6 +4338,7 @@ function cliForm0(id, target) {
   if (id === CLI_NI) { toast('Cliente não indicado pela empresa parceira: não há cadastro para abrir. Para informar o cliente, desmarque “Não indicado” e escolha o cliente.', 6000); return; }
   const c = id ? get('clientes', id) : {};
   M.fnCont = (c.contatos && c.contatos.length ? c.contatos : [{ nome: c.contato || '', tel: c.contatoTel || '' }]).map(x => ({ ...x }));
+  M.telExtra = telExtraNorm(c.telExtra); M.zapMarc = zapMarcaInicial(c);
   setTimeout(() => { (M.rec = M.rec || {})['#cl-rec'] = (c.recebimento || []).map(r => ({ ...r })); fuRecDesenha('#cl-rec'); }, 0);
   openModal(id ? 'Editar cliente' : 'Novo cliente', `<div class="seg fn-tabs"><button type="button" class="on" data-act="fn-tab" data-t="dados">Dados</button><button type="button" data-act="fn-tab" data-t="cont">Pessoa de contato <span class="fn-n">${M.fnCont.filter(x => x.nome).length || ''}</span></button><button type="button" data-act="fn-tab" data-t="redes">Contatos e redes sociais</button><button type="button" data-act="fn-tab" data-t="pag">Formas de pagamento</button></div>
     <div class="fn-pane" data-p="redes" hidden>${contRedesHTML(c, 'c', true)}</div>
@@ -4359,7 +4360,7 @@ function cliForm0(id, target) {
       ${field('E-mail', inp('c-email', 'email', c.email, 'type="email"'))}
       ${field('Pessoa de contato', inp('c-contato', 'contato', c.contato, 'placeholder="Quem atende / responsável"'))}
       ${field('Telefone do contato', inpR(c, 'c-contel', 'contatoTel', c.contatoTel, 'inputmode="tel" placeholder="(81) 99999-0000"'))}
-    </div></fieldset>
+    </div>${zapFormBloco(c)}${telExtraBloco()}</fieldset>
     <fieldset><legend>Financeiro</legend><div class="fg">
       ${field('Limite de crédito (R$)', money('c-lim', 'limiteCredito', c.limiteCredito))}
       <p class="muted" style="grid-column:1/-1;font-size:.8rem;margin:0">Valor máximo que o cliente pode ficar devendo (saldos de vendas, aluguéis e contas a receber). Deixe 0 para não ter limite.</p>
@@ -4471,6 +4472,7 @@ function empresaForm() {
       ${field('Nome fantasia *', inp('e-fant', 'fantasia', e.fantasia, 'required'), 'ei-fant')}
       ${field('Razão social', inp('e-razao', 'razao', e.razao), 'ei-raz')}
       ${field('CNPJ / CPF', inp('e-cnpj', 'cnpj', docFmt(e.cnpj), 'inputmode="numeric"'), 'ei-doc')}
+      ${field('E-mail do supervisor (recebe a cópia de segurança diária no Drive)', inp('e-supv', 'emailSupervisor', e.emailSupervisor, 'type="email" placeholder="supervisor@empresa.com"'), 'ei-supv')}
       ${field('Regime tributário', `<select id="e-regime" name="regimeTrib"><option value="">Não informado</option>${[['sem_cnpj', 'Sem CNPJ (não emite nota fiscal)'], ['mei', 'MEI'], ['simples', 'Simples Nacional'], ['presumido', 'Lucro Presumido'], ['real', 'Lucro Real']].map(([k, l]) => `<option value="${k}"${e.regimeTrib === k ? ' selected' : ''}>${l}</option>`).join('')}</select>`, 'ei-doc')}
       <p class="muted" style="font-size:.82rem;grid-column:1/-1;margin:0">Define a base dos relatórios. Sem CNPJ e MEI: <b>caixa</b>. Simples: <b>caixa</b> até 31/12/2026 e <b>competência</b> a partir de 01/01/2027. Lucro Presumido e Lucro Real: <b>competência</b>. Confirme com o contador.</p>
       <details class="regime-info" style="grid-column:1/-1;font-size:.86rem;margin:4px 0 0"><summary style="cursor:pointer"><b>Entenda os regimes</b> (referência de nov/2026; confirme com o contador)</summary>
@@ -5039,6 +5041,40 @@ function showDoc(kind, x) {
 
 /* v356: telefone para o WhatsApp do cliente: o WhatsApp cadastrado, senão o telefone */
 const cliTelWa = c => { if (!c) return ''; const t = String(c.whatsapp || c.telefone || '').replace(/\D/g, ''); if (t.length >= 8) return t; const o = [c.tel2, c.celular, c.telFixo, c.contatoTel, ...(c.contatos || []).map(x => x && x.tel)].map(x => String(x || '').replace(/\D/g, '')).find(x => x.length >= 8); return o || t; }; /* 30.2: também o celular/contatos do cadastro */
+/* 47.1: cópia de segurança diária no Google Drive (pela ponte). Uma vez por dia, quando o aparelho abre o sistema com internet.
+   A ponte confere se a cópia de hoje já existe; se existir, não envia nada. Sem internet ou sem o Drive autorizado, tenta de novo na próxima abertura. */
+async function bkpDiario() {
+  try {
+    if (!S.loaded || !S.op || typeof firebase === 'undefined' || !firebase.auth || !firebase.auth().currentUser) return;
+    if (!EMP_COD || !navigator.onLine) return;
+    const sistema = (EMP_CFG || {}).sistema || 'informatica', idToken = await firebase.auth().currentUser.getIdToken();
+    const base = agPonte() + '/backup?empresa=' + encodeURIComponent(EMP_COD), cab = { 'Content-Type': 'application/json' };
+    const v = await fetchT(base, { method: 'POST', headers: cab, body: JSON.stringify({ sistema, idToken, apenasVer: true }) }, 20000).then(r => r.json()).catch(() => null);
+    if (!v || v.ja || !v.autorizado) return;
+    const dados = JSON.stringify(dadosPacote());
+    const r = await fetchT(base, { method: 'POST', headers: cab, body: JSON.stringify({ sistema, idToken, supervisor: (S.empresa || {}).emailSupervisor || '', dados }) }, 180000);
+    const j = await r.json().catch(() => null);
+    if (j && j.ok) toastOk('Cópia de segurança de hoje salva no Google Drive.');
+  } catch (e) { /* sem efeito para o usuário: tenta de novo na próxima abertura */ }
+}
+setTimeout(bkpDiario, 20000);
+window.addEventListener('online', () => setTimeout(bkpDiario, 3000));
+/* 47.2: botão manual da cópia no Drive: mostra o resultado ou a mensagem exata da ponte (para conferir quando não aparecer nada) */
+setTimeout(() => { ACT['bkp-agora'] = async () => {
+  const ok = (t, h) => openModal(t, h, '<button type="button" class="btn primary" data-act="close">Fechar</button>');
+  try {
+    if (!EMP_COD) { toast('Esta empresa não tem código para a cópia.'); return; }
+    if (typeof firebase === 'undefined' || !firebase.auth || !firebase.auth().currentUser) { ok('Entre no sistema primeiro', '<p>Não há um login ativo neste aparelho.</p>'); return; }
+    if (!navigator.onLine) { ok('Sem internet', '<p>Conecte o aparelho à internet e tente de novo.</p>'); return; }
+    toast('Enviando a cópia para o Google Drive…');
+    const sistema = (EMP_CFG || {}).sistema || 'informatica', idToken = await firebase.auth().currentUser.getIdToken();
+    const dados = JSON.stringify(dadosPacote());
+    const r = await fetchT(agPonte() + '/backup?empresa=' + encodeURIComponent(EMP_COD), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sistema, idToken, supervisor: (S.empresa || {}).emailSupervisor || '', dados }) }, 180000);
+    const j = await r.json().catch(() => null);
+    if (j && j.ok) ok(j.ja ? 'A cópia de hoje já estava salva' : 'Cópia salva no Google Drive', `<p>${j.ja ? 'A cópia de hoje já existe na pasta da empresa no Google Drive.' : 'Arquivo: <b>' + esc(j.arquivo || '') + '</b>, na pasta “Backup Bancada” do Google Drive da empresa.'}</p>`);
+    else ok('A cópia não foi salva', `<p>${esc((j && j.erro) || ('A ponte não respondeu como esperado (código ' + r.status + ').'))}</p>${j && j.detalhe ? `<p class="muted" style="font-size:.85rem">${esc(j.detalhe)}</p>` : ''}`);
+  } catch (e) { ok('A cópia não foi salva', `<p>Não consegui falar com a ponte (${esc((e && e.message) || 'sem internet')}).</p>`); }
+}; }, 0);
 /* v356: PDF por LINK — a ponte da nuvem guarda o PDF (90 dias) e devolve um link; assim o WhatsApp abre direto na conversa do cliente com o texto + link */
 let DOC_LINK_OFF = false, DOC_LINK_OK = null, DOC_LINK_ERRO = '';
 async function docLinkPdf(pdf, nome) {
@@ -6988,6 +7024,7 @@ const FORMS = {
   async cliente(f, d) {
     if (!d.nome.trim()) { toast('Informe o nome do cliente.'); fnTab('dados'); return; }
     if (f.querySelector('#fn-cont')) { fnContLer(); const cs = (M.fnCont || []).filter(x => (x.nome || '').trim() || (x.tel || '').trim() || x.email || x.nasc || x.foto).map(x => ({ ...x, nome: (x.nome || '').trim(), tel: (x.tel || '').trim() })); d.contatos = cs; d.contato = cs[0] ? cs[0].nome : ''; d.contatoTel = cs[0] ? cs[0].tel : ''; d.contatoTelRamal = cs[0] ? (cs[0].ramal || '') : ''; }
+    if (f.querySelector('#cl-tels')) { telExtraLer(); zapGravaNums(d, f.dataset.id); d.telExtra = (M.telExtra || []).map(x => ({ tel: telFmt(x.tel || ''), ramal: String(x.ramal || '').replace(/\D/g, '') })).filter(x => x.tel.replace(/\D/g, '').length >= 8); }
     const id = f.dataset.id || uid(), old = get('clientes', id) || {};
     /* telefone de cliente que já está na agenda do Google: trocar ou apagar pede autorização superior */
     if (!M.agTelOk && agPrecisaAut(old, d)) { pedirSenha('agendaTel', 'Trocar ou apagar o telefone de um cliente que está na agenda do Google', () => { M.agTelOk = true; Promise.resolve(FORMS.cliente(f, d)).finally(() => { M.agTelOk = false; }); }); return; }
@@ -7274,12 +7311,15 @@ setTimeout(() => { try { ['fotos-ver', 'fv-ir', 'fv-pular', 'fv-z', 'fotos-imp',
 const waLink = (c, txt) => { const tel = cliTelWa(c); return tel && txt ? waUrl(tel, txt) : ''; };
 /* v356: Avisar cliente = situação da OS + link do PDF (laudo, se já houver; senão a entrada) direto na conversa do cliente */
 ACT['os-avisar'] = async el => {
-  const o = get('os', el.dataset.id); if (!o) return; const tel = cliTelWa(cliente(o.clienteId)); if (!tel) { toast('Cadastre o telefone do cliente.'); return; }
+  const o = get('os', el.dataset.id); if (!o) return; const czO = cliente(o.clienteId);
+  if (!(M.zapOS && M.zapOS.id === o.id) && zapNumsCli(czO).length > 1) { zapEscolher(czO, tels => { M.zapOS = { id: o.id, tels }; el.click(); }); return; }
+  const zO = M.zapOS && M.zapOS.id === o.id ? M.zapOS.tels : null; M.zapOS = null;
+  const tel = zO && zO.length ? zapDig(zO[0]) : cliTelWa(czO); if (!tel) { toast('Cadastre o telefone do cliente.'); return; }
   const t0 = el.innerHTML; el.disabled = true; el.textContent = 'Preparando…'; let link = null; const kind = o.laudo ? 'laudo' : 'entrada', nome = kind === 'laudo' ? `Laudo-tecnico-OS-${pad(o.numero)}.pdf` : `OS-${pad(o.numero)}-entrada.pdf`;
   let pdf = null; DOC_LINK_ERRO = '';
   try { const h = quebraLongas(kind === 'laudo' ? docLaudo(o) : docEntrada(o)); let hh = h; try { hh = await inlineBlobs(h); } catch { } const old = S.pfmt; S.pfmt = 'a4'; let pr; try { pr = pdfDoc(hh); } finally { S.pfmt = old; } pdf = await pr; if (agDisponivel()) { el.textContent = 'Preparando o link…'; link = await docLinkPdf(pdf, nome); } else DOC_LINK_ERRO = 'este aparelho não está ligado à conta da empresa na nuvem'; } catch (e) { if (!DOC_LINK_ERRO) DOC_LINK_ERRO = pdf ? 'falha ao criar o link' : 'o PDF não foi gerado'; }
   el.disabled = false; el.innerHTML = t0;
-  const msgW = osMsg(o), tit = kind === 'laudo' ? 'Laudo técnico' : 'Comprovante de entrada';
+  const msgW = zapTxtPara({ cliId: o.clienteId, ref: { id: o.id }, txt: osMsg(o) }, tel), tit = kind === 'laudo' ? 'Laudo técnico' : 'Comprovante de entrada';
   if (link) { abrirExterno(waUrl(tel, msgW + `\n\n📄 *${tit}* (PDF): ${link}`)); return; }
   /* v17: sem o link, não abre o WhatsApp só com o texto sem avisar: diz o motivo e oferece mandar o arquivo */
   M.waShare = pdf ? { file: new File([pdf], nome, { type: 'application/pdf' }), msg: msgW, title: tit } : null; M.waPdf = pdf ? { pdf, nome } : null;
@@ -9578,7 +9618,7 @@ V.config = () => {
   const t = S.cfgTab, tabs = [['pagamentos', 'Formas de pagamento'], ['fornecedores', 'Fornecedores e favorecidos'], ['itens', 'Produtos e serviços'], ['checklists', 'Checklists de entrada'], ['prazos', 'Prazos e lembretes'], ['testes', 'Laudo técnico'], ['mensagens', 'Mensagens do WhatsApp'], ['modelos', 'Modelos de documentos'], ['aparencia', 'Aparência e atalhos'], ['impressoras', 'Impressoras'], ['agenda', 'Agenda Google'], ...(podeRota('funcionarios') ? [['funcionarios', `${ic('funcionarios')}Funcionários ›`]] : []), ['dados', 'Dados: importar, exportar e excluir']];
   return `<div class="page-head"><div><p class="eyebrow">Ajustes do sistema</p><h1>Configurações</h1></div><div class="actions"><button class="btn" data-act="lixeira" title="Itens excluídos nos últimos 90 dias: ver e restaurar (com senha)">${ic('trash')}Lixeira${(S.lixeira || []).length ? ` (${(S.lixeira || []).length})` : ''}</button><button class="btn" data-act="cfg-print">${ic('print')}Imprimir relatório</button></div></div>
   <div class="seg cfg-tabs" role="tablist">${tabs.map(([k, l]) => `<button data-act="cfg-tab" data-t="${k}" class="${t === k ? 'on' : ''}">${l}</button>`).join('')}</div>
-  ${t === 'fornecedores' ? cfgFornecedores() + parcComCfgHTML() : t === 'itens' ? cfgItens() + buscaCfgHTML() : t === 'checklists' ? cfgChecklists() : t === 'prazos' ? cfgPrazos() + cfgLembretes() : t === 'testes' ? cfgTestes() : t === 'mensagens' ? waqCfgHTML() + stAvisoCfgHTML() + cfgMensagens() : t === 'modelos' ? cfgModelos() : t === 'aparencia' ? valOcioHTML() + alrCfgHTML() + cfgAparencia() : t === 'impressoras' ? cfgImpressoras() : t === 'agenda' ? cfgAgenda() : t === 'importar' || t === 'dados' ? cfgDados() : cfgPagamentos()}`;
+  ${t === 'fornecedores' ? cfgFornecedores() + parcComCfgHTML() : t === 'itens' ? cfgItens() + buscaCfgHTML() : t === 'checklists' ? cfgChecklists() : t === 'prazos' ? cfgPrazos() + cfgLembretes() : t === 'testes' ? cfgTestes() : t === 'mensagens' ? waqCfgHTML() + stAvisoCfgHTML() + cfgMensagens() : t === 'modelos' ? cfgModelos() + etiqCliCfgHTML() : t === 'aparencia' ? valOcioHTML() + alrCfgHTML() + cfgAparencia() : t === 'impressoras' ? cfgImpressoras() : t === 'agenda' ? cfgAgenda() : t === 'importar' || t === 'dados' ? cfgDados() : cfgPagamentos()}`;
 };
 function cfgPagamentos() {
   const c = cfgPag();
@@ -12785,13 +12825,78 @@ const podeListas = () => pode('listas') || (M.listasOk && Date.now() - M.listasO
 const comListas = (titulo, fn) => podeListas() ? fn() : pedirSenha('listas', titulo, () => { M.listasOk = Date.now(); fn(); });
 function cbFechar(exceto) { document.querySelectorAll('.cb-pop').forEach(p => { if (p !== exceto) p.remove(); }); }
 /* lista suspensa genérica */
+/* campo de digitação: sobe para a PRIMEIRA linha visível (logo abaixo das faixas fixas do topo) e fica lá enquanto você digita */
+/* rola o contêiner até o campo ficar no alvo; se o fim da rolagem não deixar, aumenta o espaço temporário (com !important, pois a regra do .sheet-b usa !important) e tenta de novo */
+function rolarAte(anc, inp, alvo) {
+  for (let k = 0; k < 4; k++) {
+    const d = inp.getBoundingClientRect().top - alvo;
+    if (Math.abs(d) <= 1) return;
+    if (!anc || anc === document.body) { window.scrollBy(0, d); continue; }
+    anc.style.overflowAnchor = 'none'; /* sem ajuste automático do navegador, que devolvia a rolagem */
+    const pb = parseFloat(getComputedStyle(anc).paddingBottom) || 0;
+    const need = anc.scrollTop + d + anc.clientHeight - anc.scrollHeight;
+    if (need > 0) anc.style.setProperty('padding-bottom', Math.ceil(pb + need + 4) + 'px', 'important');
+    anc.scrollTop += d;
+  }
+}
+function subirAoTopo(inp) {
+  try {
+    const vv = window.visualViewport, alt = vv ? vv.height : innerHeight, ini = vv ? vv.offsetTop : 0;
+    let topoFix = ini;
+    [...document.querySelectorAll('body > *, #app > *, header, .barra-topo, #barra-topo, #waq-aviso, #waq-pill')].forEach(el => { try { const cs = getComputedStyle(el), b = el.getBoundingClientRect(); if ((cs.position === 'fixed' || cs.position === 'sticky') && b.height > 0 && b.top <= ini + 4 && b.bottom < alt * 0.4) topoFix = Math.max(topoFix, b.bottom); } catch { } });
+    let r = inp.getBoundingClientRect();
+    if (r.top < topoFix + 10 || r.bottom > ini + alt * 0.6) {
+      /* rola o contêiner que contém o campo (modal ou página) até o campo ficar logo abaixo da faixa do topo */
+      let anc = inp.parentElement; while (anc && anc !== document.body && !(/(auto|scroll)/.test(getComputedStyle(anc).overflowY) && anc.scrollHeight > anc.clientHeight)) anc = anc.parentElement;
+      /* no fim do formulário o campo só sobe se houver espaço abaixo: acrescenta um espaço temporário no contêiner (some quando você sai do campo) */
+      if (anc && anc !== document.body) { if (anc.dataset.pbOrig === undefined) anc.dataset.pbOrig = anc.style.paddingBottom || ''; anc.style.setProperty('padding-bottom', Math.round(anc.clientHeight) + 'px', 'important'); }
+      const ancTop = (anc && anc !== document.body) ? Math.max(anc.getBoundingClientRect().top, ini) : ini;
+      rolarAte(anc, inp, Math.max(topoFix, ancTop) + 10);
+      r = inp.getBoundingClientRect();
+    }
+    return r;
+  } catch { return inp.getBoundingClientRect(); }
+}
+const campoDigitar = t => !!t && !!t.matches && t.matches('input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=reset]):not([type=file]):not([type=range]):not([type=color]):not([type=hidden]), textarea') && !t.readOnly && !t.disabled;
+document.addEventListener('focusin', e => { const t = e.target; if (!campoDigitar(t)) return; setTimeout(() => { if (document.activeElement === t) subirAoTopo(t); }, 300); }, true);
+/* tira o espaço temporário quando o foco sai do contêiner */
+document.addEventListener('focusout', () => setTimeout(() => { document.querySelectorAll('[data-pb-orig]').forEach(a => { if (!a.contains(document.activeElement)) { a.style.removeProperty('padding-bottom'); delete a.dataset.pbOrig; } }); }, 400), true);
+if (window.visualViewport) window.visualViewport.addEventListener('resize', () => { const t = document.activeElement; if (campoDigitar(t)) subirAoTopo(t); });
+/* a lista de sugestões abre sempre PARA BAIXO do campo, sem cobrir o que está sendo digitado: se o campo estiver no pé da tela (ou com o teclado aberto), a tela sobe até ele, e a lista usa o espaço que sobrar, com rolagem própria */
+function cbPosicionar(wrap, pop) {
+  try {
+    pop.classList.remove('cb-up'); pop.style.bottom = '';
+    const inp = wrap.querySelector('input, textarea') || wrap, vv = window.visualViewport, alt = vv ? vv.height : innerHeight, ini = vv ? vv.offsetTop : 0;
+    let r = inp.getBoundingClientRect();
+    /* o campo sobe para a PRIMEIRA linha visível, logo abaixo das faixas fixas do topo (barra e avisos), para a lista ter o máximo de espaço abaixo */
+    let topoFix = ini;
+    [...document.querySelectorAll('body > *, #app > *, header, .barra-topo, #barra-topo, #waq-aviso, #waq-pill')].forEach(el => { try { const cs = getComputedStyle(el), b = el.getBoundingClientRect(); if ((cs.position === 'fixed' || cs.position === 'sticky') && b.height > 0 && b.top <= ini + 4 && b.bottom < alt * 0.4) topoFix = Math.max(topoFix, b.bottom); } catch { } });
+    if (r.top < topoFix + 10 || r.bottom > ini + alt * 0.6) {
+      /* rola o contêiner que contém o campo (modal ou página) até o campo ficar logo abaixo da faixa do topo */
+      let anc = inp.parentElement; while (anc && anc !== document.body && !(/(auto|scroll)/.test(getComputedStyle(anc).overflowY) && anc.scrollHeight > anc.clientHeight)) anc = anc.parentElement;
+      /* no fim do formulário o campo só sobe se houver espaço abaixo: acrescenta um espaço temporário no contêiner (some quando você sai do campo) */
+      if (anc && anc !== document.body) { if (anc.dataset.pbOrig === undefined) anc.dataset.pbOrig = anc.style.paddingBottom || ''; anc.style.setProperty('padding-bottom', Math.round(anc.clientHeight) + 'px', 'important'); }
+      const ancTop = (anc && anc !== document.body) ? Math.max(anc.getBoundingClientRect().top, ini) : ini;
+      rolarAte(anc, inp, Math.max(topoFix, ancTop) + 10);
+      r = inp.getBoundingClientRect();
+    }
+    /* a lista termina acima da barra de navegação de baixo (se ela estiver na tela) */
+    const nv = [...document.querySelectorAll('nav')].find(n => { const b = n.getBoundingClientRect(); return b.height > 0 && b.top > alt * 0.6 && b.bottom >= alt - 4; });
+    const fundo = nv ? Math.min(nv.getBoundingClientRect().top, ini + alt) : ini + alt;
+    /* sem espaço embaixo do campo (fim da rolagem): a lista sobe e fica ACIMA do campo, que continua livre */
+    const abaixo = fundo - r.bottom - 12, acima = r.top - topoFix - 12;
+    if (abaixo < 160 && acima > abaixo) { pop.classList.add('cb-up'); pop.style.maxHeight = Math.max(100, acima) + 'px'; }
+    else pop.style.maxHeight = Math.max(100, abaixo) + 'px';
+    pop.style.overflowY = 'auto';
+  } catch { }
+}
 function cbLista(wrap, itens, q, o) {
   cbFechar(); const nq = norm(q || '').trim();
   const dq = /^[\d\s().\/+-]+$/.test(nq) ? nq.replace(/\D/g, '') : ''; /* v415: números (CPF/CNPJ, telefone) a partir de 3 dígitos, em qualquer parte */
   const L = nq ? (dq.length >= 3 ? itens.filter(x => (x.dg || '').includes(dq) || norm(x.t + ' ' + (x.s || '')).replace(/\D/g, '').includes(dq)) : [...itens.filter(x => norm(x.t).startsWith(nq)), ...buscaFil(itens.filter(x => !norm(x.t).startsWith(nq)), x => nq.split(/\s+/).every(w => norm(x.t + ' ' + (x.s || '')).includes(w)) ? (BUSCA_ULT = 85, true) : buscaBate(nq, [x.t, x.s]))]) : itens;
   const pop = document.createElement('div'); pop.className = 'cb-pop'; pop.setAttribute('role', 'listbox');
   pop.innerHTML = `${L.length ? L.slice(0, 80).map((x, i) => `<div class="cb-it${x.on ? ' on' : ''}"><button type="button" class="cb-v" data-i="${itens.indexOf(x)}">${esc(x.t)}${x.s ? `<small>${esc(x.s)}</small>` : ''}</button>${o.editar && !x.fixo ? `<button type="button" class="cb-e" data-i="${itens.indexOf(x)}" title="Editar ou excluir esta opção" aria-label="Editar ${esc(x.t)}">✎</button>` : ''}${o.ocultar && !x.fixo ? `<button type="button" class="cb-x" data-i="${itens.indexOf(x)}" title="Tirar da lista" aria-label="Tirar ${esc(x.t)} da lista">×</button>` : ''}</div>`).join('') : `<p class="muted">${itens.length ? 'Nada encontrado com “' + esc(q) + '”.' : 'Ainda não há cadastros.'}</p>`}`;
-  wrap.appendChild(pop);
+  wrap.appendChild(pop); cbPosicionar(wrap, pop);
   /* v414: o que foi digitado e não está nesta lista, mas existe em OUTRO cadastro (cliente, fornecedor, parceira, funcionário, sua empresa) */
   if (o.outros) { const h = o.outros(q, itens); if (h) { pop.insertAdjacentHTML('beforeend', h); pop.addEventListener('click', e => { const b = e.target.closest('.cb-outro'); if (!b) return; e.preventDefault(); e.stopPropagation(); cbFechar(); o.outroFn({ ...b.dataset }); }, true); } }
   pop.addEventListener('mousedown', e => e.preventDefault());
@@ -12907,7 +13012,7 @@ function bsAbrir(w, q) {
         + (mais ? `<div class="bs-sub" data-k="${g}${gi}" hidden>${A.slice(0, 20).map(y => `<button type="button" class="cb-v bs-v bs-s" data-q="${esc(y.qd || y.q)}"><span>${esc(y.t)}</span><small class="muted">${esc(y.d || '')}</small></button>`).join('')}</div>` : '');
     }).join('');
   }
-  pop.innerHTML = html; w.appendChild(pop);
+  pop.innerHTML = html; w.appendChild(pop); cbPosicionar(w, pop);
   pop.addEventListener('pointerdown', e => e.preventDefault());
   pop.addEventListener('click', e => {
     const ab = e.target.closest('.bs-ab'); if (ab) { e.stopPropagation(); const sub = pop.querySelector(`.bs-sub[data-k="${ab.dataset.k}"]`); if (sub) { sub.hidden = !sub.hidden; ab.textContent = sub.hidden ? '▸' : '▾'; } return; }
@@ -13080,7 +13185,7 @@ const OSL_CSS = `.lb.osl{display:flex;flex-direction:row!important;gap:1.6mm;ali
 .osl .oc{font:700 calc(8pt*var(--b)*var(--k)) Arial,sans-serif}
 .osl .oe,.osl .od{font:600 calc(6.5pt*var(--b)*var(--k)) Arial,sans-serif;color:#000}`;
 /* nome e telefone do cliente só saem na etiqueta com liberação do responsável (vale para a etiqueta aberta) */
-const oslLiberada = o => !!(o && M.oslLib && M.oslLib === o.id);
+const oslLiberada = o => !!(o && ((M.oslLib && M.oslLib === o.id) || (S.empresa && S.empresa.etiqLiberaCliente)));
 const telEtq = t => { const d = String(t || '').replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, ''); return d.length === 11 ? `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}` : d.length === 10 ? `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}` : String(t || ''); };
 const dCurto = iso => iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(2, 4) : '';
 function oslHTML(o, k = 1, q = 42) {
@@ -14554,7 +14659,7 @@ function cpListaAbrir(i, q) {
   const k = norm(q || '').trim(), L = S.produtos.filter(p => p.tipo === 'produto' && (!k || norm(p.nome + ' ' + (p.codigo || '') + ' ' + (p.marca || '')).includes(k))).sort(byNome).slice(0, 40);
   const pop = document.createElement('div'); pop.className = 'cb-pop cp-pop';
   pop.innerHTML = (L.length ? L.map(p => `<button type="button" class="cb-v" data-id="${esc(p.id)}"><span>${esc(p.nome)}</span><small class="muted">${esc(estTxt(p))}${p.uso === 'interno' ? ' · uso interno' : p.uso === 'ambos' ? ' · venda e uso' : ''}${num(p.custo) ? ' · custo ' + brl(p.custo) : ''}</small></button>`).join('') : '<p class="muted">Nenhum produto encontrado.</p>') + (L.length ? '' : '<p class="muted" style="font-size:.82rem">Não achou? Toque no <b>+</b> ao lado para cadastrar.</p>');
-  w.appendChild(pop); pop.addEventListener('pointerdown', e => e.preventDefault());
+  w.appendChild(pop); cbPosicionar(w, pop); pop.addEventListener('pointerdown', e => e.preventDefault());
   pop.addEventListener('click', e => { const b = e.target.closest('.cb-v'); if (!b) return; e.stopPropagation(); cbFechar(); if (b.dataset.novo) { ACT['cp-cad']({ dataset: { i } }); return; } const p = get('produtos', b.dataset.id); if (p) cpPreencher(i, p); });
 }
 function cpPreencher(i, p) { const it = M.compra && M.compra.itens[i]; if (!it) return; it.produtoId = p.id; it.nome = p.nome; if (!num(it.custo) && num(p.custo)) it.custo = num(p.embQtd) > 1 && num(p.custoEmb) ? num(p.custoEmb) : num(p.custo); const l = $('#cp-itens'); if (l) l.innerHTML = compraRows(); compraTot(); }
@@ -14704,7 +14809,7 @@ function fichaRenderiza(box, t, novos, forcar, p) {
   const cur = { ...cur0 }; if (novos && typeof novos === 'object') Object.entries(novos).forEach(([k, v]) => { if (String(v || '').trim() && (forcar || !(k in cur0))) cur[k] = String(v).trim(); });
   const campos = fichaCampos(t, cur); if (p && !campos.some(c => c.k === 'Compatível com')) campos.push({ k: 'Compatível com' });
   if (!campos.length) { box.innerHTML = '<span class="muted" style="font-size:.85rem;grid-column:1/-1">Escolha o tipo do equipamento para ver a ficha técnica dele.</span>'; box.dataset.tipo = ''; return; }
-  const campos_html = campos.map(c => { const v = c.opc ? fichaOpc(c.opc, cur[c.k] || '') : (cur[c.k] || ''); const inner = c.opc ? `<select data-ficha="${esc(c.k)}"><option value="">—</option>${c.opc.map(x => `<option${v === x ? ' selected' : ''}>${esc(x)}</option>`).join('')}${v && !c.opc.includes(v) ? `<option selected>${esc(v)}</option>` : ''}</select>` : `<input data-ficha="${esc(c.k)}" value="${esc(v)}" autocomplete="off">`; return field(esc(c.k), inner); }).join('');
+  const campos_html = campos.map(c => { const v = c.opc ? fichaOpc(c.opc, cur[c.k] || '') : (cur[c.k] || ''); const inner = c.opc ? `<select data-ficha="${esc(c.k)}"><option value="">—</option>${c.opc.map(x => `<option${v === x ? ' selected' : ''}>${esc(x)}</option>`).join('')}${v && !c.opc.includes(v) ? `<option selected>${esc(v)}</option>` : ''}</select>` : `<input data-ficha="${esc(c.k)}" value="${esc(v)}" autocomplete="off">`; if (c.k === 'Compatível com') return field(esc(c.k), `<textarea data-ficha="Compatível com" rows="2" autocomplete="off" style="width:100%;min-height:52px;resize:vertical;white-space:normal;overflow-wrap:anywhere">${esc(v)}</textarea>`, 'full'); return field(esc(c.k), inner); }).join('');
   const tanque = p && t === 'impressora' && /tanque/i.test(cur['Tipo de impressora'] || '');
   box.innerHTML = campos_html + (tanque ? fichaTintaHTML(cur['Nível de tinta']) : '');
   box.dataset.tipo = t;
@@ -14742,7 +14847,7 @@ function cbPopCaber(pop) {
   let r = pop.getBoundingClientRect(); if (r.bottom <= lim) return;
   const host = pop.parentElement.getBoundingClientRect(), abaixo = lim - host.bottom, acima = host.top - topo;
   if (sb && sb.scrollHeight - sb.clientHeight - sb.scrollTop >= r.bottom - lim) { sb.scrollTop += r.bottom - lim + 8; return; }
-  if (acima > abaixo) { pop.classList.add('cb-up'); pop.style.maxHeight = Math.max(140, acima - 8) + 'px'; } else pop.style.maxHeight = Math.max(120, abaixo - 8) + 'px';
+  pop.classList.remove('cb-up'); pop.style.maxHeight = Math.max(120, abaixo - 8) + 'px'; /* sempre para baixo do campo */
 }
 let rodapeEnxuto = function () {
   document.querySelectorAll('#modals .sheet-f').forEach(f => {
@@ -17415,7 +17520,12 @@ function agvAplicarCampos(c, g, ks) {
   if (ks.includes('email')) n.email = g.email || '';
   if (ks.includes('nasc')) n.nascimento = g.nasc || '';
   if (ks.includes('end')) { const e = g.end || {}, [ln, comp] = String(e.rua || '').split(/\s+-\s+/), m = String(ln || '').match(/^(.*?)(?:,\s*([^,]+))?$/); n.logradouro = (m && m[1] || '').trim(); n.numero = (m && m[2] || '').trim(); n.complemento = (comp || '').trim(); n.bairro = e.bairro || ''; n.cidade = e.cidade || ''; n.uf = e.uf || ''; n.cep = e.cep || ''; }
-  if (ks.includes('tels')) { const meus = agTelsCli(c), gt = (g.tels || []).map(t => String(t).replace(/^\+?55\s*/, '').trim()).map(t => { /* v457: mesmo número já no Bancada com DDD → não troca pela versão sem DDD da agenda */ const m = meus.find(b => agTel8(b) && agTel8(b) === agTel8(t)); return m && m.replace(/\D/g, '').length >= t.replace(/\D/g, '').length ? m : telFmt(t); }); const fixo = gt.find(t => t.replace(/\D/g, '').length === 10); const cel = gt.filter(t => t !== fixo); n.whatsapp = cel[0] || ''; n.telefone = cel[1] || ''; n.tel2 = cel[2] || ''; n.telFixo = fixo || ''; }
+  if (ks.includes('tels')) { /* 41.7: a agenda SOMA os telefones ao cadastro: não troca os que já estão; só entra número com 8 a 11 dígitos (nunca texto bruto); o que não couber vai para telExtra (checagem de divergentes) */
+    const limpos = (g.tels || []).map(t => String(t).replace(/^\+?55\s*/, '').replace(/\D/g, '')).filter(d => d.length >= 8 && d.length <= 11).map(d => telFmt(d));
+    const jaTem = [n.whatsapp, n.telefone, n.telFixo, n.tel2].filter(Boolean);
+    const faltam = limpos.filter(t => !jaTem.some(j => agTel8(j) === agTel8(t)));
+    const vagas = ['whatsapp', 'telefone', 'telFixo', 'tel2'].filter(k => !n[k]);
+    faltam.forEach(t => { const k = vagas.shift(); if (k) n[k] = t; else n.telExtra = [...(n.telExtra || []), t]; }); }
   return n;
 }
 Object.assign(ACT, {
@@ -19601,7 +19711,7 @@ ACT['pdv-mais'] = el => { const w = el.closest('.withbtn'); if (!w) return; if (
   const t = pdvMaisTxt(el), pc = pode('produtos'), pop = document.createElement('div'); pop.className = 'cb-pop pdv-mais-pop'; pop.setAttribute('role', 'menu');
   pop.innerHTML = `<button type="button" class="pm-op" role="menuitem" data-pm="av" title="Entra só nesta venda, sem ir para o cadastro. Ex.: Mão de obra — limpeza interna, R$ 50,00."><span class="pm-ic">+</span><span><b>Item avulso</b><small>${t ? `“${esc(t)}” só nesta venda, sem cadastrar` : 'Peça ou serviço só nesta venda, sem cadastrar'}</small></span></button>`
     + `<button type="button" class="pm-op" role="menuitem" data-pm="cad"${pc ? '' : ' disabled'} title="${pc ? 'Cadastro completo no catálogo; ao salvar, já entra no cupom. Ex.: Fonte ATX 500W.' : 'Sem acesso ao cadastro de produtos: peça a quem tem acesso ou lance como avulso.'}"><span class="pm-ic">${ic('produtos')}</span><span><b>Cadastrar no catálogo</b><small>${pc ? (t ? `Cadastra “${esc(t)}” e já coloca no cupom` : 'Produto ou serviço novo; ao salvar, já entra no cupom') : 'Sem acesso ao cadastro de produtos'}</small></span></button>`;
-  w.appendChild(pop); try { const r = pop.getBoundingClientRect(); if (r.bottom > innerHeight - 8) pop.classList.add('cb-up'); } catch { }
+  w.appendChild(pop); cbPosicionar(w, pop);
   pop.addEventListener('pointerdown', e => e.preventDefault());
   pop.addEventListener('click', e => { const b = e.target.closest('.pm-op'); if (!b || b.disabled) return; e.stopPropagation(); pdvMaisFechar(); const i = w.querySelector('#pdvr-q, #pdv-busca');
     if (b.dataset.pm === 'av') { ACT['pdv-avulso'](); setTimeout(() => { const n = $('#av-nome'); if (n && t) { n.value = t; $('#av-v')?.focus(); } else n?.focus(); }, 60); return; }
@@ -19631,7 +19741,7 @@ function ipAbrir(inp, q) {
   const pop = document.createElement('div'); pop.className = 'cb-pop cp-pop ip-pop';
   const ed = ['dl-items', 'dl-vitems'].includes(inp.dataset.dl);
   pop.innerHTML = L.length ? L.slice(0, 100).map((x, j) => `<div class="cb-it ip-it"><button type="button" class="cb-v" data-j="${j}"><span>${esc(x.v)}</span>${x.d ? `<small class="muted">${esc(x.d)}</small>` : ''}</button>${ed && x.id ? `<button type="button" class="cb-e" data-j="${j}" title="Editar este item no cadastro (nome, preço…)" aria-label="Editar ${esc(x.v)}">✎</button><button type="button" class="cb-x" data-j="${j}" title="Excluir este item do cadastro" aria-label="Excluir ${esc(x.v)}">×</button>` : ''}</div>`).join('') : `<p class="muted">Nada encontrado no cadastro${k ? ` para “${esc(q)}”` : ''}.</p><p class="muted" style="font-size:.82rem">Não achou? Toque no <b>+</b> ao lado para cadastrar.</p>`;
-  w.appendChild(pop); pop.addEventListener('pointerdown', e => e.preventDefault());
+  w.appendChild(pop); cbPosicionar(w, pop); pop.addEventListener('pointerdown', e => e.preventDefault());
   pop.addEventListener('click', e => { const be = e.target.closest('.cb-e, .cb-x'); if (be) { e.stopPropagation(); const x = L[+be.dataset.j]; cbFechar(); if (x && x.id) (be.classList.contains('cb-e') ? ipProdEditar : ipProdExcluir)(x.id); return; }
     const bt = e.target.closest('.cb-v'); if (!bt) return; e.stopPropagation(); const x = L[+bt.dataset.j]; cbFechar(); if (!x) return; if (x.id) inp.dataset.pid = x.id; else delete inp.dataset.pid; inp.value = x.v; inp.dispatchEvent(new Event('input', { bubbles: true })); inp.dispatchEvent(new Event('change', { bubbles: true })); });
 }
@@ -20379,6 +20489,13 @@ ACT['pfv-cad'] = el => { ACT['prod-edit'](el); };
 ACT['pfv-cli'] = el => { ACT['cli-view'](el); };
 ACT['pfv-editfoto'] = el => { closeModal(); const s = document.createElement('span'); s.dataset.fotoRef = 'produtos:' + el.dataset.id; s.dataset.editar = '1'; document.body.appendChild(s); s.click(); s.remove(); };
 /* fornecedor: aba Pessoa de contato (nome, telefone/WhatsApp, aniversário, e-mail, foto). O 1º é o contato principal e fica ligado aos campos da aba Dados */
+/* item 1: lista de números extras do cliente, sem limite, na ordem em que foram entrando */
+function telExtraNorm(v) { return (Array.isArray(v) ? v : []).map(x => typeof x === 'string' ? { tel: x, ramal: '' } : { tel: String((x && x.tel) || ''), ramal: String((x && x.ramal) || '') }); }
+function telExtraBloco() { return `<div class="full" id="cl-tels" style="grid-column:1/-1;margin-top:10px"><b style="font-size:.9rem">Outros números deste cliente</b><div id="cl-tels-l">${telExtraHTML()}</div><button type="button" class="btn sm" data-act="tel-add" style="margin-top:6px">${ic('plus')}Adicionar número</button></div>`; }
+function telExtraHTML() { return (M.telExtra || []).map((x, i) => `<div class="tel-x" style="display:flex;gap:6px;align-items:center;margin-top:6px"><input class="tel-x-in" data-i="${i}" data-k="tel" inputmode="tel" placeholder="(81) 99999-0000" value="${esc(x.tel)}" style="flex:1"><input class="tel-x-in" data-i="${i}" data-k="ramal" inputmode="numeric" placeholder="Ramal" value="${esc(x.ramal)}" style="width:80px">${zapBtn('x' + i)}<button type="button" class="btn sm" data-act="tel-del" data-i="${i}" aria-label="Tirar este número">×</button></div>`).join(''); }
+function telExtraLer() { document.querySelectorAll('.tel-x-in').forEach(e => { const x = M.telExtra && M.telExtra[+e.dataset.i]; if (x) x[e.dataset.k] = e.value; }); }
+ACT['tel-add'] = () => { telExtraLer(); (M.telExtra = M.telExtra || []).push({ tel: '', ramal: '' }); $('#cl-tels-l').innerHTML = telExtraHTML(); const l = [...document.querySelectorAll('.tel-x-in[data-k="tel"]')].pop(); l && l.focus(); };
+ACT['tel-del'] = el => { telExtraLer(); const di = +el.dataset.i, zm0 = M.zapMarc || {}, nz = {}; Object.keys(zm0).forEach(k => { const mm = /^x(\d+)$/.exec(k); if (!mm) { nz[k] = zm0[k]; return; } const j = +mm[1]; if (j === di) return; nz[j > di ? 'x' + (j - 1) : k] = zm0[k]; }); M.zapMarc = nz; M.telExtra.splice(di, 1); $('#cl-tels-l').innerHTML = telExtraHTML(); };
 function fnContHTML() {
   return (M.fnCont || []).map((c, i) => `<div class="fn-c" data-i="${i}">
     <label class="fn-foto" title="Foto da pessoa de contato">${c.foto ? `<img src="${esc(c.foto)}" alt="">` : ic('clientes')}<input type="file" accept="image/*" class="fn-c-foto" data-i="${i}" hidden><span>${c.foto ? 'Trocar' : 'Foto'}</span></label>
@@ -20820,7 +20937,7 @@ document.addEventListener('focusin', e => { const t = e.target; if (t && t.match
       pr(r, '--kbx', teclado ? '58px' : '0px'); pr(r, '--navx', !teclado && cheia ? '48px' : '0px'); } if (vv.height > hAnt + 80 && document.querySelector('.lg-wrap')) { try { window.scrollTo(0, 0); document.querySelector('.lg-box').scrollTop = 0; } catch { } } else if (vv.height < hAnt - 80) { const f = document.activeElement; if (f && f.closest && f.closest('.lg-box')) setTimeout(() => { try { f.scrollIntoView({ block: 'center' }); } catch { } }, 60); } hAnt = vv.height; };
   let vvRaf = 0; const updQ = () => { if (!vvRaf) vvRaf = requestAnimationFrame(() => { vvRaf = 0; upd(); }); };
   vv.addEventListener('resize', updQ); vv.addEventListener('scroll', updQ); upd(); { const mo = document.getElementById('modals'); if (mo) new MutationObserver(upd).observe(mo, { childList: true }); } document.addEventListener('focusin', () => setTimeout(upd, 350)); document.addEventListener('focusout', () => setTimeout(upd, 350)); document.addEventListener('fullscreenchange', upd);
-  document.addEventListener('focusin', e => { const t = e.target, b = t && t.closest && t.closest('.sheet-b'); if (b && innerWidth < 900 && t.matches('input,textarea,select')) setTimeout(() => { try { t.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch { } }, 300); });
+  /* (removido: centralizava o campo e brigava com a regra do topo; ver subirAoTopo) */
 })();
 /* ======================= entrada no sistema: usuário + senha (operador) ======================= */
 const OPID = () => (S.op && S.op.id) || S.me;
@@ -21590,12 +21707,64 @@ Object.assign(FORMS, {
 /* ----- antes de enviar: escolher o modelo e ajustar o texto ----- */
 /* 28.1: laudo de OS que espera a 2ª (3ª…) aprovação → a mensagem já começa avisando da alteração (vale para qualquer modelo de mensagem) */
 function laudoReapPrefixo(D) { try { if (!D || D.kind !== 'laudo' || !D.ref) return ''; const o = get('os', D.ref.id); if (!o || !((o.aprovN || 1) > 1 && o.status === 'orcamento' && !(o.respAprov && o.respAprov.escolha))) return ''; const t = D.txt || ''; return /alteração no laudo/i.test(t) ? '' : reaprovTxt(o, o.aprovN); } catch { return ''; } }
+/* ===== WhatsApp: escolha do número de envio (marcas por número, destino salvo e seletor) ===== */
+const zapDig = t => String(t || '').replace(/\D/g, '');
+const zapCh = t => zapDig(t).slice(-8);
+function zapNumsCli(c) { if (!c) return []; const L = [], v = new Set(); const add = (k, t, rot) => { const d = zapDig(t); if (d.length < 8 || v.has(d.slice(-8))) return; v.add(d.slice(-8)); L.push({ k, tel: d, rot }); }; add('main', c.telefone || c.whatsapp, 'Telefone do cliente'); add('contel', c.contatoTel, 'Contato' + (c.contato ? ' · ' + c.contato : '')); (c.telExtra || []).forEach((x, i) => add('x' + i, x && x.tel, 'Outro número')); return L; }
+function zapMarcadosCli(c) { const z = (c && c.zapNums) || []; return zapNumsCli(c).filter(x => z.some(y => zapCh(y) === zapCh(x.tel))); }
+function zapCliDoc(D) { try { if (!D) return null; if (D.cliId) return cliente(D.cliId); const r = D.ref || {}; if (!r.id) return null; for (const col of ['os', 'orcamentos', 'vendas', 'alugueis', 'receber']) { const x = get(col, r.id); if (x && x.clienteId) return cliente(x.clienteId); } } catch { } return null; }
+function zapListaHTML(L, sel) { const M2 = (sel || []).map(zapCh); return L.map((x, i) => `<label style="display:flex;gap:8px;align-items:center;padding:6px 0"><input type="checkbox" data-zi="${i}"${M2.includes(zapCh(x.tel)) ? ' checked' : ''} style="width:20px;height:20px"><span><b>${esc(telFmt(x.tel))}</b> <small class="muted">${esc(x.rot)}</small></span></label>`).join('') + `<label style="display:flex;gap:6px;align-items:center;margin-top:6px"><input type="checkbox" id="zap-salvar"> Salvar esta escolha para as próximas vezes</label><label style="display:block;margin-top:8px">Outro número (com DDD)<input id="zap-outro" inputmode="tel" placeholder="(81) 99999-0000"></label>`; }
+function zapBtn(k) { const on = !!(M.zapMarc || {})[k]; return `<button type="button" class="btn sm zap-b${on ? ' on' : ''}" data-act="zap-marc" data-k="${k}" aria-pressed="${on}">${on ? '✅' : '⬜'} WhatsApp</button>`; }
+function zapMarcaInicial(c) { const z = (c && c.zapNums) || [], on = t => zapDig(t).length >= 8 && z.some(y => zapCh(y) === zapCh(t)); const m = { main: on(c && c.telefone), contel: on(c && c.contatoTel) }; ((c && c.telExtra) || []).forEach((x, i) => { m['x' + i] = on(x && x.tel); }); return m; }
+function zapFormBloco(c) { return `<div class="full" style="grid-column:1/-1;margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center"><span class="muted" style="font-size:.85rem">Marque os números que têm WhatsApp:</span>${zapBtn('main')}${zapBtn('contel')}${c && (c.zapPref || []).length ? `<span class="muted" style="font-size:.85rem">· destino salvo: <b>${esc(telFmt(c.zapPref[0]))}</b> <button type="button" class="btn sm" data-act="zap-esq">Esquecer</button></span>` : ''}</div>`; }
+function zapGravaNums(d, id) { const zm = M.zapMarc || {}, z = [], ok = t => zapDig(t).length >= 8; if (zm.main && ok(d.telefone)) z.push(zapDig(d.telefone)); if (zm.contel && ok(d.contatoTel)) z.push(zapDig(d.contatoTel)); (M.telExtra || []).forEach((x, i) => { if (zm['x' + i] && x && ok(x.tel)) z.push(zapDig(x.tel)); }); d.zapNums = z; const old = id ? get('clientes', id) : null; d.zapPref = (old && old.zapPref) || []; }
+ACT['zap-marc'] = el => { M.zapMarc = M.zapMarc || {}; const k = el.dataset.k, on = !M.zapMarc[k]; M.zapMarc[k] = on; el.classList.toggle('on', on); el.setAttribute('aria-pressed', String(on)); el.textContent = `${on ? '✅' : '⬜'} WhatsApp`; };
+ACT['zap-esq'] = () => { const id = (M.cliEditId || (document.querySelector('form[data-form="cliente"]') || {}).dataset?.id); const c = id && get('clientes', id); if (!c) { toast('Salve o cadastro primeiro.'); return; } save('clientes', c.id, { ...c, zapPref: [] }).then(() => { toastOk('Destino salvo esquecido.'); document.querySelector('#cl-zap-fav')?.remove(); }); };
+/* escolha do destino (modal) — usado em “Avisar cliente” da OS */
+function zapEscolher(c, cb) {
+  const L = zapNumsCli(c), fav = (c && c.zapPref) || [], mk = zapMarcadosCli(c).map(x => x.tel);
+  if (fav.length) return cb(fav.map(zapDig));
+  if (mk.length) return cb(mk);
+  if (L.length <= 1) return cb(L.map(x => x.tel));
+  M.zapCli = c; M.zapL = L; M.zapCb = cb; M.zapSel = [L[0].tel];
+  openModal('Para qual número enviar?', `<div id="zap-bloco">${zapListaHTML(L, [L[0].tel])}</div>`, `<button type="button" class="btn" data-act="close">Cancelar</button><button type="button" class="btn primary" data-act="zap-ok">Continuar</button>`);
+}
+/* lê a escolha da tela: checkboxes (se o seletor estiver aberto) ou o destino já definido */
+function zapSelDest(D) { const cz = M.zapCli; if (!cz) return null; const zb = $('#zap-bloco'); M.zapSalvar = false; if (zb && zb.querySelector('[data-zi]')) { const ZL = M.zapL || []; const t = [...zb.querySelectorAll('[data-zi]:checked')].map(i => ZL[+i.dataset.zi].tel); const o = zapDig(($('#zap-outro') || {}).value); if (o.length >= 8 && !t.includes(o)) t.push(o); if (!t.length) { toast('Escolha pelo menos um número.'); return false; } M.zapSalvar = !!(($('#zap-salvar') || {}).checked); return t; } return (D && D.zapTels) || null; }
+function zapGravaFav(cz, t) { const c = get('clientes', cz.id); if (c) save('clientes', c.id, { ...c, zapPref: t }); toastOk('Destino salvo para as próximas vezes.'); }
+ACT['zap-outro-on'] = () => { const zb = $('#zap-bloco'); if (!zb) return; zb.innerHTML = `<p style="margin:0 0 6px"><b>Para qual número enviar?</b></p>${zapListaHTML(M.zapL || [], M.zapSel || [])}`; };
+ACT['zap-ok'] = () => { const t = zapSelDest(null); if (!t) return; M.zapPend = t; M.zapSalvarPend = M.zapSalvar; const nomes = t.map(x => esc(telFmt(x))).join(' e '); closeModal(); openModal('Confirmar o envio', `<p style="margin:0">Enviar para <b>${nomes}</b>?</p>`, `<button type="button" class="btn" data-act="zap-volta">Voltar</button><button type="button" class="btn primary" data-act="zap-sim">Sim, enviar</button>`); };
+ACT['zap-volta'] = () => { closeModal(); if (M.zapCli) zapEscolher(M.zapCli, M.zapCb); };
+ACT['zap-sim'] = () => { const t = M.zapPend, cb = M.zapCb, cz = M.zapCli, sv = M.zapSalvarPend; closeModal(); if (sv && cz && t) zapGravaFav(cz, t); if (cb && t) cb(t); };
+/* item 4: mensagem para a pessoa de contato (ou outro número) diz de qual cliente e equipamento se trata */
+function zapTxtPara(D, tel) { try { const cz = zapCliDoc(D) || M.zapCli; if (!cz || zapCh(tel) === zapCh(cz.telefone || cz.whatsapp || '')) return D.txt; const nome = cz.nome || 'do cadastro'; const pessoa = cz.contato && zapCh(tel) === zapCh(cz.contatoTel) ? String(cz.contato).trim() : ''; const r = D.ref || {}, o = r.id ? get('os', r.id) : null; const equip = o && osEquip(o) !== 'Equipamento' ? osEquip(o) : ''; const ini = pessoa ? `Sr(a). ${pessoa}, referente` : 'Referente'; return `${ini} ao cliente *${nome}*${equip ? ` (${equip})` : ''}:\n\n${D.txt || ''}`; } catch { return D.txt; } }
+/* envio de documento: um número por vez; os outros ficam numa fila */
+function zapEnviar(D, tels) { if (!tels || !tels.length) { waEnviarDoc(D, waUrl(D.tel || '', D.txt), null); return; } const [p, ...resto] = tels; const tx = zapTxtPara(D, p); Promise.resolve(waEnviarDoc({ ...D, tel: p, txt: tx }, waUrl(p, tx), null)).then(() => { if (resto.length) zapProximo(D, resto); }); }
+function zapProximo(D, resto) { M.zapFila = { D, resto }; openModal('Enviar para o próximo número', `<p style="margin-top:0">O WhatsApp abriu para o primeiro número. Ainda falta enviar para:</p><p><b>${resto.map(t => esc(telFmt(t))).join(' e ')}</b></p>`, `<button type="button" class="btn" data-act="close">Agora não</button><button type="button" class="btn primary" data-act="zap-prox">${ic('chat')}Enviar para o próximo</button>`); }
+ACT['zap-prox'] = () => { const F = M.zapFila; if (!F || !F.resto.length) { closeModal(); return; } const t = F.resto.shift(), tx = zapTxtPara(F.D, t); closeModal(); Promise.resolve(waEnviarDoc({ ...F.D, tel: t, txt: tx }, waUrl(t, tx), null)).then(() => { if (F.resto.length) zapProximo(F.D, F.resto); }); };
+setTimeout(() => { try { ACT_PERM['zap-marc'] = ''; ACT_PERM['zap-esq'] = ''; ACT_PERM['zap-outro-on'] = ''; ACT_PERM['zap-ok'] = ''; ACT_PERM['zap-volta'] = ''; ACT_PERM['zap-sim'] = ''; ACT_PERM['zap-prox'] = ''; Object.assign(AJUDA, {
+  'zap-marc': 'Marca ou desmarca este número como “tem WhatsApp”. Os números marcados recebem as mensagens automaticamente, sem perguntar.',
+  'zap-esq': 'Esquece o número salvo como destino do WhatsApp deste cliente. Na próxima vez, o sistema volta a usar os números marcados ou pergunta.',
+  'zap-outro-on': 'Abre a lista de números deste cliente para escolher outro destino, e um campo para digitar um número diferente.',
+  'zap-ok': 'Confirma a escolha dos números e pede a confirmação final antes de abrir o WhatsApp.',
+  'zap-volta': 'Volta à escolha dos números, sem enviar nada.',
+  'zap-sim': 'Abre o WhatsApp para os números escolhidos. Se houver mais de um, o próximo é oferecido em seguida.',
+  'zap-prox': 'Abre o WhatsApp para o próximo número da lista de envio.' }); } catch { } }, 0);
 function waEscolher(D, url, el) {
   const L = D.kind ? [...msgDoTipo(D.kind), ...(D.kind === 'geral' ? [] : msgDoTipo('geral'))] : [];
   if (!L.length) { waEnviarDoc(D, url, el); return; }
   const pr = msgPrincipal(D.kind) || L[0];
-  M.waD = D;
+  const zCli = zapCliDoc(D), ZL = zCli ? zapNumsCli(zCli) : [], ZF = zCli && (zCli.zapPref || []).length ? zCli.zapPref.map(zapDig) : [], ZM = zCli ? zapMarcadosCli(zCli).map(x => x.tel) : [];
+  M.zapL = ZL; M.zapCli = zCli; M.zapCb = null;
+  let zDest = null, zBloco = '';
+  if (ZL.length > 1 || ZF.length) {
+    zDest = ZF.length ? ZF : ZM.length ? ZM : null; M.zapSel = zDest || [ZL[0].tel];
+    zBloco = zDest ? `<p style="margin:0 0 8px">Vai para <b>${zDest.map(t => esc(telFmt(t))).join(' e ')}</b>${ZF.length ? ' <span class="muted">(destino salvo)</span>' : ' <span class="muted">(marcado no WhatsApp)</span>'}</p><button type="button" class="btn sm" data-act="zap-outro-on">Escolher outro destino</button>`
+      : `<p style="margin:0 0 6px"><b>Para qual número enviar?</b></p>${zapListaHTML(ZL, M.zapSel)}`;
+  }
+  M.waD = { ...D, zapTels: zDest };
   openModal('Mensagem do WhatsApp', `/* 39.2: sem seletor de modelo — o documento usa a mensagem principal */
+    ${zBloco ? `<div id="zap-bloco" style="margin-bottom:8px">${zBloco}</div>` : ''}
     ${field('Texto que vai junto com o PDF (pode editar antes de enviar)', `<textarea id="wa-ed" class="msg-ta">${esc(laudoReapPrefixo(D) + (D.txt || msgTexto(D.kind, D.ref, pr)))}</textarea>`)}
     <p class="muted" style="font-size:.8rem;margin:4px 0 0">Para mudar os textos de vez, vá em Configurações → Mensagens do WhatsApp.</p>`,
     `<button type="button" class="btn" data-act="close">Cancelar</button><button type="button" class="btn primary" data-act="wa-env">${ic('chat')}Enviar PDF + texto</button>`);
@@ -21604,7 +21773,7 @@ document.addEventListener('change', e => { if (e.target && e.target.id === 'wa-m
 ACT['wa-de-novo'] = el => { const F = M.waFalhou; if (!F) return; closeModal(); waEnviarDoc(F.D, F.url, null); };
 ACT['wa-so-texto'] = () => { const F = M.waFalhou; if (!F) return; closeModal(); M.envDoc = null; abrirExterno(waUrl(F.D.tel || '', F.D.txt || F.D.title)); };
 setTimeout(() => { try { ACT_PERM['wa-de-novo'] = ''; ACT_PERM['wa-so-texto'] = ''; } catch { } }, 0);
-ACT['wa-env'] = el => { const D = M.waD; if (!D) return; const txt = (($('#wa-ed') || {}).value || '').trim(); const D2 = { ...D, txt: txt || D.txt }; const url = waUrl(D.tel || '', D2.txt); closeModal(); waEnviarDoc(D2, url, null); };
+ACT['wa-env'] = el => { const D = M.waD; if (!D) return; const txt = (($('#wa-ed') || {}).value || '').trim(); const D2 = { ...D, txt: txt || D.txt }; const tels = zapSelDest(D); if (tels === false) return; if (M.zapSalvar && M.zapCli && tels) zapGravaFav(M.zapCli, tels); closeModal(); zapEnviar(D2, tels); };
 
 /* 28.6 REGRA (todo o aplicativo): numa lista com busca, Enter ou ↓ no campo de busca leva o cursor para o 1º item encontrado;
    ↑ ↓ andam pelos itens, Enter (ou espaço) abre, Home/End vão ao primeiro/último, Esc ou ↑ no primeiro volta para a busca,
@@ -23099,6 +23268,8 @@ function cfgDadosFull(tot, ex) {
   return `<div class="dados-grid">${cfgImportar()}
   <section class="panel"><div class="panel-head"><h2>Exportar e guardar uma cópia</h2></div>
     <p class="muted" style="margin-top:0">Baixe todos os dados do sistema (${tot.toLocaleString('pt-BR')} registros) para guardar, levar para outro aparelho ou abrir no Excel.</p>
+    <div class="imp-op"><button type="button" class="imp-c" data-act="obs-tel-prev">${ic('down')}<span><b>Passar números da observação para a lista de números</b><small>Mostra antes e depois de cada cadastro. Nada é gravado até você confirmar.</small></span></button></div>
+    <div class="imp-op"><button type="button" class="imp-c" data-act="bkp-agora">${ic('cloud') || ''}<span><b>Fazer a cópia de segurança no Google Drive agora</b><small>Envia a cópia completa do dia para a pasta da empresa no Google Drive e mostra o resultado. A cópia também é feita sozinha uma vez por dia, quando o sistema abre com internet.</small></span></button></div>
     <div class="imp-op"><button type="button" class="imp-c" data-act="dados-json">${ic('down')}<span><b>Cópia completa do Bancada (.json)</b><small>Guarda tudo: cadastros, vendas, OS, contratos, contas e ajustes. Pode ser restaurada aqui mesmo.</small></span></button>
       <button type="button" class="imp-c" data-act="dados-xlsx">${ic('down')}<span><b>Planilha Excel com todas as tabelas (.xlsx)</b><small>Uma aba por tabela (clientes, produtos, vendas…), para consultar ou levar a outro sistema.</small></span></button>
       <label class="imp-c">${ic('down')}<span><b>Restaurar uma cópia do Bancada</b><small>Escolha o arquivo .json exportado acima. Pede senha de autorização.</small></span><input type="file" class="dados-rest" accept=".json,application/json" hidden></label></div></section>
@@ -23111,6 +23282,35 @@ function cfgDadosFull(tot, ex) {
       <label class="imp-c"><input type="checkbox" id="rel-ex-tg"${relExOn() ? ' checked' : ''} style="width:20px;height:20px;margin:2px 4px 0 0"><span><b>Mostrar os exemplos</b><small>Ligado: os exemplos aparecem nas telas, listas, alertas e relatórios. Desligado: tudo mostra só os dados reais da empresa (os exemplos continuam guardados). A mesma chave fica ao lado do título de cada área: 🧪 Exemplos.</small></span></label>
       <button type="button" class="imp-c" data-act="prod-del-todos">${ic('trash')}<span><b>Excluir itens do catálogo</b><small>Apaga produtos, serviços ou equipamentos de aluguel, por tipo.</small></span></button></div></section></div>`;
 }
+/* item 2: números que a importação jogou na observação ("Outro telefone: …") passam para a lista de números do cadastro, no fim */
+const OBS_TEL_RE = /Outro telefone:\s*([+\d\s()\-]+)/g;
+function obsTelNorm(raw) { let dg = String(raw || '').replace(/\D/g, ''); if ((dg.length === 12 || dg.length === 13) && dg.startsWith('55')) dg = dg.slice(2); if (dg.length === 8) return dg[0] === '3' ? '81' + dg : '819' + dg; if (dg.length === 9 && dg[0] === '9') return '81' + dg; if (dg.length === 10 && dg.startsWith('81') && dg[2] !== '3') return dg.slice(0, 2) + '9' + dg.slice(2); return dg; }
+function obsTelPlano() {
+  const out = [];
+  (S.clientes || []).filter(c => !c.excluido).forEach(c => {
+    const obs = c.obs || '', nums = [...obs.matchAll(OBS_TEL_RE)].map(m => m[1].trim()).filter(t => t.replace(/\D/g, '').length >= 8);
+    if (!nums.length) return;
+    const ja = [c.telefone, c.whatsapp, c.telFixo, c.tel2, ...telExtraNorm(c.telExtra).map(x => x.tel)].map(obsTelNorm).filter(x => x.length >= 10), novos = [];
+    nums.forEach(n => { const p = obsTelNorm(n); if (p.length < 10 || ja.includes(p) || novos.some(x => x.p === p)) return; novos.push({ p, raw: n }); ja.push(p); });
+    const obsNova = obs.replace(OBS_TEL_RE, '').replace(/\s*·\s*(?=·|$)/g, '').replace(/\s{2,}/g, ' ').replace(/^\s*·\s*|\s*·\s*$/g, '').trim();
+    out.push({ c, nums, novos, obsNova, extraNovo: [...telExtraNorm(c.telExtra), ...novos.map(x => ({ tel: telFmt(x.p), ramal: '' }))] });
+  });
+  return out;
+}
+ACT['obs-tel-prev'] = () => {
+  const P = obsTelPlano(), nNovos = P.reduce((t, x) => t + x.novos.length, 0), nSo = P.filter(x => !x.novos.length).length;
+  const linhas = P.slice(0, 60).map(x => `<tr><td>${esc(x.c.nome || '')}</td><td>${esc(x.nums.join(' · '))}</td><td>${x.novos.length ? x.novos.map(n => esc(telFmt(n.p))).join(' · ') : '<span class="muted">nenhum novo (já existe)</span>'}</td></tr>`).join('');
+  openModal('Números da observação: prévia', `<p class="muted" style="margin:0 0 8px">${P.length} cadastros têm número na observação. ${nNovos} números novos vão para a lista de números, no fim. Os que já existem no cadastro só saem da observação. ${nSo} cadastros não têm número novo.</p>
+    <div style="overflow:auto;max-height:50vh"><table class="tbl"><thead><tr><th>Cliente</th><th>Na observação</th><th>Vai para a lista</th></tr></thead><tbody>${linhas}</tbody></table></div>
+    ${P.length > 60 ? `<p class="muted" style="font-size:.82rem">Mostrando 60 de ${P.length}.</p>` : ''}`,
+    `<button type="button" class="btn" data-act="close">Cancelar</button><button type="button" class="btn primary" data-act="obs-tel-aplicar">Aplicar a correção</button>`);
+};
+ACT['obs-tel-aplicar'] = el => arm(el, 'Confirmar: aplicar a correção', async () => {
+  const P = obsTelPlano(); let n = 0;
+  for (const x of P) { await save('clientes', x.c.id, { ...x.c, obs: x.obsNova, telExtra: x.extraNovo }); n++; }
+  closeAll(); toast(`Correção aplicada em ${n} cadastros.`);
+});
+Object.assign(ACT_PERM, { 'obs-tel-prev': 'empresa', 'obs-tel-aplicar': 'empresa' });
 function dadosPacote() { const dados = {}; COLS.forEach(c => dados[c] = S[c] || []); return { app: 'Bancada', versao: APP_VER, em: Date.now(), empresa: S.empresa || {}, pagamentos: S.pagamentos || {}, criador: S.criador || {}, dados }; }
 async function dadosGravar(col, L, el, txt) {
   let ok = 0, falhou = false;
@@ -23170,7 +23370,7 @@ document.addEventListener('change', e => {
     });
   });
 });
-Object.assign(ACT_PERM, { 'dados-apagar': 'empresa', 'dados-apagar-ok': 'empresa', 'dados-json': 'empresa', 'dados-xlsx': 'empresa' })
+Object.assign(ACT_PERM, { 'dados-apagar': 'empresa', 'dados-apagar-ok': 'empresa', 'dados-json': 'empresa', 'dados-xlsx': 'empresa', 'bkp-agora': 'empresa' })
 /* versão de teste: sem exportar nem importar a base de dados */
 setTimeout(() => ['dados-json', 'dados-xlsx', 'dbi-ok', 'dbi-map-ok', 'dbi-tab'].forEach(k => { const f = ACT[k]; if (f) ACT[k] = (...a) => MODO_TESTE() ? toast(TESTE_MSG) : f(...a); }), 0);
 document.addEventListener('change', e => { const t = e.target; if (MODO_TESTE() && t && t.type === 'file' && t.closest && t.closest('.dbi-c')) { e.stopImmediatePropagation(); t.value = ''; toast(TESTE_MSG); } }, true);
@@ -23453,6 +23653,7 @@ const AJUDA = {
   'rel-per': 'Relatório do período com filtros próprios, para imprimir ou salvar em PDF.',
   'jf-print': 'Imprime o que está aparecendo nesta janela, já com o filtro aplicado.',
   'dados-json': 'Baixa uma cópia completa de todos os dados do sistema, que pode ser restaurada depois.',
+  'bkp-agora': 'Envia agora a cópia completa do dia para a pasta da empresa no Google Drive e mostra se deu certo. A cópia também é feita sozinha uma vez por dia.',
   'dados-xlsx': 'Baixa uma planilha Excel com uma aba para cada tabela do sistema.',
   'dados-apagar': 'Apaga os dados escolhidos para começar do zero. Pede senha de autorização e não dá para desfazer.',
   'lixeira': 'Lixeira: tudo o que foi excluído nos últimos 90 dias. Dá para restaurar com senha de autorização.',
@@ -23505,6 +23706,352 @@ const AJUDA = {
   document.addEventListener('pointerdown', esconder, true); addEventListener('scroll', esconder, true); document.addEventListener('keydown', esconder, true);
 })();
 
+/* dicas ao passar o mouse: Ordens de serviço (lote 1) */
+Object.assign(AJUDA, {
+  "os-cobrar": "Receber: registra um pagamento desta OS (entrada ou restante). Digite o valor recebido agora; o que faltar fica como saldo da OS, para receber depois. Ex.: OS de R$ 200 com R$ 100 pagos agora fica com R$ 100 em aberto.",
+  "os-del": "Excluir OS: manda a ordem de serviço para a Lixeira, onde pode ser restaurada em até 90 dias (com senha). Use só se a OS foi aberta por engano.",
+  "os-devolver": "Entregar: registra a entrega do equipamento ao cliente, ou a quem ele autorizou. Antes de confirmar, pede o nome de quem retirou e a forma de pagamento do saldo, se houver.",
+  "os-devolver-ok": "Confirmar devolução: grava a entrega com os dados de quem retirou. A OS passa para entregue e o documento de entrega fica no histórico.",
+  "os-doc-entrada": "Comprovante de entrada: documento para o cliente com a descrição do equipamento, o defeito relatado e a data. Use no momento em que o equipamento chega à loja.",
+  "os-doc-entrega": "Documento de entrega: comprovante de que o equipamento foi entregue ao cliente, com data e a pessoa que retirou.",
+  "os-doc-ficha": "Ficha completa da OS: uso interno, com situação, itens, valores e histórico. Não é para entregar ao cliente.",
+  "os-doc-hist": "Histórico da OS: lista todas as mudanças da OS (situação, envios, avisos, valores), da mais recente para a mais antiga. Serve para conferir o que já foi feito.",
+  "os-doc-laudo": "Laudo técnico: relatório do diagnóstico e do serviço feito no equipamento, para o cliente. Só fica disponível depois de preenchido.",
+  "os-edit": "Editar entrada: altera os dados de entrada da OS, como equipamento, defeito relatado e acessórios. Use antes de o serviço começar.",
+  "os-entrada-open": "Entrada: abre o comprovante de entrada da OS, com opção de imprimir ou enviar pelo WhatsApp.",
+  "os-entrada-rec": "Receber entrada: registra o pagamento adiantado (sinal) desta OS. O valor recebido aparece como entrada, e o restante fica como saldo.",
+  "os-env-entrada": "Enviar comprovante de entrada: abre o WhatsApp do cliente com o comprovante de entrada da OS, pronto para enviar.",
+  "os-env-laudo": "Enviar laudo: abre o WhatsApp do cliente com o laudo técnico da OS, pronto para enviar.",
+  "os-env-pronto": "Avisar que está pronto: abre o WhatsApp do cliente avisando que o equipamento está pronto para retirada.",
+  "os-env-recibo": "Enviar recibo: abre o WhatsApp do cliente com o recibo do pagamento desta OS.",
+  "os-env-ver": "Ver envio: mostra o que foi enviado nesta data (mensagem e arquivo), para conferir o que o cliente recebeu.",
+  "os-enviar": "Enviar: abre o menu para mandar pelo WhatsApp o laudo, o comprovante de entrada ou o recibo desta OS.",
+  "os-etq": "Etiqueta do equipamento: imprime a etiqueta com o número da OS e os dados do equipamento, para colar no aparelho.",
+  "os-foto": "Adicionar fotos: anexa fotos do equipamento à OS, antes, durante ou depois do serviço. Use para registrar o estado do aparelho na entrada.",
+  "os-laudo": "Preencher laudo: abre o laudo técnico para registrar o diagnóstico e o serviço feito. Se o laudo já existir, abre para editar.",
+  "os-laudo-open": "Laudo técnico: abre o laudo desta OS para ver, imprimir ou enviar ao cliente.",
+  "os-ler": "Ler OS: usa a câmera para ler a etiqueta ou o código de uma OS e abrir a ordem de serviço correspondente, sem digitar o número.",
+  "os-new": "Nova OS: abre o cadastro de uma nova ordem de serviço. Escolha o cliente, o equipamento e o defeito relatado.",
+  "os-orc": "Gerar orçamento: cria um orçamento a partir dos itens e do serviço desta OS, para o cliente aprovar antes do conserto.",
+  "os-orc-laudo": "Preencher o laudo: abre o laudo técnico. O orçamento só pode ser gerado depois que o laudo estiver preenchido.",
+  "os-prev-avisar": "Avisar o cliente: abre o WhatsApp com o aviso sobre a previsão de entrega da OS (atraso ou peça). Se o aviso já foi enviado, este botão reenvia.",
+  "os-prev-ver": "Ver previsão: mostra a previsão de entrega registrada nesta data, com o motivo da mudança, se houver.",
+  "os-print": "Imprimir: abre a impressão desta OS, para o cliente ou para o arquivo interno.",
+  "os-salvar-wa": "Salvar e enviar: grava a OS e abre o WhatsApp do cliente com a mensagem da OS. Use quando o cliente deve ser avisado na hora.",
+  "os-st": "Situação da OS: muda a etapa da OS (aberta, em execução, pronta, entregue). A mudança fica registrada no histórico.",
+  "os-view": "Abrir a OS: mostra os detalhes desta ordem de serviço, com situação, itens, valores e histórico.",
+  "os-voz": "OS por voz: cria uma OS falando, em vez de digitar. Responda às perguntas em voz alta e o aplicativo preenche os campos."
+});
+
+/* dicas ao passar o mouse: Agenda e Clientes (lote 2) */
+Object.assign(AJUDA, {
+  "ag-agendar-p": "Agendar: reserva este equipamento de aluguel para um período futuro, sem entregar agora. Ex.: reservar a impressora para o dia 10 deste mês.",
+  "ag-aplicar": "Aplicar escolhas: grava de uma vez as decisões marcadas na conferência com a agenda do Google (o que entra, o que sai e o que fica para depois).",
+  "ag-auto": "Envio automático: quando ligado, cada cliente novo ou alterado cujo número ainda não está na agenda do Google é enviado sozinho. Ligar ou desligar pede senha de autorização.",
+  "ag-cel": "Disponibilidade do equipamento: mostra, dia a dia, quantas unidades estão livres para aluguel. Ex.: 3 unidades e 2 alugadas no dia significa que sobra 1 livre.",
+  "ag-comparar": "Comparar com a agenda: confere os nomes e telefones dos clientes com os contatos da agenda do Google e mostra as diferenças, para você decidir o que fazer com cada uma.",
+  "ag-desligar": "Desligar a agenda: para a sincronização com o Google. Os contatos já salvos não são apagados. Pede senha e confirmação.",
+  "ag-dia": "Dia: abre a agenda neste dia, com os compromissos, entregas e devoluções. Toque de novo para ver a lista completa do dia.",
+  "ag-eq": "Semana: anda para a semana anterior ou seguinte na visão de equipamentos. O campo de data leva direto a qualquer dia.",
+  "ag-imp1": "Trazer como cliente: cadastra este contato da agenda do Google como cliente, com os telefones dele, depois que você conferir a prévia.",
+  "ag-importar": "Trazer vários: abre a prévia com os contatos da agenda que ainda não estão no sistema, para conferir antes de trazer.",
+  "ag-investigar": "Investigar números iguais: procura números que aparecem em mais de um cadastro ou em contatos diferentes da agenda, para ver se é a mesma pessoa.",
+  "ag-ligar": "Ligar a agenda: liga a sincronização com a agenda do Google da empresa. Pede senha de autorização.",
+  "ag-mes": "Mês: anda para o mês anterior ou seguinte na agenda. O campo de data leva direto ao mês escolhido.",
+  "ag-parar": "Parar: interrompe o envio que está em andamento para a agenda. O item que já estava sendo enviado termina antes de parar.",
+  "ag-pend-todos": "Mandar todos: envia para a agenda todos os clientes pendentes (novos ou alterados) da lista. Use depois de conferir a lista.",
+  "ag-print": "Imprimir: abre a impressão da agenda do período que estiver na tela.",
+  "ag-print-dia": "Imprimir o dia: imprime a agenda de hoje, com os compromissos e as entregas.",
+  "ag-print-ok": "Ver e imprimir: abre a visualização da lista antes de imprimir.",
+  "ag-so": "Aplicar só este: grava apenas este item da conferência com a agenda. Os outros itens continuam como estão.",
+  "ag-tab-pr": "Atrasados: mostra só os compromissos e cobranças vencidos, para resolver primeiro.",
+  "ag-tipo": "Tipo de compromisso: liga ou desliga a exibição deste tipo (por exemplo, OS, contas ou aluguéis) na agenda. A escolha fica salva neste aparelho.",
+  "ag-todos-n": "Usar todos os nomes: marca todos os nomes de uma mesma origem (do Bancada ou da agenda). Depois você pode trocar um a um.",
+  "ag-view": "Visão: troca a forma de ver a agenda, por dia, semana, mês ou lista de equipamentos. A escolha fica salva neste aparelho.",
+  "cli-del": "Excluir cliente: manda o cadastro para a Lixeira, onde pode ser restaurado em até 90 dias, com senha de autorização.",
+  "cli-dups": "Duplicados: mostra cadastros que parecem ser o mesmo cliente (mesmo nome, telefone ou documento), para você unir ou separar.",
+  "cli-edit": "Editar cadastro: abre os dados do cliente para alterar telefones, endereço, contatos e observações.",
+  "cli-edit-sel": "Editar o cliente escolhido: abre o cadastro do cliente selecionado na lista, para alterar.",
+  "cli-fv": "Ver esta lista: abre as vendas, OS ou outros registros deste cliente, com total e período.",
+  "cli-fv-pr": "Imprimir esta lista: imprime os registros que estiverem nesta tela (vendas, OS ou outros) do cliente.",
+  "cli-hpor": "Por documento ou por item: muda como o histórico do cliente é agrupado: uma linha por documento (venda ou OS) ou uma linha por item comprado.",
+  "cli-hsomar": "Somar iguais: junta os itens iguais do histórico em uma linha, com a quantidade total. Ex.: 3 toners iguais viram uma linha com quantidade 3.",
+  "cli-import": "Importar clientes: traz uma lista de clientes (planilha ou contatos) com prévia antes de gravar, para conferir os telefones.",
+  "cli-ler": "Ler dados: usa a câmera ou uma foto para preencher o campo com o texto de um cartão, documento ou etiqueta.",
+  "cli-lim-ok": "Salvar limite: grava o limite de crédito do cliente. Zero significa sem limite. Pede senha se o usuário não puder mudar.",
+  "cli-new": "Novo cliente: abre o cadastro de um cliente novo. Preencha pelo menos o nome; o telefone ajuda a evitar cadastro repetido.",
+  "cli-obs-tel": "Usar este número como WhatsApp: passa o número que estava na observação para o campo de WhatsApp e tira o texto da observação. Ex.: a observação diz Outro telefone 9 9235-3238; ao tocar, esse número vai para o WhatsApp.",
+  "cli-print": "Imprimir ficha: imprime a ficha do cliente com os dados e as seções escolhidas.",
+  "cli-semddd": "Telefones sem DDD: lista os números sem o código de área e sugere o DDD, para você confirmar antes de salvar.",
+  "cli-tab": "Abre esta parte do cadastro (dados, contatos, histórico ou outra seção).",
+  "cli-view": "Abrir cliente: mostra os dados e as ações deste cliente, como vendas, OS, telefones e envios.",
+  "cli-volta": "Chamar de volta: abre uma mensagem pronta para chamar o cliente que não aparece há algum tempo, com o último contato. Você pode alterar o texto antes de enviar pelo WhatsApp.",
+  "cli-xlsx": "Excel: baixa a lista de clientes em planilha, para abrir no Excel."
+});
+
+/* dicas ao passar o mouse: WhatsApp e Orçamentos (lote 3) */
+Object.assign(AJUDA, {
+  "wa-abrir": "Abrir conversa do cliente: abre o WhatsApp com a conversa deste cliente, pronta para você digitar.",
+  "wa-alt-novo": "Usar outro número: digite um número novo para este contato. Se a conversa abrir, esse número passa a ser usado daqui em diante.",
+  "wa-alt-tentar": "Tentar de novo: tenta abrir a conversa com o número escolhido outra vez.",
+  "wa-alt-x": "Fechar o aviso: tira o aviso de número alternativo desta tela. O número do cadastro não é trocado.",
+  "wa-app-de-novo": "Abrir o WhatsApp de novo: tenta abrir a conversa outra vez, pelo aplicativo do celular.",
+  "wa-cf-alt": "Ficar com o número alternativo: passa a usar esse número para este contato daqui em diante. O cadastro não é alterado.",
+  "wa-cf-cur": "Ficar com o número do cadastro: mantém o número que já está no cadastro e registra que você confirmou este contato.",
+  "wa-cf-editar": "Editar o cadastro do contato: abre o cadastro para corrigir o número salvo.",
+  "wa-cf-novo": "Usar este número: usa o número digitado só nesta mensagem. Para gravar o número no cadastro, use a opção de salvar.",
+  "wa-de-novo": "Tentar de novo: reenvia a mensagem que não abriu, com o PDF e o texto.",
+  "wa-env": "Enviar PDF e texto: abre o WhatsApp com o documento em PDF e o texto que você revisou.",
+  "wa-nao": "Não abriu: diz que a conversa não abriu e mostra as opções para tentar outro caminho.",
+  "wa-ok": "Abriu certo: confirma que a conversa abriu e tira o aviso da tela. Use quando a mensagem foi aberta no WhatsApp.",
+  "wa-pdf-de-novo": "Salvar o PDF: grava o PDF no aparelho, para anexar manualmente na conversa.",
+  "wa-share-arq": "Compartilhar o PDF: abre o compartilhamento do aparelho com o PDF pronto, para escolher o WhatsApp.",
+  "wa-so-texto": "Enviar só o texto: abre o WhatsApp só com a mensagem, sem o PDF anexo.",
+  "waq-5min": "Depois (5 min): adia este aviso por 5 minutos. A fila continua guardada.",
+  "waq-abrir": "Abrir a fila: mostra as mensagens do WhatsApp que ainda precisam ser enviadas, com cliente, assunto e situação.",
+  "waq-adiar": "Adiar: o aviso volta depois do tempo escolhido (15 minutos, 1 hora ou amanhã). Ex.: adiar para amanhã se o cliente não atendeu hoje.",
+  "waq-depois": "Lembrar depois: fecha o aviso, que volta mais tarde. A fila continua guardada, nada se perde.",
+  "waq-dest-forca": "Seguir sem telefone: envia sem número cadastrado, abrindo a conversa para escolher o contato na hora.",
+  "waq-doc-pdf": "Abrir o documento para mandar com o PDF: abre a OS, a venda ou o orçamento para gerar o PDF e enviar junto.",
+  "waq-enviar": "Enviar: abre o WhatsApp com esta mensagem, pronta para você confirmar o envio.",
+  "waq-link-ap": "Pôr o link de autorização: inclui na mensagem o link para o cliente autorizar o serviço ou o orçamento.",
+  "waq-marcar": "Marcar este aparelho: faz este aparelho receber a fila de mensagens do WhatsApp da empresa. Mais de um aparelho pode estar marcado. Desmarcar tira só este aparelho da fila. Pede senha de autorização.",
+  "waq-nao": "Não enviar: retira esta mensagem da fila. Pede o motivo, que fica visível para quem pediu.",
+  "waq-nao-enviar": "Confirmar não enviar: retira a mensagem da fila com o motivo informado.",
+  "waq-nao-ok": "Não enviar: retira a mensagem da fila e registra o motivo. Quem pediu vê o motivo.",
+  "waq-pp-cad": "Cadastrar o WhatsApp agora: abre o cadastro do parceiro para informar o número de WhatsApp antes de enviar.",
+  "waq-reenviar": "Reenviar: manda de novo a mensagem que já foi enviada, com o texto que estiver na tela.",
+  "waq-ver": "Ver: abre a mensagem da fila com o texto completo, para revisar antes de enviar.",
+  "waq-ver-enviar": "Revisar e enviar: salva o texto revisado e abre o WhatsApp com a mensagem.",
+  "waq-ver-ref": "Abrir o registro: abre a OS, a venda ou o orçamento a que esta mensagem se refere.",
+  "orc-del": "Excluir orçamento: pede confirmação e manda o orçamento para a Lixeira, onde pode ser restaurado em até 90 dias.",
+  "orc-del-ok": "Confirmar exclusão: exclui o orçamento depois da senha de autorização. Pode ser restaurado pela Lixeira.",
+  "orc-desfazer": "Desfazer venda: desfaz a venda gerada deste orçamento e volta o orçamento para aberto. Use se a venda foi criada por engano.",
+  "orc-doc": "Imprimir o orçamento: gera o documento para o cliente aprovar, em folha A4 ou bobina térmica.",
+  "orc-new": "Novo orçamento: abre um orçamento em branco. Escolha o cliente, adicione os itens e informe o prazo.",
+  "orc-open": "Abrir o orçamento: mostra o orçamento para editar, conferir ou aprovar. Se ele já virou OS ou venda, abre para consulta.",
+  "orc-vender": "Vender: transforma o orçamento aprovado em venda, para cobrança e recebimento.",
+  "orc-ver-venda": "Ver a venda: abre a venda gerada por este orçamento."
+});
+
+/* ajuda ao passar o mouse: ações que ainda não tinham texto (lote 4) */
+setTimeout(() => { try { Object.assign(AJUDA, {
+ "_doc-dl": "Baixa o documento em arquivo para guardar ou enviar depois.",
+ "_doc-wa": "Abre o WhatsApp com este documento para mandar ao cliente.",
+ "_prev-pdf": "Gera o PDF desta prévia para guardar ou compartilhar.",
+ "_prev-print": "Imprime esta prévia. O laudo impresso fica registrado como impresso no papel.",
+ "_rel-pdf-tab": "Gera o PDF desta tabela do relatório.",
+ "_rp-canc-old": "Cancela o relatório de pagamentos anterior que ainda estava aberto.",
+ "ac-print": "Imprime a lista de acessos com os filtros escolhidos.",
+ "agc-print": "Imprime a agenda de compromissos deste período.",
+ "agt-print": "Imprime a agenda de telefones dos clientes com os filtros escolhidos.",
+ "agv-cad": "Abre o cadastro do cliente para colocar o telefone que falta.",
+ "agx-aplicar": "Aplica as correções escolhidas nos cadastros, com a confirmação final.",
+ "agx-cad": "Abre o cadastro do cliente para corrigir o telefone antes de sincronizar a agenda.",
+ "alr-fechar-dica": "Fecha esta dica por agora. Ela volta mais tarde.",
+ "aniv-msg": "Abre a mensagem de aniversário pronta para este cliente.",
+ "apagar-testes": "Apaga os registros de teste do sistema. Use só quando tiver certeza que são dados de teste.",
+ "baixo-xlsx": "Exporta a lista de produtos em estoque baixo para uma planilha.",
+ "banco-del": "Exclui esta conta bancária do cadastro.",
+ "banco-edit": "Abre o cadastro desta conta bancária para alterar os dados.",
+ "bc-cred": "Consulta de novo os créditos disponíveis da pesquisa de produtos. Não gasta crédito.",
+ "bc-salvar": "Salva o endereço e a chave da pesquisa de produtos sem IA. Pede a senha da empresa.",
+ "bc-testar": "Testa se a pesquisa de produtos responde com o endereço e a chave salvos.",
+ "bol-pdf": "Abre o boleto do banco em PDF para imprimir ou enviar.",
+ "bt-print-em": "Imprime usando esta impressora Bluetooth.",
+ "cfg-print-ok": "Confirma a impressão das configurações.",
+ "cob-cfg-ir": "Abre as configurações de prazos da cobrança.",
+ "cob-env": "Envia a mensagem de cobrança pelo WhatsApp para o cliente.",
+ "cob-retro-tudo": "Marca ou desmarca todas as cobranças da lista de retroativas.",
+ "com-exp": "Abre ou fecha todos os grupos da lista de comissões.",
+ "comp-add": "Adiciona um insumo a esta compra ou composição.",
+ "comp-pdf": "Abre o PDF desta foto anexada à composição.",
+ "comp-view": "Mostra a foto anexada à composição em tamanho maior.",
+ "cp-forn-novo": "Cadastra o fornecedor da nota que ainda não está no sistema.",
+ "cpv-add": "Mostra o comprovante anexado a este pagamento.",
+ "cpv-add-ok": "Anexa o comprovante escolhido ou fotografado a este pagamento.",
+ "crn-print": "Imprime o carnê com as parcelas deste contrato.",
+ "crn-trocar-antigo": "Troca as parcelas em aberto do carnê antigo por um carnê novo.",
+ "crn-wa": "Envia um lembrete desta parcela pelo WhatsApp.",
+ "cx-pr-resumo": "Imprime o resumo completo do caixa, com o total.",
+ "cx-saida-fechar": "Fecha o caixa agora, antes de sair do sistema.",
+ "cx-saida-sair": "Sai sem fechar o caixa. Os valores continuam abertos para outra vez.",
+ "dup-deixar-todos": "Confirma que são pessoas diferentes. Todos continuam como cadastros separados e o grupo deixa de aparecer como duplicado.",
+ "dup-ident-juntar": "Junta os cadastros que estão idênticos em um só.",
+ "dup-lix-hoje": "Mostra os cadastros apagados hoje na lixeira, para ver e restaurar.",
+ "dup-ver-todos": "Mostra todos os grupos de cadastros duplicados.",
+ "emp-ir": "Abre o cadastro da empresa direto nesta parte.",
+ "ent-imp": "Imprime o comprovante desta entrega.",
+ "ent-reg-ok": "Confirma a entrega do equipamento e registra quem retirou.",
+ "ent-wa": "Envia o comprovante desta entrega pelo WhatsApp.",
+ "eqf-cancel": "Cancela e fecha esta janela sem alterar nada.",
+ "eqf-descartar": "Descarta as fotos deste equipamento que ainda não foram salvas.",
+ "eqf-incluir": "Inclui este equipamento em outro cadastro de cliente.",
+ "eqf-os": "Inclui este equipamento nesta OS.",
+ "eqf-pick": "Escolhe este equipamento da lista para usar.",
+ "et-dl-html": "Baixa a etiqueta em HTML para imprimir pelo navegador.",
+ "et-opt": "Muda uma opção de impressão desta etiqueta.",
+ "etiq-cli": "Mostra ou esconde o nome e o telefone do cliente em todas as etiquetas. Pede a senha do administrador.",
+ "fc-cancelar": "Cancela a operação do fechamento de caixa sem salvar.",
+ "fcom-cad": "Abre o cadastro do funcionário para ajustar o padrão de comissão.",
+ "fcom-cfg": "Mostra os padrões de comissão de funcionários.",
+ "fcom-cfg-ok": "Salva os padrões de comissão de funcionários.",
+ "fcom-print": "Abre a pré-visualização das comissões dos funcionários para imprimir.",
+ "fechou-dica": "Explica por que o Bancada recomeça quando você troca de aplicativo.",
+ "fechou-x": "Fecha este aviso.",
+ "fer-add": "Adiciona este feriado ao calendário da empresa.",
+ "fer-auto": "Atualiza a lista de feriados pela internet. Pede a senha da empresa.",
+ "fer-del": "Tira este feriado do calendário. Confirme na sequência.",
+ "fer-dia": "Mostra este dia do calendário para decidir se vai trabalhar.",
+ "fer-folga": "Marca este dia como sem expediente, por ser um dia imprensado entre feriado e fim de semana.",
+ "fer-trab": "Desfaz a marcação de trabalho ou folga feita neste dia.",
+ "filt": "Filtra a lista pelo critério escolhido.",
+ "forn-auto-desf": "Não cadastra o fornecedor encontrado na nota fiscal.",
+ "foto-del-ok": "Apaga esta foto. A ação não pode ser desfeita.",
+ "foto-view": "Mostra a foto em tamanho maior.",
+ "foto-x": "Apaga esta foto.",
+ "fotos-env": "Envia todas as fotos desta OS pelo aparelho (WhatsApp, e-mail ou outro aplicativo de compartilhamento).",
+ "fotos-imp": "Imprime todas as fotos desta OS.",
+ "fotos-ver": "Abre as fotos desta OS em tamanho grande, para passar uma a uma, ampliar, imprimir ou enviar.",
+ "fu-ass": "Abre a assinatura do funcionário para conferir ou alterar.",
+ "fu-ass-rm": "Remove a assinatura deste funcionário.",
+ "fu-ir-rem": "Abre a configuração de salário e comissão deste funcionário.",
+ "fv-env1": "Envia esta foto pelo aparelho.",
+ "fv-imp1": "Imprime esta foto.",
+ "fv-ir": "Vai para a foto anterior ou a seguinte.",
+ "fv-pular": "Abre a foto escolhida na lista de miniaturas.",
+ "fv-z": "Aproxima ou afasta a foto.",
+ "fx-abrir": "Abre os filtros e a ordenação desta lista.",
+ "fx-exp": "Imprime, gera PDF ou Excel desta lista, do jeito que está filtrada.",
+ "fx-exp-ir": "Abre as opções de exportação desta lista.",
+ "fx-fav": "Aplica este filtro salvo como favorito.",
+ "fx-fav-novo": "Salva os filtros atuais como favorito. Se o favorito já existir, grava as mudanças nele.",
+ "fx-fav-salvar": "Salva os filtros atuais como um novo favorito, sem mexer no que já existe.",
+ "fx-favs": "Renomeia, edita, exclui e ordena os filtros favoritos.",
+ "fx-fg-del": "Exclui este grupo de filtros favoritos.",
+ "fx-fg-edit": "Abre a edição dos filtros deste grupo.",
+ "fx-fg-mov": "Sobe este grupo na lista de favoritos.",
+ "fx-fg-ren": "Muda o nome deste grupo de favoritos.",
+ "fx-fg-ren-ok": "Salva o novo nome deste grupo de favoritos.",
+ "fx-limpar": "Volta para a ordem padrão das colunas.",
+ "fx-ok": "Aplica os filtros escolhidos e mostra a lista com este resultado.",
+ "fx-op": "Marca ou desmarca esta opção do filtro.",
+ "fx-ord": "Ordena a lista por este campo.",
+ "fx-ord-pad": "Tira esta ordenação e volta para a ordem padrão.",
+ "fx-tira": "Tira este filtro da lista.",
+ "fx-todos": "Marca ou desmarca todas as opções deste grupo de filtro.",
+ "fx-xlsx": "Exporta esta lista para uma planilha Excel (.xlsx).",
+ "fx-zerar": "Apaga todos os filtros escolhidos e mostra a lista completa.",
+ "go": "Abre esta tela. Se o seu nível não tem permissão, pede a senha de alguém autorizado.",
+ "hd-3": "Acrescenta um terceiro turno de trabalho neste dia.",
+ "hd-copiar": "Copia o horário de segunda-feira para os outros dias marcados.",
+ "jun-lens-ab": "Abre a foto no Google Lens para descobrir o que é o produto.",
+ "jun-lens-ok": "Pesquisa o nome, o modelo ou o código que você copiou do Google Lens.",
+ "jun-lens-sh": "Abre a foto para pesquisar no Google Lens.",
+ "jun-pend-nao": "Responde não e continua sem o item pendente.",
+ "jun-retomar": "Refaz a pesquisa desta foto.",
+ "jun-tipo": "Troca o tipo de identificação: código de barras do produto ou número de série ou outro.",
+ "laudo-pronto-sim": "Abre a conversa do cliente para avisar que o laudo está pronto.",
+ "laudo-reap-enviar": "Envia de novo o laudo atualizado para o cliente aprovar.",
+ "laudo-reap-nao": "Responde que não precisa enviar o laudo de novo. Esta OS deixa de aparecer como pendente de reenvio.",
+ "laudo-wa-sim": "Abre o WhatsApp para enviar o laudo ao cliente.",
+ "lf-test-add": "Digita um teste que não está na lista, para acrescentar ao laudo.",
+ "lf-test-menu": "Abre a lista de testes para adicionar ao laudo.",
+ "lf-test-on": "Marca este teste no laudo.",
+ "lf-test-tira": "Tira este teste do laudo.",
+ "lix-rest-todos": "Devolve ao sistema todos os itens mostrados na lixeira. Use os filtros para escolher. Pede a senha uma vez.",
+ "med-add": "Adiciona uma medida ao produto, como unidade, caixa ou quilo.",
+ "med-del": "Tira esta medida do produto.",
+ "mov-view": "Mostra os detalhes deste movimento.",
+ "nota-foto-ja": "Tira a foto da nota fiscal agora.",
+ "nota-ok": "Usa estes itens na compra da nota fiscal.",
+ "nota-pick": "Escolhe este produto para o item da nota fiscal.",
+ "obs-tel-aplicar": "Aplica a correção: passa os números da observação para a lista de números do cliente. Pede a confirmação.",
+ "obs-tel-prev": "Mostra antes e depois os números que estão na observação e passariam para a lista de números. Nada é alterado nesta tela.",
+ "orc-edit": "Abre o orçamento para alterar.",
+ "osl-marg": "Muda a margem da impressão desta OS.",
+ "pa-add": "Acrescenta outro período de pagamento.",
+ "pa-del": "Tira este período de pagamento.",
+ "pag-data-ok": "Salva a data e a hora em que o pagamento foi recebido.",
+ "painel-filtro": "Abre o filtro deste painel.",
+ "parc-cli-desl": "Desliga a ligação deste fornecedor com o cliente.",
+ "parc-cli-ed": "Abre o cadastro do cliente ligado a esta parceira.",
+ "parc-cli-ok": "Aplica a ligação entre a parceira e os clientes escolhidos.",
+ "parc-env-pr": "Envia a lista de pedidos desta parceira.",
+ "pay-anx-x": "Tira este anexo do pagamento.",
+ "pay-dup-mesmo": "Confirma que é o mesmo pagamento. Se houver comprovante, ele é anexado ao registro que já existe.",
+ "pay-dup-outro": "Confirma que é outro pagamento e registra este também.",
+ "pay-outro-dia": "Volta para escolher a data em que o dinheiro foi recebido.",
+ "pc-tipo": "Muda o tipo de pagamento deste lançamento.",
+ "pcom-cad": "Abre o cadastro desta parceira.",
+ "pcom-cfg": "Mostra os padrões de comissão das parceiras.",
+ "pcom-cfg-salvar": "Salva o padrão de comissão das parceiras.",
+ "pcom-filtro": "Mostra só as comissões de parceiras deste mês.",
+ "pcom-limpar": "Apaga os valores escritos e volta a usar o padrão.",
+ "pcom-mudar-ok": "Salva a mudança da comissão desta parceira.",
+ "pdvr-del": "Tira este item do carrinho.",
+ "pdvr-ok": "Confirma a alteração deste item do carrinho.",
+ "pdvr-q": "Diminui a quantidade deste item.",
+ "pend-cfg": "Abre as configurações de alertas de pendências.",
+ "pend-modo": "Escolhe como este tipo de pendência entra no número de pendências.",
+ "pend-ver": "Abre a lista desta pendência.",
+ "pfe-direto": "Inclui neste produto as fotos da pesquisa que ainda não estão no cadastro.",
+ "pin-rm": "Tira este PIN da lista.",
+ "prod-avulsos": "Mostra só os itens avulsos, com o patrimônio e a situação de cada unidade.",
+ "prod-del-um": "Exclui este produto.",
+ "prod-patrim": "Mostra só os itens de patrimônio da empresa, com os números PAT e a situação de cada unidade.",
+ "rec-menu": "Abre a lista das recomendações salvas para este tipo de item.",
+ "rec-parc": "Mostra as recomendações desta parceira.",
+ "rel-csv": "Exporta este relatório para um arquivo CSV.",
+ "rel-fcom": "Abre o relatório de comissões de funcionários.",
+ "rel-fcom-ok": "Mostra a pré-visualização do relatório de comissões dos funcionários escolhidos.",
+ "rel-pcom": "Abre o relatório de comissões das parceiras.",
+ "rel-pcom-ok": "Mostra a pré-visualização do relatório de comissões das parceiras escolhidas.",
+ "rel-pdf-tab": "Gera o PDF desta tabela do relatório.",
+ "rel-pdf-tela": "Gera o PDF do relatório que está na tela.",
+ "relogio": "Mostra a data e a hora atuais.",
+ "ret-lancar": "Lança a compra a partir desta nota de devolução.",
+ "ret-ok": "Confirma a prestação de contas da devolução.",
+ "rf-busca-tira": "Inclui na lista todos os resultados da busca.",
+ "rmv-limpar": "Apaga os filtros e mostra todos os itens.",
+ "sair-nao": "Continua editando e não sai da tela.",
+ "sair-sim": "Sai desta tela sem salvar as alterações feitas.",
+ "sair-trocar": "Troca de usuário e volta para a tela de entrada.",
+ "scan": "Abre o leitor de código de barras ou QR code com a câmera.",
+ "sdd-mais": "Mostra mais itens da lista.",
+ "sgw-env": "Envia a mensagem pelo WhatsApp.",
+ "side-mostrar": "Mostra o menu lateral.",
+ "side-ocultar": "Esconde o menu lateral para ganhar espaço na tela.",
+ "tel-add": "Acrescenta um novo número ao cliente. Pode ter quantos números forem necessários.",
+ "tel-aplicar": "Aplica os números escolhidos ao cadastro do cliente.",
+ "tel-cli-esc": "Troca o cliente desta OS, caso esteja errado ou como não indicado.",
+ "tel-cli-troca": "Escolhe este cliente como dono desta OS.",
+ "tel-del": "Tira este número da lista de números do cliente.",
+ "tel-dup": "Abre a lista de cadastros duplicados deste telefone.",
+ "tel-edit-m": "Abre o cadastro para alterar os dados do cliente.",
+ "tel-usar": "Abre o cadastro do cliente com este número já preenchido.",
+ "terc-esc": "Mostra a escolha do terceirizado para este serviço.",
+ "terc-esc-dir": "Escolhe este serviço direto, sem consultar a lista de terceirizados.",
+ "terc-esc-ok": "Confirma a escolha do terceirizado para este serviço.",
+ "terc-filtro": "Filtra a lista de serviços terceirizados.",
+ "terc-iwa-parc": "Manda o aviso para a empresa parceira. Fica gravado para as próximas vezes.",
+ "terc-iwa-perg": "Pergunta a quem deve ser enviado o aviso: cliente ou empresa parceira.",
+ "tres-parc": "Abre a conversa da empresa parceira com este número.",
+ "tres-semnum": "Abre o WhatsApp sem número, para escolher o contato na hora.",
+ "tres-usar": "Usa este número para abrir o WhatsApp.",
+ "usb-denovo": "Tenta de novo a impressão pela impressora USB.",
+ "val-ocio": "Escolhe depois de quantos segundos sem uso os valores são escondidos.",
+ "volta-email": "Envia a mensagem de retorno por e-mail. Só funciona se o cliente tiver e-mail cadastrado.",
+ "volta-wa": "Envia a mensagem de retorno pelo WhatsApp.",
+ "vz-ir": "Vai para este item.",
+ "vz-op": "Escolhe esta opção.",
+ "ft-cancelar": "Cancela as fotos desta OS e fecha a janela. Se houver fotos tiradas, pede confirmação antes de descartar.",
+ "ft-tirar": "Tira esta foto da lista antes de salvar a OS.",
+ "ftc-flash": "Muda o flash da câmera: desligado, ligado só na foto ou sempre ligado.",
+ "ftc-tirar": "Tira esta foto da sequência da câmera.",
+ "ftc-virar": "Troca entre a câmera de trás e a câmera da frente.",
+ "ftc-z": "Muda o zoom da câmera."
+}); } catch { } }, 0);
 /* atalhos do resumo do dia: se a palavra não couber no botão, a letra diminui (a palavra nunca é cortada) */
 function iniAtalhosCaber() {
   document.querySelectorAll('.ini-atalhos .btn').forEach(b => {
@@ -24983,6 +25530,9 @@ Object.assign(ACT, {
 Object.assign(ACT_PERM, { 'ad-var': '', 'ad-rest': '', 'ad-salvar': 'contratos', 'ad-del': 'contratos', 'adm-edit': 'contratos', 'adm-new': 'contratos', 'adm-usar': 'contratos', 'adm-dup': 'contratos', 'adm-rest': 'contratos' });
 
 /* ----- a aba ----- */
+/* 41.6: liberar nome e telefone do cliente em todas as etiquetas (vale para todos os usuários; só o responsável muda) */
+function etiqCliCfgHTML() { const on = !!(S.empresa && S.empresa.etiqLiberaCliente); return `<section class="panel" style="margin-top:12px"><div class="panel-head"><div><h2>Etiqueta da OS: nome e telefone do cliente</h2><p class="muted" style="font-size:.85rem">Por padrão, a etiqueta sai sem nome e telefone e é preciso liberar em cada OS. Com esta opção ativa, nome e telefone saem em todas as etiquetas, para todos os usuários. Só quem tem a senha do responsável pode mudar.</p><p><span class="chip ${on ? 'ok' : ''}">${on ? 'Liberado em todas as etiquetas' : 'Liberado só por OS'}</span></p></div><div class="actions"><button class="btn ${on ? '' : 'primary'}" data-act="etiq-cli">${on ? 'Voltar a liberar só por OS' : 'Liberar em todas as etiquetas'}</button></div></div></section>`; }
+ACT['etiq-cli'] = () => pedirSenha('__admin', 'Liberar nome e telefone em todas as etiquetas', async () => { const v = !(S.empresa && S.empresa.etiqLiberaCliente); if (await save('config', 'empresa', { ...S.empresa, etiqLiberaCliente: v })) { S.empresa.etiqLiberaCliente = v; toast(v ? 'Nome e telefone liberados em todas as etiquetas.' : 'Voltou a liberar só por OS.'); render(); } });
 function cfgModelos() {
   const CL = ctrModelos(), cU = ctrPadraoId(), usosC = id => S.contratos.filter(c => (c.modeloId || 'padrao') === id).length, AL = aditModelos(), aU = aditEmUso();
   const padraoBtn = (emUso, act, attrs) => emUso ? '<span class="chip ok mdl-padrao" title="O modelo padrão do sistema é o que está em uso.">★ Usando o padrão</span>' : `<button type="button" class="btn sm mdl-padrao" data-act="${act}" ${attrs}>★ Usar o padrão</button>`;
