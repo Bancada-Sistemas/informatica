@@ -2718,10 +2718,10 @@ function avisoSemNuvem() {
 /* Versão: APP_VER é o número que aparece para as pessoas (uma versão por dia de atualizações: 15/10 = 1 … 01/11 = 12).
    APP_BUILD sobe a cada publicação e é o que os aparelhos comparam para baixar a versão nova.
    Compatibilidade com aparelhos que ainda estão nas versões antigas (que procuram o texto "const APP_VER = número;"): const APP_VER = 99999; */
-const APP_VER = 37, APP_BUILD = 587;
+const APP_VER = 37, APP_BUILD = 588;
 /* v415: número que as pessoas veem = versão do DIA + ponto + nº da atualização do dia (ex.: 18.1, 18.2…; no dia seguinte 19.1).
    APP_BUILD continua só por dentro (os aparelhos comparam por ele para baixar a versão nova). */
-const APP_SUB = 40, APP_ROT = APP_VER + '.' + APP_SUB;
+const APP_SUB = 41, APP_ROT = APP_VER + '.' + APP_SUB;
 /* 39.15: regra do aplicativo — ao entrar num campo de texto ou número, o cursor vai para o FIM do que já está escrito (depois do último caractere), e não no começo nem selecionando tudo */
 document.addEventListener('focusin', e => { const t = e.target; if (!t || !t.matches || !t.matches('input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=button]):not([type=submit]):not([type=date]):not([type=hidden]):not([type=range]):not([type=color]):not([type=time]), textarea')) return;
   setTimeout(() => { if (document.activeElement !== t) return; try { const n = (t.value || '').length; t.setSelectionRange(n, n); } catch { } }, 0); }, true);
@@ -13470,6 +13470,8 @@ const PROD_IA_JSON = '{"nome": "nome comercial curto em português, com modelo/c
    3 a mais aprofundada (pensa mais e pesquisa no Google, quando a chave permite). A pessoa escolhe passar ao próximo nível ou parar. */
 let IA_NIVEL = 1;
 const NIVEL_NOME = { 1: 'pesquisa rápida', 2: 'pesquisa aprofundada', 3: 'pesquisa mais aprofundada' };
+/* 40: tempo máximo de cada pesquisa inteira, por etapa (ms). Passou disso, mostra “A pesquisa demorou demais” e oferece tentar de novo */
+const BUSCA_LIMITE = { 1: 120000, 2: 150000, 3: 180000 };
 const nivelBtn = (act, n, extra = '') => n < 3 ? `<button type="button" class="btn sm primary" data-act="${act}" data-nivel="${n + 1}"${extra}>↻ Tentar de novo: ${NIVEL_NOME[n + 1]} (${n + 1} de 3)</button>` : '';
 /* v409: a identificação voltou ao pedido curto de antes (pedir fotos e preços junto deixava a IA lenta: estourava o tempo e gastava o limite do dia).
    Fotos e preços vêm das páginas que a IA achou (ponte 7.7, sem gastar IA); o pedido com fotos e preços só no botão Internet das fotos. */
@@ -13775,7 +13777,8 @@ async function buscaUnica(cfg, o, nivel, ret) {
   const aviso = t => { etapa = op.ult = t; pinta(); };
   const iv = setInterval(() => { if (IA_OP !== op || !viva()) { clearInterval(iv); return; } pinta(); }, 1000);
   const fim = () => { clearInterval(iv); iaOpFim(op); };
-  if (!tarefa) tarefa = cfg.nucleo ? cfg.nucleo(o, nivel, op, aviso) : buscaNucleo(cfg, o, nivel, op, aviso);
+  /* 40: prazo da pesquisa INTEIRA (uma regra para OS, produto, compra e despesa): sem isso, as etapas internas se somavam e a pesquisa chegava a 200–300 s */
+  if (!tarefa) tarefa = comPrazo(cfg.nucleo ? cfg.nucleo(o, nivel, op, aviso) : buscaNucleo(cfg, o, nivel, op, aviso), BUSCA_LIMITE[nivel] || 120000, 'ia_lenta');
   tarefa.catch(() => { });
   pinta();
   try {
