@@ -2718,10 +2718,10 @@ function avisoSemNuvem() {
 /* Versão: APP_VER é o número que aparece para as pessoas (uma versão por dia de atualizações: 15/10 = 1 … 01/11 = 12).
    APP_BUILD sobe a cada publicação e é o que os aparelhos comparam para baixar a versão nova.
    Compatibilidade com aparelhos que ainda estão nas versões antigas (que procuram o texto "const APP_VER = número;"): const APP_VER = 99999; */
-const APP_VER = 37, APP_BUILD = 579;
+const APP_VER = 37, APP_BUILD = 580;
 /* v415: número que as pessoas veem = versão do DIA + ponto + nº da atualização do dia (ex.: 18.1, 18.2…; no dia seguinte 19.1).
    APP_BUILD continua só por dentro (os aparelhos comparam por ele para baixar a versão nova). */
-const APP_SUB = 32, APP_ROT = APP_VER + '.' + APP_SUB;
+const APP_SUB = 33, APP_ROT = APP_VER + '.' + APP_SUB;
 /* 39.15: regra do aplicativo — ao entrar num campo de texto ou número, o cursor vai para o FIM do que já está escrito (depois do último caractere), e não no começo nem selecionando tudo */
 document.addEventListener('focusin', e => { const t = e.target; if (!t || !t.matches || !t.matches('input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=button]):not([type=submit]):not([type=date]):not([type=hidden]):not([type=range]):not([type=color]):not([type=time]), textarea')) return;
   setTimeout(() => { if (document.activeElement !== t) return; try { const n = (t.value || '').length; t.setSelectionRange(n, n); } catch { } }, 0); }, true);
@@ -13803,7 +13803,7 @@ async function claudeLerFoto(file, pedido, aviso) {
   let sample = await iaSample();
   const lim = sample ? await sample.limits().catch(() => null) : null;
   if (sample && lim && lim.images) {
-    const imgsL = []; for (const f of fotosL) { try { imgsL.push(await fotoReduzida(f, 1600, .88)); } catch { imgsL.push(f); } }
+    const imgsL = []; for (const f of fotosL) { try { imgsL.push(await fotoReduzida(f, 1100, .8)); } catch { imgsL.push(f); } }
     try { return await sample.json(pedido, { images: imgsL }); } catch (e) { if (!e || e.code !== 'images_unavailable') throw e; }
   }
   let txt = ''; let ultErr = null;
@@ -13817,9 +13817,9 @@ async function claudeLerFoto(file, pedido, aviso) {
 /* v14: erro da IA explicado (antes todo erro virava “Não consegui ler a foto”, e não dava para saber o que faltava) */
 /* v445: o 429 diz QUAL limite acabou (por minuto, por dia, ou modelo sem cota grátis — limit: 0) */
 /* 40.11: limite POR MINUTO da IA (429): espera o tempo que o Google pede (até 25 s) e tenta uma vez mais; limite do DIA não tenta de novo */
-async function iaComEspera(fn, aviso) { let tent = 0; for (;;) { try { return await fn(); } catch (e) { const m = String((e && e.message) || ''); const cota = /429|RESOURCE_EXHAUSTED|quota/i.test(m) || (e && e.status === 429); if (!cota || /PerDay/i.test(m) || (e && e.code === 'ia_parado') || tent >= 2) throw e;
-  tent++; const seg = /retry in\s*([\d.]+)s/i.exec(m) || /"retryDelay":\s*"(\d+)s"/i.exec(m); const sec = Math.min(40, Math.max(5, Math.ceil(seg ? +seg[1] : 20)));
-  aviso && aviso(`Limite de uso da IA por minuto: esperando ${sec} s e tentando de novo (${tent} de 2)…`); await new Promise(r => setTimeout(r, sec * 1000)); } } }
+async function iaComEspera(fn, aviso) { let tent = 0; for (;;) { try { return await fn(); } catch (e) { const m = String((e && e.message) || ''); const cota = /429|RESOURCE_EXHAUSTED|quota/i.test(m) || (e && e.status === 429); if (!cota || /PerDay/i.test(m) || (e && e.code === 'ia_parado') || tent >= 1) throw e;
+  tent++; const seg = /retry in\s*([\d.]+)s/i.exec(m) || /"retryDelay":\s*"(\d+)s"/i.exec(m); const sec = Math.min(25, Math.max(5, Math.ceil(seg ? +seg[1] : 20)));
+  aviso && aviso(`Limite de uso da IA por minuto: esperando ${sec} s e tentando de novo (${tent} de 1)…`); await new Promise(r => setTimeout(r, sec * 1000)); } } }
 function iaCotaMsg(m) { const t = String(m || ''), dia = /PerDay/i.test(t), min = /PerMinute|per.minute/i.test(t), lim = /limit:\s*(\d+)/i.exec(t), mod = /model:\s*([\w.\-]+)/i.exec(t) || /(gemini-[\w.\-]+)/i.exec(t), seg = /retry in\s*([\d.]+)s/i.exec(t) || /"retryDelay":\s*"(\d+)s"/i.exec(t);
   let por = lim && +lim[1] === 0 ? `este modelo${mod ? ' (' + mod[1] + ')' : ''} NÃO tem cota gratuita para esta chave (limite 0) — não é falta de uso: a ponte precisa usar outro modelo ou a chave precisa de cobrança ativada no Google` : dia ? `acabou a cota gratuita do DIA${lim ? ' (' + lim[1] + ' pedidos por dia)' : ''}${mod ? ' do modelo ' + mod[1] : ''}; volta amanhã` : min ? `passou do limite por MINUTO${lim ? ' (' + lim[1] + ' pedidos por minuto)' : ''}${mod ? ' do modelo ' + mod[1] : ''} — não é o limite do dia; espere ${seg ? Math.ceil(+seg[1]) + ' segundos' : 'um minuto'} e tente de novo` : 'o Google recusou por limite de uso' + (mod ? ' do modelo ' + mod[1] : '');
   return `Limite da IA do Google (erro 429): ${por}. Enquanto isso, toque na etapa “1 · Rápida” (pesquisa sem IA) ou use o Google Lens.`; }
