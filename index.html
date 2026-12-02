@@ -9,6 +9,8 @@
 .ss-in{text-overflow:ellipsis}
 /* b403 */.stat{min-width:0}.stat .v{display:block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .osv-steps .ap-cli{outline:2px dashed var(--accent);outline-offset:2px}.ap-tag{font-size:.72rem;font-weight:700;color:var(--accent);margin-left:4px}.osv-steps .now .ap-tag{color:inherit}
+/* 41: telas muito estreitas (até 340 px): os rótulos e botões quebram linha em vez de sair da caixa */
+@media (max-width:340px){.eyebrow{font-size:.6rem!important;letter-spacing:.02em!important;white-space:normal!important;overflow-wrap:anywhere!important}.btn.sm{white-space:normal!important;overflow-wrap:anywhere!important;line-height:1.2!important;text-align:center}}
 /* b403: nada sai da caixa */.msg-g,.mdl-g{grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr))!important}.msg-it{max-width:100%}.per-bar .seg>*{flex:0 0 auto;white-space:nowrap;width:auto!important;min-width:max-content!important;max-width:none!important}.stat .eyebrow{max-width:100%;overflow-wrap:normal}
 .rmv-fil{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-bottom:10px}.rmv-f{margin:0;min-width:0}.rmv-f select,.rmv-f input{width:100%;min-width:0}.rmv-t tr.rmv-g td{background:var(--soft,rgba(127,127,127,.08));padding-top:10px}.rmv .tbl-wrap{margin-bottom:12px}.so-imp{display:none!important}.afp-cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;width:100%;margin-top:6px}.afp-f{margin:0;min-width:0}.afp-f select{width:100%;min-width:0}.afp.toolbar{flex-wrap:wrap}.page-head>.val-olho{flex:0 0 auto;margin-left:auto}details.com-g>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px}details.com-g>summary::-webkit-details-marker{display:none}.com-seta{display:inline-block;transition:transform .15s;font-size:1.1rem;color:var(--muted,#888);width:1em;text-align:center}details.com-g[open]>summary .com-seta{transform:rotate(90deg)}.com-nome{all:unset;cursor:pointer;font:inherit;font-weight:700;color:var(--ink);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px;overflow-wrap:anywhere}.com-nome:hover{text-decoration-color:currentColor}.com-exp{display:flex;gap:6px;justify-content:flex-end;margin:2px 0}.com-filt{margin:6px 0}.pcom-off{opacity:.5}
 /* 30.1: abas do Cadastro da empresa quebram em duas linhas no celular (antes a 5ª aba saía da tela e a janela andava para o lado) */
@@ -610,6 +612,7 @@ legend{font-family:var(--f-display);font-weight:700;font-size:1rem;margin-bottom
 .empty strong{color:var(--ink);font-family:var(--f-display);font-size:1.05rem}
 .banner{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px 14px;border-radius:var(--r);background:var(--amber-soft);color:var(--ink);border:1px solid transparent}
 .banner.info{background:var(--blue-soft)}
+.banner.ok{background:var(--verde-soft);color:var(--verde);border-color:var(--verde-borda)}
 .banner .grow{flex:1 1 220px}
 
 /* PDV */
@@ -2718,10 +2721,10 @@ function avisoSemNuvem() {
 /* Versão: APP_VER é o número que aparece para as pessoas (uma versão por dia de atualizações: 15/10 = 1 … 01/11 = 12).
    APP_BUILD sobe a cada publicação e é o que os aparelhos comparam para baixar a versão nova.
    Compatibilidade com aparelhos que ainda estão nas versões antigas (que procuram o texto "const APP_VER = número;"): const APP_VER = 99999; */
-const APP_VER = 37, APP_BUILD = 588;
+const APP_VER = 37, APP_BUILD = 589;
 /* v415: número que as pessoas veem = versão do DIA + ponto + nº da atualização do dia (ex.: 18.1, 18.2…; no dia seguinte 19.1).
    APP_BUILD continua só por dentro (os aparelhos comparam por ele para baixar a versão nova). */
-const APP_SUB = 41, APP_ROT = APP_VER + '.' + APP_SUB;
+const APP_SUB = 42, APP_ROT = APP_VER + '.' + APP_SUB;
 /* 39.15: regra do aplicativo — ao entrar num campo de texto ou número, o cursor vai para o FIM do que já está escrito (depois do último caractere), e não no começo nem selecionando tudo */
 document.addEventListener('focusin', e => { const t = e.target; if (!t || !t.matches || !t.matches('input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=button]):not([type=submit]):not([type=date]):not([type=hidden]):not([type=range]):not([type=color]):not([type=time]), textarea')) return;
   setTimeout(() => { if (document.activeElement !== t) return; try { const n = (t.value || '').length; t.setSelectionRange(n, n); } catch { } }, 0); }, true);
@@ -10712,7 +10715,21 @@ function despLerBloco() { return `<div class="cp-nota"><p style="margin:0 0 6px"
 function despLerAviso(t, cls) { const b = $('#desp-st'); if (!b) return; b.hidden = !t; b.className = 'banner ' + (cls || 'info'); b.innerHTML = t; }
 /* boleto: o código de barras (44 números) e a linha digitável (47) trazem o valor e o vencimento (fator = dias desde 07/10/1997) */
 function boletoDecodar(s) { const d = String(s || '').replace(/\D/g, ''); let fator, valor; if (d.length === 44) { fator = d.slice(5, 9); valor = d.slice(9, 19); } else if (d.length === 47) { fator = d.slice(33, 37); valor = d.slice(37, 47); } else return null; const v = parseInt(valor, 10) / 100, f = parseInt(fator, 10); let venc = ''; if (f > 0) { const c = [addDays('1997-10-07', f)]; if (f >= 1000) c.push(addDays('2025-02-22', f - 1000)); const hoje = today(); venc = c.sort((a, b) => Math.abs(new Date(a) - new Date(hoje)) - Math.abs(new Date(b) - new Date(hoje)))[0]; } return { valor: v > 0 ? v : 0, venc, codBarras: d }; }
-function despPreencher(x) { const set = (id, v) => { const e = $('#' + id); if (!e || v === '' || v == null || v === 0) return; e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); }; set('dp-val', x.valor ? fmtNum(x.valor) : ''); set('dp-venc', x.vencimento || x.venc); set('dp-comp', x.competencia); set('dp-doc', x.numeroDocumento); set('dp-bar', x.codBarras); set('dp-desc', x.descricao); }
+/* categoria da conta pelo nome do favorecido/descrição (regra única; "Companhia Energética de Pernambuco" → Energia elétrica, não Água) */
+function despCatDe(...txt) {
+  const cats = despCats(), s = txt.map(t => String(t || '')).join(' ').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  const regras = [
+    ['Energia elétrica', /energ|eletric|\bluz\b|cemig|enel|coelba|celpe|equatorial|light|energisa/],
+    ['Água', /\bagua|saneamento|sabesp|embasa|compesa|cagece|copasa|sanep/],
+    ['Telefone e internet', /telefon|internet|fibra|\bvivo\b|\bclaro\b|\btim\b|\boi\b|\bsky\b|\bnet\b/],
+    ['Aluguel do imóvel', /aluguel|locacao|locação|condominio|condomínio/],
+    ['Contador', /contabil|contador/],
+    ['Impostos e taxas', /imposto|tributo|\bdarf\b|\bdas\b|\biptu\b|\bipva\b|\btaxa\b|guia/],
+  ];
+  for (const [cat, re] of regras) if (cats.includes(cat) && re.test(s)) return cat;
+  return cats.includes('Outras despesas') ? 'Outras despesas' : '';
+}
+function despPreencher(x) { const set = (id, v) => { const e = $('#' + id); if (!e || v === '' || v == null || v === 0) return; e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); }; set('dp-val', x.valor ? fmtNum(x.valor) : ''); set('dp-venc', x.vencimento || x.venc); set('dp-comp', x.competencia); set('dp-doc', x.numeroDocumento); set('dp-bar', x.codBarras); set('dp-desc', x.descricao); if (x.categoria) set('dp-cat', x.categoria); }
 async function despFavorecido(nome, cnpj) { const cd = String(cnpj || '').replace(/\D/g, ''); const fo = empAchar(nome || '', cd); const sel = $('#dp-forn'); if (fo && sel) { sel.value = fo.id; sel.dispatchEvent(new Event('change', { bubbles: true })); return fo; } let n = nome || ''; if (!n && cd.length === 14) { const d = await cnpjConsulta(cd).catch(() => null); if (d) n = d.fantasia ? d.nome + ' (' + d.fantasia + ')' : d.nome; } const fav = $('#dp-fav'); if (fav && n) { fav.value = n; fav.dispatchEvent(new Event('input', { bubbles: true })); } return null; }
 async function despLerIA(o, nivel, aviso) {
   const sample = await iaSample().catch(() => null); if (!sample) throw { code: 'sem_claude' };
@@ -10734,6 +10751,7 @@ function despCfg(o) { return {
     const venc = /^\d{4}-\d{2}-\d{2}$/.test(String(r.vencimento || '')) ? r.vencimento : (bar && bar.venc) || '';
     const comp = /^\d{4}-\d{2}$/.test(String(r.competencia || '')) ? r.competencia : '';
     const x = { valor: valorIA > 0 ? valorIA : (bar ? bar.valor : 0), vencimento: venc, competencia: comp, numeroDocumento: String(r.numero_documento || ''), descricao: String(r.descricao || (r.favorecido ? 'Conta de ' + r.favorecido : '')), codBarras: bar ? bar.codBarras : cod };
+    x.categoria = despCatDe(r.favorecido, r.descricao, r.categoria);
     despPreencher(x);
     const fo = await despFavorecido(r.favorecido || '', r.cnpj || '');
     despLerAviso(`<span class="grow">✅ <b>Conta lida</b> (${NOTA_ETAPA[nivel]}, ${Math.round((Date.now() - t0) / 1000)} s)${x.valor ? ': ' + brl(x.valor) : ''}${venc ? ', vence em <b>' + dBR(venc) + '</b>' : ''}. ${fo ? '🏢 Favorecido <b>' + esc(empRot(fo)) + '</b> escolhido.' : (r.favorecido ? '⚠️ <b>' + esc(r.favorecido) + '</b> não está no cadastro: confira.' : 'Favorecido não identificado: escolha ou cadastre.')} Confira os campos antes de salvar.</span>${etapasHTML('desp', nivel, '', false)}`, 'ok');
