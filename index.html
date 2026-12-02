@@ -2718,10 +2718,10 @@ function avisoSemNuvem() {
 /* Versão: APP_VER é o número que aparece para as pessoas (uma versão por dia de atualizações: 15/10 = 1 … 01/11 = 12).
    APP_BUILD sobe a cada publicação e é o que os aparelhos comparam para baixar a versão nova.
    Compatibilidade com aparelhos que ainda estão nas versões antigas (que procuram o texto "const APP_VER = número;"): const APP_VER = 99999; */
-const APP_VER = 37, APP_BUILD = 585;
+const APP_VER = 37, APP_BUILD = 586;
 /* v415: número que as pessoas veem = versão do DIA + ponto + nº da atualização do dia (ex.: 18.1, 18.2…; no dia seguinte 19.1).
    APP_BUILD continua só por dentro (os aparelhos comparam por ele para baixar a versão nova). */
-const APP_SUB = 38, APP_ROT = APP_VER + '.' + APP_SUB;
+const APP_SUB = 39, APP_ROT = APP_VER + '.' + APP_SUB;
 /* 39.15: regra do aplicativo — ao entrar num campo de texto ou número, o cursor vai para o FIM do que já está escrito (depois do último caractere), e não no começo nem selecionando tudo */
 document.addEventListener('focusin', e => { const t = e.target; if (!t || !t.matches || !t.matches('input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=button]):not([type=submit]):not([type=date]):not([type=hidden]):not([type=range]):not([type=color]):not([type=time]), textarea')) return;
   setTimeout(() => { if (document.activeElement !== t) return; try { const n = (t.value || '').length; t.setSelectionRange(n, n); } catch { } }, 0); }, true);
@@ -3620,14 +3620,8 @@ function histHTML() {
   const formas = formasVenda();
   const vend = [...new Set(S.vendas.map(v => v.por).filter(Boolean))].map(id => [id, quem(id)]).sort((a, b) => norm(a[1]).localeCompare(norm(b[1])));
   const sel = (id, lbl, ops, v) => `<label class="f vh-f"><span>${lbl}</span><select id="${id}">${ops.map(([k, l]) => `<option value="${esc(k)}"${k === v ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;
-  return `<div class="toolbar"><div class="search">${ic('search')}<input id="q-vendas" data-q="vendas" placeholder="Buscar por cliente, número ou produto" value="${esc(S.q.vendas || '')}"></div>
-</div>
+  return `${fxBarra('vendas', `<div class="search">${ic('search')}<input id="q-vendas" data-q="vendas" placeholder="Buscar por cliente, número ou produto" value="${esc(S.q.vendas || '')}"></div>`)}
     ${perBarHTML('vendas', 'Data da venda')}
-    <div class="vh-filtros">
-      ${sel('vh-sit', 'Situação', [['todas', 'Todas'], ['ok', 'Concluídas'], ['saldo', 'Com saldo a receber'], ['canc', 'Canceladas']], VH.sit)}
-      ${sel('vh-forma', 'Forma de pagamento', [['', 'Todas'], ...formas.map(x => [x, x])], VH.forma)}
-      ${vend.length ? sel('vh-por', 'Vendedor', [['', 'Todos'], ...vend], VH.por) : ''}
-      ${VH.sit !== 'todas' || VH.forma || VH.por ? `<button type="button" class="btn sm ghost" data-act="vh-limpar" style="align-self:flex-end">Limpar filtros</button>` : ''}</div>
     <div id="list">${histList()}</div>`;
 }
 document.addEventListener('change', e => { const t = e.target; if (!t || !/^vh-(sit|forma|por|de|ate)$/.test(t.id)) return; VH[t.id.slice(3)] = t.value; render(); });
@@ -3642,11 +3636,7 @@ function histList() {
   const f = S.filt.vendas, q = norm(S.q.vendas || ''), h = today();
   let vs = [...S.vendas].sort((a, b) => (b.at || 0) - (a.at || 0) || num(b.numero) - num(a.numero));
   vs = vs.filter(v => perOk('vendas', dayISO(v.at), true));
-  if (VH.sit === 'ok') vs = vs.filter(v => !v.cancelada);
-  if (VH.sit === 'saldo') vs = vs.filter(v => !v.cancelada && num(v.saldoAberto) > 0.004);
-  if (VH.sit === 'canc') vs = vs.filter(v => v.cancelada);
-  if (VH.forma) vs = vs.filter(v => vendaTemForma(v, VH.forma));
-  if (VH.por) vs = vs.filter(v => v.por === VH.por);
+  vs = fxAplica('vendas', vs);
   if (q) vs = buscaFil(vs, v => buscaBate(q, [cliNome(v.clienteId), (v.itens || []).map(i => i.nome)], v.numero));
   const ok = vs.filter(v => !v.cancelada);
   if (!vs.length) return emptyBox('Nenhuma venda neste período', 'As vendas finalizadas aparecem aqui com comprovante.');
@@ -3975,11 +3965,11 @@ document.addEventListener('change', e => { const t = e.target; if (!t || !t.data
 
 /* ---------- Clientes ---------- */
 V.clientes = () => `<div class="page-head"><div><p class="eyebrow">Cadastro</p><h1>Clientes</h1></div><div class="actions"><button class="btn" data-act="cli-dups">${ic('clientes')}Duplicados</button><button class="btn" data-act="cli-semddd" title="DDD sugerido para telefones novos e clientes com telefone sem DDD (o número mostra quantos estão sem DDD)">${ic('clientes')}DDD dos telefones${(() => { try { const n = sddLista().length; return n ? ` <span class="chip">${n}</span>` : ''; } catch { return ''; } })()}</button><button class="btn" data-act="cli-import">${ic('down')}Importar</button><button class="btn" data-act="rel-filtro" data-t="cli">${ic('print')}Relatório</button>${DL ? `<button class="btn" data-act="cli-xlsx">${ic('down')}Excel</button>` : ''}<button class="btn primary" data-act="cli-new">${ic('plus')}Novo cliente</button></div></div>
-  <div class="toolbar"><div class="search">${ic('search')}<input id="q-cli" data-q="clientes" placeholder="Buscar por nome, CPF/CNPJ ou telefone" value="${esc(S.q.clientes || '')}"></div>${ordSel('clientes')}</div>
+  ${fxBarra('clientes', `<div class="search">${ic('search')}<input id="q-cli" data-q="clientes" placeholder="Buscar por nome, CPF/CNPJ ou telefone" value="${esc(S.q.clientes || '')}"></div>`, ordSel('clientes'))}
   <div id="list">${cliList()}</div>`;
 function cliList() {
   const q = norm(S.q.clientes || '');
-  let cs = ordenar('clientes', S.clientes);
+  let cs = ordenar('clientes', fxAplica('clientes', S.clientes));
   if (q) cs = buscaFil(cs, c => buscaBate(q, [c.nome, c.fantasia, ...(c.nomesAnt || []), cliNomeAg(c), c.apelido, c.email, c.cidade, c.bairro, c.doc]) || norm(c.nome).includes(q) || norm(c.doc).replace(/\D/g, '').includes(q.replace(/\D/g, '') || '§') || norm(c.doc).includes(q) || norm(c.telefone).replace(/\D/g, '').includes(q.replace(/\D/g, '') || '§'));
   if (!cs.length) return `<div class="panel">${emptyBox(S.clientes.length ? 'Nenhum cliente encontrado' : 'Nenhum cliente cadastrado', 'O cadastro completo (CPF/CNPJ, RG e endereço) entra automaticamente nos contratos e orçamentos.', `<button class="btn sm" data-act="cli-new">Novo cliente</button>`)}</div>`;
   return `<section class="panel">${cs.map(c => { const at = S.alugueis.filter(a => a.clienteId === c.id && a.status === 'ativo').length; return `<div class="row click" data-act="cli-view" data-id="${c.id}" data-cli="${c.id}">${thumb(c.foto, 'clientes', 40, 'clientes:' + c.id)}<div class="grow"><div><b>${esc(c.nome)}</b>${exChip(c)} ${cliLimiteChip(c)}</div><div class="muted" style="font-size:.85rem">${[c.doc, c.telefone ? c.telefone + ramTxt(c) : '', c.cidade].filter(Boolean).map(t => `<span style="white-space:nowrap">${esc(t)}</span>`).join(' · ') || 'Sem documento cadastrado'}</div></div>${at ? `<span class="chip info">${at} aluguel ativo</span>` : ''}</div>`; }).join('')}</section>`;
@@ -6984,7 +6974,7 @@ document.addEventListener('input', e => {
   const t = e.target;
   if (t.id === 'qa-q') { qtdRefresh(); return; }
   if (t.id === 'pdv-busca') { S.pdvBusca = t.value; const r = $('#pdv-res'); if (r.classList.contains('pdv-pop')) { const ab = !!(S.pdvBusca || S.pdvLista); r.hidden = !ab; const sb = document.querySelector('.pdv-seta'); if (sb) { sb.textContent = ab ? '▴' : '▾'; sb.classList.toggle('on', ab); } } r.innerHTML = pdvRes(); return; }
-  if (t.dataset.q) { S.q[t.dataset.q] = t.value; const L = { vendas: histList, orcamentos: orcList, alugueis: alugList, contratos: ctrList, clientes: cliList, fornecedores: fornList, funcionarios: funcList, produtos: prodList, os: osList, despesas: despList }[t.dataset.q]; if (L && $('#list')) { /* 38.2 DESEMPENHO: a lista é refeita só depois de uma pausa na digitação (antes, cada tecla refazia a lista inteira e travava) */ clearTimeout(window.LIST_DB); window.LIST_DB = setTimeout(() => { const li = $('#list'); if (li && li.isConnected) li.innerHTML = L(); }, 120); return; } const k = t.dataset.q, p0 = t.selectionStart; render(); const ni = document.querySelector(`#view input[data-q="${k}"]`); if (ni) { ni.focus(); try { ni.setSelectionRange(p0, p0); } catch { } } return; }
+  if (t.dataset.q) { S.q[t.dataset.q] = t.value; const L = { vendas: histList, orcamentos: orcList, alugueis: alugList, contratos: ctrList, clientes: cliList, fornecedores: fornList, funcionarios: funcList, produtos: prodList, os: osList, despesas: despList }[t.dataset.q]; if (L && $('#list')) { /* 38.2 DESEMPENHO: a lista é refeita só depois de uma pausa na digitação (antes, cada tecla refazia a lista inteira e travava) */ clearTimeout(window.LIST_DB); window.LIST_DB = setTimeout(() => { const li = $('#list'); if (li && li.isConnected) li.innerHTML = (typeof semExRun === 'function' ? semExRun(L) : L()); }, 120); return; } const k = t.dataset.q, p0 = t.selectionStart; render(); const ni = document.querySelector(`#view input[data-q="${k}"]`); if (ni) { ni.focus(); try { ni.setSelectionRange(p0, p0); } catch { } } return; }
   if (t.matches('.av-q,.av-v')) { const it = (M.vendas || [])[+t.dataset.i]; if (!it) return; if (t.matches('.av-q')) it.qtd = num(t.value); else it.preco = num(t.value); const s = $('#av-s-' + t.dataset.i); if (s) s.textContent = brl(it.qtd * it.preco); mTotals(); return; }
   if (t.matches('.av-n')) { const it = (M.vendas || [])[+t.dataset.i]; if (!it) return; if (e.isTrusted) delete t.dataset.pid; it.nome = t.value; const p = prodPorNome(t.value, p => p.tipo !== 'aluguel' && p.uso !== 'interno', t.dataset.pid); if (p && it.produtoId !== p.id) { it.produtoId = p.id; it.preco = num(p.preco); alugVendaRefresh(); const n = $('#av-q-' + t.dataset.i); if (n) n.focus(); } else if (!p) it.produtoId = null; return; }
   if (t.matches('.ir-qtd,.ir-val')) { const it = M.itens[+t.dataset.i]; if (!it) return; if (t.matches('.ir-qtd')) it.qtd = medQtdTxt(it.produtoId && get('produtos', it.produtoId), t.value); else it.preco = num(t.value); const s = $('#ir-s-' + t.dataset.i); if (s) s.textContent = brl(it.qtd * it.preco); mTotals(); return; }
@@ -8953,7 +8943,7 @@ Object.assign(ACT, {
     el.disabled = true; const novos = new Set(); let n = 0;
     for (const [p] of etSelecionados()) { if (codeOf(p)) continue; const c = gerarCodigo(novos); if (!c) continue; novos.add(c); if (await save('produtos', p.id, { ...p, codigo: c })) n++; }
     el.disabled = false; toast(`${n} código${n === 1 ? '' : 's'} gerado${n === 1 ? '' : 's'} e salvo${n === 1 ? '' : 's'} no cadastro.`);
-    setTimeout(() => { const l = $('#et-list'); if (l) l.innerHTML = etList(); etRefresh(); }, 400);
+    setTimeout(() => { const l = $('#et-list'); if (l) l.innerHTML = semExRun(etList); etRefresh(); }, 400);
   },
   'et-full': async () => {
     if (!DL || !etSelecionados().length) return;
@@ -9913,7 +9903,7 @@ function contasAbertas() {
   return [...vs, ...as, ...ms].map(x => ({ ...x, vencida: x.venc && x.venc < h })).sort((a, b) => (a.venc || '9').localeCompare(b.venc || '9'));
 }
 V.receber = () => {
-  const L0 = contasAbertas(), venc = L0.filter(x => x.vencida), f = S.filt.rec, L = L0.filter(x => perOk('rec', x.venc));
+  const L0 = contasAbertas(), venc = L0.filter(x => x.vencida), f = S.filt.rec, L = fxBusca('receber', fxAplica('receber', L0), x => [cliNome(x.clienteId), x.descricao, x.numero]).filter(x => perOk('rec', x.venc));
   const mes = today().slice(0, 7), recebMes = S.receber.filter(r => r.recebido && r.recebido.data.slice(0, 7) === mes);
   const card = x => { const man = x.tipo === 'manual'; return `<div class="card ${x.vencida ? 'late' : ''}${man ? ' click' : ''}"${man ? ` data-act="rec-view" data-id="${x.id}"` : ''}><div class="card-top">${selBox('receber', man ? x.id : (x.tipo === 'venda' ? 'v:' : 'a:') + x.id)}<span class="n">${man ? 'CONTA' + (x.numero ? ' ' + x.numero : '') : (x.tipo === 'venda' ? 'VENDA' : 'ALG') + ' ' + pad(x.numero)}</span>${catReceberDe(x) ? `<span class="chip">${esc(catReceberDe(x))}</span>` : ''}${x.venc ? `<span class="chip ${x.vencida ? 'bad' : 'warn'}">${x.vencida ? 'Venceu ' : 'Vence '}${dBR(x.venc)}</span>` : ''}<span class="r">${brl(x.saldo)}</span></div>
     <div class="title">${man ? esc(x.descricao) + (x.clienteId ? ' · ' : '') : ''}${x.clienteId || !man ? `<span data-cli="${esc(x.clienteId || '')}">${esc(cliNome(x.clienteId))}</span>` : ''}${(p => p ? ` <button type="button" class="chip info" data-act="ext-parc" data-id="${esc(p)}" title="Responsável solidária — abre o extrato da parceira">🤝 ${esc(parcNome(p))}</button>` : '')(parcDaConta(x))}</div>
@@ -9925,6 +9915,7 @@ V.receber = () => {
     <div class="stat click ${venc.length ? 'alert' : ''}" data-act="st-lista" data-k="rec-venc" role="button"><button type="button" class="icon-btn st-print" data-act="st-lista-pr" data-k="rec-venc" title="Imprimir com filtros" aria-label="Imprimir">${ic('print')}</button><span class="eyebrow">Vencidas</span><span class="v">${brl(sum(venc, x => x.saldo))}</span><span class="s">${venc.length ? venc.length + ' com vencimento passado' : 'nenhuma vencida'}</span></div>
     <div class="stat click" data-act="st-lista" data-k="rec-mes" role="button"><button type="button" class="icon-btn st-print" data-act="st-lista-pr" data-k="rec-mes" title="Imprimir com filtros" aria-label="Imprimir">${ic('print')}</button><span class="eyebrow">Recebido neste mês (lançadas)</span><span class="v">${brl(sum(recebMes, r => r.recebido.valor))}</span><span class="s">${recebMes.length} recebimento${recebMes.length === 1 ? '' : 's'}</span></div></section>
   <div class="seg" style="margin-bottom:10px">${[['abertas', 'Em aberto'], ['recebidas', 'Recebidas (contas lançadas)']].map(([k, l]) => `<button data-act="filt-rec" data-v="${k}" class="${f === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+  ${fxBarra('receber', `<div class="search">${ic('search')}<input id="q-rec" data-q="receber" placeholder="Buscar por cliente, descrição ou número" value="${esc(S.q.receber || '')}"></div>`)}
   ${perBarHTML('rec', f === 'recebidas' ? 'Recebidas em' : 'Vencimento')}${perV('rec') !== 'todos' ? `<p class="muted per-info">Mostrando ${f === 'recebidas' ? recebidas.length : L.length} conta(s) · ${perTxt('rec', f === 'recebidas')}${f !== 'recebidas' && L0.length > L.length ? ` · ${L0.length - L.length} fora do período` : ''}</p>` : ''}
   ${selBar('receber')}
   ${f === 'recebidas' ? (recebidas.length ? `<div class="list">${recebidas.map(r => `<div class="card click" data-act="rec-view" data-id="${r.id}"><div class="card-top">${selBox('receber', r.id)}<span class="n">${esc(r.categoria || 'Conta')}</span><span class="chip ok">Recebida em ${dBR(r.recebido.data)}</span><span class="r">${brl(r.recebido.valor)}</span></div><div class="title">${esc(r.descricao)}${r.clienteId ? ' · ' + esc(cliNome(r.clienteId)) : ''}</div><div class="acts"><button class="btn sm" data-act="rec-recibo" data-id="${r.id}">${ic('print')}Recibo</button><button class="btn sm" data-act="rec-estornar" data-id="${r.id}">Estornar recebimento</button></div></div>`).join('')}</div>` : `<div class="panel">${emptyBox('Nada recebido ainda', 'As contas lançadas que forem recebidas aparecem aqui.')}</div>`)
@@ -10583,16 +10574,17 @@ V.despesas = () => {
   const L = S.despesas.filter(d => !d.cancelada), ab = L.filter(d => !d.pago), venc = ab.filter(d => d.vencimento < today()), sem = ab.filter(d => d.vencimento >= today() && d.vencimento <= addDays(today(), 7));
   const mes = today().slice(0, 7), pagasMes = L.filter(d => d.pago && d.pago.data.slice(0, 7) === mes);
   const tab = S.despTab;
+  const barraDesp = `<div class="toolbar">
+    ${fxBarra('desp', `<div class="search">${ic('search')}<input id="q-desp" data-q="despesas" placeholder="Buscar por descrição, fornecedor, funcionário ou nº do documento" value="${esc(S.q.despesas || '')}"></div>`)}
+    ${perV('desp') === 'todos' ? `<input type="month" id="desp-mes" value="${esc(S.despMes)}" title="Mês" style="width:auto">` : ''}
+    <button type="button" class="btn sm${(fxSel('desp').cat || []).join() === PCOM_CAT ? ' primary' : ''}" data-act="pcom-filtro" title="Mostra só as contas de comissão das parceiras">🤝 Comissões</button></div>`;
   return `<div class="page-head"><div><p class="eyebrow">Despesas da empresa, compras e funcionários</p><h1>Contas a pagar</h1></div><div class="actions"><button class="btn" data-act="sel-on" data-col="despesas">Selecionar várias</button><button class="btn" data-act="rel-filtro" data-t="desp">${ic('print')}Imprimir relatório</button><button class="btn" data-act="compras">${ic('tag')}Compras</button><button class="btn" data-act="compra-new">${ic('produtos')}Nova compra</button><button class="btn primary" data-act="desp-new">${ic('plus')}Nova despesa</button></div></div>
-  <section class="stats"><div class="stat click" data-act="st-lista" data-k="desp-aberto" role="button"><button type="button" class="icon-btn st-print" data-act="st-lista-pr" data-k="desp-aberto" title="Imprimir com filtros" aria-label="Imprimir">${ic('print')}</button>${(() => { const H = ab.filter(d => d.vencimento && d.vencimento <= today()), dep = ab.length - H.length; return `<span class="eyebrow">Em aberto até hoje</span><span class="v">${brl(sum(H, d => d.valor))}</span><span class="s">${H.length} conta${H.length === 1 ? '' : 's'} (vencidas + vencem hoje)${dep ? ` · +${dep} depois: ${brl(sum(ab, d => d.valor) - sum(H, d => d.valor))}` : ''}</span>`; })()}</div>
+  ${tab === 'contas' ? barraDesp : ''}<section class="stats"><div class="stat click" data-act="st-lista" data-k="desp-aberto" role="button"><button type="button" class="icon-btn st-print" data-act="st-lista-pr" data-k="desp-aberto" title="Imprimir com filtros" aria-label="Imprimir">${ic('print')}</button>${(() => { const H = ab.filter(d => d.vencimento && d.vencimento <= today()), dep = ab.length - H.length; return `<span class="eyebrow">Em aberto até hoje</span><span class="v">${brl(sum(H, d => d.valor))}</span><span class="s">${H.length} conta${H.length === 1 ? '' : 's'} (vencidas + vencem hoje)${dep ? ` · +${dep} depois: ${brl(sum(ab, d => d.valor) - sum(H, d => d.valor))}` : ''}</span>`; })()}</div>
     <div class="stat click ${venc.length ? 'alert' : ''}" data-act="st-lista" data-k="desp-venc" role="button"><button type="button" class="icon-btn st-print" data-act="st-lista-pr" data-k="desp-venc" title="Imprimir com filtros" aria-label="Imprimir">${ic('print')}</button><span class="eyebrow">Vencidas</span><span class="v">${brl(sum(venc, d => d.valor))}</span><span class="s">${venc.length ? venc.length + ' em atraso' : 'nenhuma vencida'}</span></div>
     <div class="stat click" data-act="st-lista" data-k="desp-7" role="button"><button type="button" class="icon-btn st-print" data-act="st-lista-pr" data-k="desp-7" title="Imprimir com filtros" aria-label="Imprimir">${ic('print')}</button><span class="eyebrow">Vencem em 7 dias</span><span class="v">${brl(sum(sem, d => d.valor))}</span><span class="s">${sem.length} conta${sem.length === 1 ? '' : 's'}</span></div>
     <div class="stat click" data-act="st-lista" data-k="desp-mes" role="button"><button type="button" class="icon-btn st-print" data-act="st-lista-pr" data-k="desp-mes" title="Imprimir com filtros" aria-label="Imprimir">${ic('print')}</button><span class="eyebrow">Pago neste mês</span><span class="v">${brl(sum(pagasMes, d => d.pago.valor))}</span><span class="s">${pagasMes.length} pagamento${pagasMes.length === 1 ? '' : 's'}</span></div>${pcomCardHTML()}</section>
   <div class="seg" style="margin-bottom:12px">${[['contas', 'Contas'], ['func', 'Funcionários'], ['cats', 'Categorias']].map(([k, l]) => `<button data-act="desp-tab" data-v="${k}" class="${tab === k ? 'on' : ''}">${l}</button>`).join('')}</div>
-  ${tab === 'cats' ? catsHTML() : tab === 'func' ? folhaHTML() : `<div class="toolbar">
-    ${fxBarra('desp', `<div class="search">${ic('search')}<input id="q-desp" data-q="despesas" placeholder="Buscar por descrição, fornecedor, funcionário ou nº do documento" value="${esc(S.q.despesas || '')}"></div>`)}
-    ${perV('desp') === 'todos' ? `<input type="month" id="desp-mes" value="${esc(S.despMes)}" title="Mês" style="width:auto">` : ''}
-    <button type="button" class="btn sm${(fxSel('desp').cat || []).join() === PCOM_CAT ? ' primary' : ''}" data-act="pcom-filtro" title="Mostra só as contas de comissão das parceiras">🤝 Comissões</button></div>
+  ${tab === 'cats' ? catsHTML() : tab === 'func' ? folhaHTML() : `
   ${perBarHTML('desp', (fxSel('desp').sit || []).join() === 'pagas' ? 'Pagas em' : 'Vencimento')}${perV('desp') !== 'todos' ? `<p class="muted per-info">Mostrando ${despFiltradas().length} conta(s) · ${perTxt('desp', S.filt.desp === 'pagas')}</p>` : ''}
   ${selBar('despesas')}<div id="list">${despList()}</div>${selFim('despesas')}`}`;
 };
@@ -10714,10 +10706,54 @@ function reciboDespHtml(d) {
 }
 
 /* --- formulários --- */
+/* Nova despesa: ler a conta ou o boleto no mesmo jeito da nova compra (foto, código de barras, linha digitável, QR ou texto). Usa o mesmo motor (Parar, etapas, Continuar). */
+const DESP_JSON = '{"favorecido": "nome da empresa ou pessoa que vai receber", "cnpj": "CNPJ de quem recebe, só números", "descricao": "o que é a conta, ex.: Energia elétrica", "valor": 0.00, "vencimento": "AAAA-MM-DD", "competencia": "AAAA-MM do mês de referência", "numero_documento": "nº da fatura, boleto ou nota", "codigo_barras": "linha digitável ou código de barras, só números"}';
+function despLerBloco() { return `<div class="cp-nota"><p style="margin:0 0 6px"><b>📄 Ler a conta ou o boleto</b> <span class="muted" style="font-size:.85rem">— foto, código de barras, linha digitável ou texto: o valor, o vencimento e a empresa vêm sozinhos</span></p>${junBlocoHTML('desp', 'Foto da conta', true)}<div class="banner info" id="desp-st" hidden></div></div>`; }
+function despLerAviso(t, cls) { const b = $('#desp-st'); if (!b) return; b.hidden = !t; b.className = 'banner ' + (cls || 'info'); b.innerHTML = t; }
+/* boleto: o código de barras (44 números) e a linha digitável (47) trazem o valor e o vencimento (fator = dias desde 07/10/1997) */
+function boletoDecodar(s) { const d = String(s || '').replace(/\D/g, ''); let fator, valor; if (d.length === 44) { fator = d.slice(5, 9); valor = d.slice(9, 19); } else if (d.length === 47) { fator = d.slice(33, 37); valor = d.slice(37, 47); } else return null; const v = parseInt(valor, 10) / 100, f = parseInt(fator, 10); let venc = ''; if (f > 0) { const c = [addDays('1997-10-07', f)]; if (f >= 1000) c.push(addDays('2025-02-22', f - 1000)); const hoje = today(); venc = c.sort((a, b) => Math.abs(new Date(a) - new Date(hoje)) - Math.abs(new Date(b) - new Date(hoje)))[0]; } return { valor: v > 0 ? v : 0, venc, codBarras: d }; }
+function despPreencher(x) { const set = (id, v) => { const e = $('#' + id); if (!e || v === '' || v == null || v === 0) return; e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); }; set('dp-val', x.valor ? fmtNum(x.valor) : ''); set('dp-venc', x.vencimento || x.venc); set('dp-comp', x.competencia); set('dp-doc', x.numeroDocumento); set('dp-bar', x.codBarras); set('dp-desc', x.descricao); }
+async function despFavorecido(nome, cnpj) { const cd = String(cnpj || '').replace(/\D/g, ''); const fo = empAchar(nome || '', cd); const sel = $('#dp-forn'); if (fo && sel) { sel.value = fo.id; sel.dispatchEvent(new Event('change', { bubbles: true })); return fo; } let n = nome || ''; if (!n && cd.length === 14) { const d = await cnpjConsulta(cd).catch(() => null); if (d) n = d.fantasia ? d.nome + ' (' + d.fantasia + ')' : d.nome; } const fav = $('#dp-fav'); if (fav && n) { fav.value = n; fav.dispatchEvent(new Event('input', { bubbles: true })); } return null; }
+async function despLerIA(o, nivel, aviso) {
+  const sample = await iaSample().catch(() => null); if (!sample) throw { code: 'sem_claude' };
+  const extra = nivel >= 2 ? ' ATENÇÃO: confira o valor e o vencimento com cuidado (vírgula decimal brasileira: 150,90 = 150.90).' : '';
+  const ped = `Você lê CONTAS A PAGAR no Brasil: boleto bancário, fatura de consumo (água, luz, telefone, internet), guia de imposto, aluguel, mensalidade ou recibo de despesa. ${o.file ? 'Leia a FOTO da conta.' : ''}${o.texto ? ` Leia este TEXTO da conta:\n<<<${String(o.texto).slice(0, 6000)}>>>` : ''} Responda SOMENTE com um JSON neste formato (números com ponto decimal; deixe "" ou 0 o que não aparecer; não invente):\n${DESP_JSON}${extra}`;
+  return o.file ? comPrazo(claudeLerFoto(o.file, ped, t => aviso && aviso(t)), nivel >= 2 ? 180000 : 120000, 'ia_lenta') : comPrazo(sample.json(ped), nivel >= 2 ? 150000 : 90000, 'ia_lenta');
+}
+function despCfg(o) { return {
+  p: 'desp', tela: 'desp', oque: 'a conta', item: 'conta', etapa0: 'Mandando a foto…',
+  viva: () => !!$('#desp-st') && !!M.despO,
+  mostrar: (h, kind) => despLerAviso(h, kind),
+  pinta: (nivel, t0, etapaTxt) => despLerAviso(`<span class="grow"><span class="spin" aria-hidden="true"></span> <b>Lendo a conta</b> (${NOTA_ETAPA[nivel]}, ${nivel} de 3) · <b>${Math.round((Date.now() - t0) / 1000)} s</b><br><small>${esc(etapaTxt)}</small></span>${pararBtn()}${etapasHTML('desp', nivel, '', true)}`),
+  nucleo: (oo, nivel, op, aviso) => despLerIA(oo, nivel, t => aviso(String(t || '').replace(/produto|equipamento/gi, 'conta'))).then(r => (op.superada ? null : { r, extra: {}, fonte: '' })),
+  aplicar: async (r0, extra, ctx) => { const nivel = ctx.nivel, t0 = ctx.t0; let r = r0;
+    if (typeof r === 'string') { try { r = JSON.parse(r.replace(/^[^{]*/, '').replace(/[^}]*$/, '')); } catch { r = null; } }
+    r = r || {};
+    const valorIA = typeof r.valor === 'number' ? r.valor : parseFloat(String(r.valor || '').replace(',', '.')) || 0;
+    const cod = String(r.codigo_barras || '').replace(/\D/g, ''), bar = boletoDecodar(cod);
+    const venc = /^\d{4}-\d{2}-\d{2}$/.test(String(r.vencimento || '')) ? r.vencimento : (bar && bar.venc) || '';
+    const comp = /^\d{4}-\d{2}$/.test(String(r.competencia || '')) ? r.competencia : '';
+    const x = { valor: valorIA > 0 ? valorIA : (bar ? bar.valor : 0), vencimento: venc, competencia: comp, numeroDocumento: String(r.numero_documento || ''), descricao: String(r.descricao || (r.favorecido ? 'Conta de ' + r.favorecido : '')), codBarras: bar ? bar.codBarras : cod };
+    despPreencher(x);
+    const fo = await despFavorecido(r.favorecido || '', r.cnpj || '');
+    despLerAviso(`<span class="grow">✅ <b>Conta lida</b> (${NOTA_ETAPA[nivel]}, ${Math.round((Date.now() - t0) / 1000)} s)${x.valor ? ': ' + brl(x.valor) : ''}${venc ? ', vence em <b>' + dBR(venc) + '</b>' : ''}. ${fo ? '🏢 Favorecido <b>' + esc(empRot(fo)) + '</b> escolhido.' : (r.favorecido ? '⚠️ <b>' + esc(r.favorecido) + '</b> não está no cadastro: confira.' : 'Favorecido não identificado: escolha ou cadastre.')} Confira os campos antes de salvar.</span>${etapasHTML('desp', nivel, '', false)}`, 'ok');
+  },
+  sucesso: () => { },
+  erro: (msg, oo, e, nivel) => despLerAviso(`<span class="grow">❌ Não consegui ler a conta (${NOTA_ETAPA[nivel]}): ${esc(iaErroMsg(e || {}))} Tente a próxima etapa, outra foto (reta e com luz) ou digite os dados.</span>${etapasHTML('desp', Math.min(3, nivel + 1), '', false)}`, 'warn'),
+  acoes: () => '',
+}; }
+setTimeout(() => { JUN_FN.desp = async (k, o) => {
+  if (!$('#desp-st')) return;
+  const bar = boletoDecodar(o.codigo || '');
+  if (bar && !o.file && !o.texto) { M.despO = { ...o }; despPreencher(bar); despLerAviso(`<span class="grow">✅ Código de barras lido${bar.valor ? ': valor <b>' + brl(bar.valor) + '</b>' : ''}${bar.venc ? ', vence em <b>' + dBR(bar.venc) + '</b>' : ''}. Confira e escolha a empresa.</span>`, 'ok'); return; }
+  if (!o.file && !o.texto) { if (o.codigo) despLerAviso('Este código não parece ser de boleto (precisa ter 44 ou 47 números). Tire a foto da conta ou digite os dados.', 'warn'); return; }
+  const nivel = Math.max(1, Math.min(3, +o.nivel || 1)); M.despO = { ...o }; delete M.despO.nivel;
+  return buscaUnica(despCfg(o), o, nivel);
+}; }, 0); /* JUN_FN é criado mais abaixo no arquivo */
 function despForm(id) {
   const d = id ? get('despesas', id) : { vencimento: today(), categoria: '' };
   const fs = [...S.fornecedores].sort((a, b) => fnN(a).localeCompare(fnN(b), 'pt-BR'));
-  openModal(id ? 'Editar despesa' : 'Nova despesa', `<div class="fg">
+  openModal(id ? 'Editar despesa' : 'Nova despesa', `${!id ? despLerBloco() : ''}<div class="fg">
     ${field('Descrição *', inp('dp-desc', 'descricao', d.descricao || '', 'placeholder="Ex.: Conta de luz de outubro"'), 'w2')}
     ${field('Categoria', `<select id="dp-cat" name="categoria" data-ant="${esc(d.categoria || despCats()[0] || '')}">${catOptions(d.categoria || '')}</select>`)}
     ${field('Fornecedor / favorecido (empresa ou pessoa)', `<div class="withbtn"><select id="dp-forn" name="fornecedorId"><option value="">Sem cadastro (digitar abaixo)</option>${fs.map(x => `<option value="${esc(x.id)}"${x.id === d.fornecedorId ? ' selected' : ''}>${esc(fnN(x))}</option>`).join('')}</select><button type="button" class="btn" data-act="forn-rapido" data-alvo="dp-forn" title="Cadastrar fornecedor, empresa ou pessoa favorecida" aria-label="Cadastrar favorecido">${ic('plus')}</button></div>`)}
@@ -13805,6 +13841,7 @@ ACT['etapa-ir'] = el => { const tela = el.dataset.tela, n = Math.max(1, Math.min
   if (tela.startsWith('eq-ler-')) { const p = tela.slice(7), u = window.EQ_ULT, j = junObj('eq:' + p), o = Object.keys(j).length ? j : (u && u.p === p && u.o) || PULAR_O[tela] || j; if (!o || !Object.keys(o).length) { toast('Junte pelo menos uma informação (código, foto ou nome).'); return; } if (el.dataset.errado) eqDesfazer(p); return eqBusca(p, o, n); }
   if (tela === 'p-busca') { const j = junObj('prod'), o = { ...(Object.keys(j).length ? j : PULAR_O['p-busca'] || j) }; delete o.nivel; delete o._semIA; if (!Object.keys(o).length) { toast('Junte pelo menos uma informação (código, foto ou nome).'); return; } if (IA_OP && IA_OP.tela === 'p-busca') { IA_OP.superada = true; iaParar(true, IA_OP); } return n === 1 ? prodIAExecutar(o) : prodIAExecutar({ ...o, nivel: n }); }
   if (tela === 'cp-nota') { const j = (() => { try { return junObj('nota'); } catch { return {}; } })(), o = { ...(Object.keys(j || {}).length ? j : M.notaO || {}) }; if (!Object.keys(o).length) { toast('Junte a foto da nota (ou o texto) primeiro.'); return; } closeModalSe && closeModalSe('Itens da nota: confira'); const oo = { ...o, nivel: n, _escolha: 1 }; delete oo.pronto; delete oo._sefaz; delete oo._semSefaz; return JUN_FN.nota('nota', oo); }
+  if (tela === 'desp') { const j = (() => { try { return junObj('desp'); } catch { return {}; } })(), o = { ...(Object.keys(j || {}).length ? j : M.despO || {}) }; if (!Object.keys(o).length) { toast('Junte a foto da conta (ou o texto) primeiro.'); return; } const oo = { ...o, nivel: n }; delete oo.pronto; return JUN_FN.desp('desp', oo); }
   if (tela.startsWith('cad-st-')) return ACT['cad-nivel']({ dataset: { k: tela.slice(7), nivel: n } }); };
 setTimeout(() => { try { ACT_PERM['etapa-ir'] = ''; AJUDA['etapa-ir'] = 'Escolhe por qual etapa a pesquisa começa: 1 rápida (sem IA primeiro), 2 aprofundada (a IA com mais atenção) ou 3 mais aprofundada (a IA com pesquisa na internet). Tocar em outra etapa durante a pesquisa para a atual e começa a escolhida.'; } catch { } }, 0);
 const iaSampleSinc = () => !!(EMP_CFG || EMP_COD || (window.claude && window.claude.use));
@@ -17916,7 +17953,8 @@ function fxAtivos(k, sel) { const D = FX[k]; if (!D) return []; const s = sel ||
 /* 29.8: opção que junta outras (ex.: “Em aberto” = recebido, em análise, aguardando…): marcar ela marca as outras; desmarcar uma das outras desmarca ela — assim desmarcar “Recebido” tira mesmo os recebidos */
 function fxAgreg(k, s, g, v, marcou) { const A = ((FX[k] || {}).agreg || {})[g]; if (!A) return; const L = s[g] = s[g] || [], add = x => { if (!L.includes(x)) L.push(x); }, tira = x => { const j = L.indexOf(x); if (j >= 0) L.splice(j, 1); };
   for (const [ag, mem] of Object.entries(A)) { if (v === ag) { mem.forEach(marcou ? add : tira); } else if (mem.includes(v)) { if (!marcou) tira(ag); else if (mem.every(m => L.includes(m))) add(ag); } } }
-function fxAplica(k, arr, sel) { const D = FX[k]; if (!D) return arr; const s = sel || fxSel(k); let L = arr;
+/* REGRA GERAL (todas as telas com filtro FX): com "Mostrar os exemplos" desligado, o filtro nunca traz exemplos/testes, mesmo que a chamada não tenha passado por semExRun */
+function fxAplica(k, arr, sel) { const D = FX[k]; if (!D) return arr; const s = sel || fxSel(k); let L = arr; if (!relExOn()) L = L.filter(x => !(x && (x.exemplo || x.teste)));
   for (const g of D.grupos()) { const vs = (s[g.id] || []).map(v => g.ops.find(o => o[0] === v)).filter(Boolean); if (!vs.length) continue; L = L.filter(x => vs.some(o => { try { return o[2](x); } catch { return false; } })); } return L; }
 function fxFavs(k) { const d = (S.ajustes || []).find(x => x.id === 'fx-favs') || {}; return ((d.listas || {})[k] || []); }
 async function fxFavsSalvar(k, L) { const d = (S.ajustes || []).find(x => x.id === 'fx-favs') || {}; const listas = { ...(d.listas || {}) }; listas[k] = L; await save('ajustes', 'fx-favs', { listas }); }
@@ -17925,16 +17963,16 @@ function fxBarra(k, busca, extra = '') { const D = FX[k]; if (!D) return ''; con
   return `<div class="fx-bar"><div class="fx-top">${busca || ''}${extra}<button type="button" class="btn fx-btn${A.length ? ' on' : ''}" data-act="fx-abrir" data-k="${k}" title="Filtrar e ordenar" aria-label="Filtros">${ic('funil')}<span class="fx-l">Filtros</span>${A.length + oN ? ` <b class="fx-n">${A.length + oN}</b>` : ''}</button><button type="button" class="btn fx-exp" data-act="fx-exp" data-k="${k}" title="Imprimir, PDF ou Excel da lista como está (com os filtros)" aria-label="Imprimir ou exportar">${ic('print')}</button></div>
     ${favs.length ? `<div class="fx-favs">${favs.map(f => `<button type="button" class="fx-fav${fxIgual(f.sel, sel) ? ' on' : ''}" data-act="fx-fav" data-k="${k}" data-id="${f.id}">★ ${esc(f.nome)}</button>`).join('')}<button type="button" class="fx-fav ger" data-act="fx-favs" data-k="${k}" title="Renomear, editar, excluir e ordenar os favoritos">✎</button></div>` : ''}
     ${A.length || oN ? `<div class="fx-chips">${A.map(a => `<button type="button" class="fx-chip" data-act="fx-tira" data-k="${k}" data-g="${a.g}" data-v="${a.v}" title="${esc(a.gn)}: tirar este filtro">${esc(a.t)} <span aria-hidden="true">×</span></button>`).join('')}${oN ? `<button type="button" class="fx-chip ord" data-act="fx-ord-pad" data-k="${k}" title="Voltar para a ordem padrão">↕ ${esc(D.ord[S.ord[k]] || '')} <span aria-hidden="true">×</span></button>` : ''}<button type="button" class="fx-chip lim" data-act="fx-limpar" data-k="${k}">Limpar</button></div>` : ''}</div>`; }
-function fxPainelHTML(k) { const D = FX[k], s = M.fxT.sel; const n = fxAplica(k, D.base(), s).length;
+function fxPainelHTML(k) { const D = FX[k], s = M.fxT.sel; const n = semExRun(() => fxAplica(k, D.base(), s).length);
   return `${D.grupos().map(g => { const tudo = g.ops.length > 1 && g.ops.every(o => (s[g.id] || []).includes(o[0])); return `<div class="fx-g"><div class="fx-gt"><span>${esc(g.nome)}${(s[g.id] || []).length ? ` <small>· ${(s[g.id] || []).length}</small>` : ''}</span>${g.ops.length > 1 ? `<button type="button" class="fx-todos${tudo ? ' on' : ''}" data-act="fx-todos" data-g="${g.id}" aria-pressed="${tudo}" title="${tudo ? 'Desmarcar todos deste grupo' : 'Marcar todos deste grupo (depois dá para desmarcar alguns)'}">${tudo ? '☑' : '☐'} Todos</button>` : ''}</div><div class="fx-ops">${g.ops.map(o => `<button type="button" class="fx-op${(s[g.id] || []).includes(o[0]) ? ' on' : ''}" data-act="fx-op" data-g="${g.id}" data-v="${o[0]}">${esc(o[1])}</button>`).join('')}</div></div>`; }).join('')}
     ${D.ord ? `<div class="fx-g"><div class="fx-gt">Ordem</div><div class="fx-ops">${Object.entries(D.ord).map(([v, t]) => `<button type="button" class="fx-op un${(M.fxT.ord || D.ordPad || 'rec') === v ? ' on' : ''}" data-act="fx-ord" data-v="${v}">${esc(t)}</button>`).join('')}</div></div>` : ''}
     <div class="fx-save"><button type="button" class="btn sm" data-act="fx-fav-novo">★ ${M.fxT.fav ? 'Salvar mudanças no favorito “' + esc((fxFavs(k).find(f => f.id === M.fxT.fav) || {}).nome || '') + '”' : 'Salvar como favorito'}</button></div><i id="fx-cnt" hidden>${n}</i>`; }
 function fxAbrir(k, fav) { const D = FX[k]; if (!D) return; const f = fav ? fxFavs(k).find(x => x.id === fav) : null;
   M.fxT = { k, sel: JSON.parse(JSON.stringify(f ? f.sel : fxSel(k))), ord: f && f.ord ? f.ord : S.ord[k], fav: f ? f.id : null };
   { const AG = D.agreg || {}; for (const [g, A] of Object.entries(AG)) { const L = M.fxT.sel[g]; if (!L) continue; for (const [ag, mem] of Object.entries(A)) if (L.includes(ag)) mem.forEach(m => { if (!L.includes(m)) L.push(m); }); } }
-  openModal(`Filtrar ${D.titulo}`, `<div id="fx-p" class="fx-p sem-afp sem-filtro">${fxPainelHTML(k)}</div>`, `<button type="button" class="btn" data-act="fx-zerar">Limpar tudo</button><button type="button" class="btn" data-act="close">Cancelar</button><button type="button" class="btn primary ul-fixo" data-act="fx-ok" id="fx-ok">Ver ${fxAplica(k, D.base(), M.fxT.sel).length}</button>`, { wide: true });
+  openModal(`Filtrar ${D.titulo}`, `<div id="fx-p" class="fx-p sem-afp sem-filtro">${fxPainelHTML(k)}</div>`, `<button type="button" class="btn" data-act="fx-zerar">Limpar tudo</button><button type="button" class="btn" data-act="close">Cancelar</button><button type="button" class="btn primary ul-fixo" data-act="fx-ok" id="fx-ok">Ver ${semExRun(() => fxAplica(k, D.base(), M.fxT.sel).length)}</button>`, { wide: true });
   const sh = document.querySelector('#modals .ov:last-child .sheet'); if (sh) sh.classList.add('fx-sheet'); }
-function fxRepinta() { const k = M.fxT && M.fxT.k, p = $('#fx-p'); if (!p || !k) return; const y = p.parentElement.scrollTop; p.innerHTML = fxPainelHTML(k); p.parentElement.scrollTop = y; const b = $('#fx-ok'); if (b) b.textContent = 'Ver ' + fxAplica(k, FX[k].base(), M.fxT.sel).length; }
+function fxRepinta() { const k = M.fxT && M.fxT.k, p = $('#fx-p'); if (!p || !k) return; const y = p.parentElement.scrollTop; p.innerHTML = fxPainelHTML(k); p.parentElement.scrollTop = y; const b = $('#fx-ok'); if (b) b.textContent = 'Ver ' + semExRun(() => fxAplica(k, FX[k].base(), M.fxT.sel).length); }
 Object.assign(ACT, {
   'fx-abrir': el => fxAbrir(el.dataset.k),
   'fx-op': el => { const s = M.fxT.sel, g = el.dataset.g, v = el.dataset.v, L = s[g] = s[g] || []; const i = L.indexOf(v); if (i >= 0) L.splice(i, 1); else L.push(v); fxAgreg(M.fxT.k, s, g, v, i < 0); fxRepinta(); },
@@ -18031,6 +18069,29 @@ FX.desp = { titulo: 'contas a pagar', arq: 'contas_a_pagar', pad: { sit: ['avenc
     { id: 'quem', nome: 'Para quem', ops: [['forn', 'Fornecedores e favorecidos', d => !!d.fornecedorId], ['func', 'Funcionários', d => !!d.funcionarioId], ['outros', 'Outros', d => !d.fornecedorId && !d.funcionarioId]] }],
   base: () => S.despesas.filter(d => !d.cancelada), itens: () => despFiltradas(),
   cols: [['Vencimento', d => d.vencimento ? dBR(d.vencimento) : ''], ['Descrição', d => d.descricao || ''], ['Categoria', d => d.categoria || ''], ['Favorecido', d => favorecido(d)], ['Situação', d => despSt(d).t], ['Valor (R$)', d => num(d.valor)]] };
+
+/* Modelo FX (busca + Filtros + etiquetas) também em Clientes, Fornecedores, Empresas parceiras, Vendas e Contas a receber */
+const FX_TEL = (k, f) => ({ id: 'tel', nome: 'Telefone', ops: [['com', 'Com telefone', x => !!String(f(x) || '').replace(/\D/g, '')], ['sem', 'Sem telefone', x => !String(f(x) || '').replace(/\D/g, '')]] });
+const FX_DOC = f => ({ id: 'doc', nome: 'CPF/CNPJ', ops: [['com', 'Com CPF/CNPJ', x => !!String(f(x) || '').replace(/\D/g, '')], ['sem', 'Sem CPF/CNPJ', x => !String(f(x) || '').replace(/\D/g, '')]] });
+FX.clientes = { titulo: 'clientes', arq: 'clientes', pad: {},
+  grupos: () => [FX_TEL('clientes', c => c.telefone), FX_DOC(c => c.doc), { id: 'alug', nome: 'Aluguel', ops: [['ativo', 'Com aluguel ativo', c => S.alugueis.some(a => a.clienteId === c.id && a.status === 'ativo')], ['nao', 'Sem aluguel ativo', c => !S.alugueis.some(a => a.clienteId === c.id && a.status === 'ativo')]] }],
+  base: () => S.clientes.filter(c => !c.excluido) };
+FX.fornecedores = { titulo: 'fornecedores', arq: 'fornecedores', pad: {},
+  grupos: () => [FX_TEL('fornecedores', x => x.telefone), FX_DOC(x => x.doc)],
+  base: () => S.fornecedores.filter(x => !x.excluido) };
+FX.parceiras = { titulo: 'empresas parceiras', arq: 'parceiras', pad: {},
+  grupos: () => [FX_TEL('parceiras', p => p.telefone), { id: 'mov', nome: 'Equipamentos com ela agora', ops: [['com', 'Com equipamento agora', p => parcAbertos(p) > 0], ['sem', 'Sem equipamento agora', p => parcAbertos(p) === 0]] }],
+  base: () => parceiras() };
+/* empresa parceira: equipamentos que estão com ela agora (recebidos em aberto + enviados que ainda não voltaram) */
+function parcAbertos(p) { const D = parcDocs(p.id); return D.rec.filter(d => d.col === 'os' ? osAberta(d.x) : d.col === 'orcamentos' ? d.x.status === 'aberto' : d.x.status === 'ativo').length + D.env.filter(d => !d.x.env.volta).length; }
+FX.vendas = { titulo: 'vendas', arq: 'vendas', pad: {},
+  grupos: () => [{ id: 'sit', nome: 'Situação', ops: [['ok', 'Concluídas', v => !v.cancelada], ['saldo', 'Com saldo a receber', v => !v.cancelada && num(v.saldoAberto) > 0.004], ['canc', 'Canceladas', v => !!v.cancelada]] },
+    { id: 'forma', nome: 'Forma de pagamento', ops: formasVenda().map(f => [f, f, v => vendaTemForma(v, f)]) },
+    { id: 'vend', nome: 'Vendedor', ops: [...new Set(S.vendas.map(v => v.por).filter(Boolean))].map(id => [id, quem(id), v => v.por === id]) }],
+  base: () => S.vendas };
+FX.receber = { titulo: 'contas a receber', arq: 'contas_a_receber', pad: {},
+  grupos: () => [{ id: 'sit', nome: 'Situação', ops: [['venc', 'Vencidas', x => !!x.vencida], ['dia', 'Em dia', x => !x.vencida]] }, { id: 'tipo', nome: 'Origem', ops: [['venda', 'Vendas', x => x.tipo === 'venda'], ['alug', 'Aluguéis', x => x.tipo !== 'venda' && x.tipo !== 'manual'], ['man', 'Contas lançadas', x => x.tipo === 'manual']] }],
+  base: () => contasAbertas() };
 ACT['prod-avulsos'] = () => { S.filt.produtos = S.filt.produtos === 'avulsos' ? 'todos' : 'avulsos'; render(); };
 ACT['prod-patrim'] = () => { S.filt.produtos = S.filt.produtos === 'patrimonio' ? 'todos' : 'patrimonio'; render(); };
 /* atalhos antigos que abriam estas listas com um filtro: viram o filtro novo */
@@ -18069,11 +18130,11 @@ function parcDocs(pid) {
   rec.sort((a, b) => (b.x.at || 0) - (a.x.at || 0)); env.sort((a, b) => (b.x.at || 0) - (a.x.at || 0)); return { rec, env };
 }
 V.parceiras = () => {
-  const P = parceiras(), q = norm(S.q.parceiras || '');
+  const P = fxAplica('parceiras', parceiras()), q = norm(S.q.parceiras || '');
   const rows = (q ? buscaFil(P, p => buscaBate(q, [p.nome, p.razao, p.contato, p.cidade])) : P).map(p => { const D = parcDocs(p.id), recAb = D.rec.filter(d => d.col === 'os' ? osAberta(d.x) : d.col === 'orcamentos' ? d.x.status === 'aberto' : d.x.status === 'ativo').length, envAb = D.env.filter(d => !d.x.env.volta).length;
     return `<div class="row parc-row"><div class="grow parc-nome click" data-act="forn-edit" data-id="${p.id}" role="button" tabindex="0" title="Abrir o cadastro de ${esc(p.nome)}" style="min-width:0;cursor:pointer"><b class="parc-lnk">${esc(p.nome)}</b><div class="muted" style="font-size:.85rem">${[p.contato, p.telefone].filter(Boolean).map(t => `<span style="white-space:nowrap">${esc(t)}</span>`).join(' · ') || 'sem contato'}</div></div><button type="button" class="btn sm" data-act="parc-abrir" data-id="${p.id}" data-v="rec" title="Equipamentos que esta parceira me trouxe">${icEntra()}Recebidos ${D.rec.length}${recAb ? ` <span class="pill">${recAb} abertos</span>` : ''}</button><button type="button" class="btn sm" data-act="parc-abrir" data-id="${p.id}" data-v="env" title="Equipamentos que eu mandei para esta parceira">${icSai()}Enviados ${D.env.length}${envAb ? ` <span class="pill">${envAb} lá</span>` : ''}</button></div>`; }).join('');
   return `<div class="page-head"><div><p class="eyebrow">Assistências terceirizadas</p><h1>Empresas parceiras</h1></div><div class="actions"><button class="btn" data-act="pcom-abrir">🤝 Comissões</button><button class="btn primary" data-act="terc-nova">${ic('plus')}Nova empresa parceira</button></div></div>
-  <div class="toolbar"><div class="search">${ic('search')}<input id="q-parc" data-q="parceiras" placeholder="Buscar empresa parceira" value="${esc(S.q.parceiras || '')}"></div></div>
+  ${fxBarra('parceiras', `<div class="search">${ic('search')}<input id="q-parc" data-q="parceiras" placeholder="Buscar empresa parceira" value="${esc(S.q.parceiras || '')}"></div>`)}
   <p class="muted" style="margin:6px 0 10px">${icEntra()} <b>Recebidos</b>: equipamentos que a parceira trouxe para você consertar (com o nº da OS dela). ${icSai()} <b>Enviados</b>: equipamentos que você mandou para ela consertar. Cadastre a parceira em Fornecedores marcando “Empresa parceira”.</p>
   <section class="panel"><div class="list">${rows || emptyBox('Nenhuma empresa parceira', 'Cadastre a assistência terceirizada que traz equipamentos para você ou que conserta para você.', '<button class="btn sm" data-act="terc-nova">Nova empresa parceira</button>')}</div></section>`;
 };
@@ -18442,7 +18503,7 @@ async function fcomAutoCheck() { try { const P = fcomPad(); if (!P.auto || M.fco
 setTimeout(() => { try { fcomAutoCheck(); setInterval(fcomAutoCheck, 30 * 60e3); } catch { } }, 27000);
 setTimeout(() => { try { Object.assign(ACT_PERM, { 'fcom-abrir': 'despesas', 'fcom-cad': 'despesas', 'fcom-print': 'despesas', 'fcom-gerar': 'despesas', 'fcom-cfg': 'despesas', 'fcom-cfg-ok': 'despesas', 'rel-fcom': 'despesas', 'rel-fcom-ok': 'despesas' }); Object.assign(AJUDA, { 'fcom-abrir': 'Comissões dos funcionários no mês: prévia, imprimir e gerar em Contas a pagar.', 'fcom-gerar': 'Lança (ou atualiza) a comissão do mês de cada funcionário em Contas a pagar.' }); } catch { } }, 0);
 /* 29.14: mudou o percentual (padrão, da parceira, do funcionário ou do documento)? a janela de comissões aberta se atualiza na hora — o que ainda não foi fechado já sai com o novo percentual */
-{ const _sv = save; save = async function (col, id, data) { const r = await _sv.apply(this, arguments); try { if (r && ['fornecedores', 'equipe', 'ajustes', 'os', 'orcamentos', 'alugueis', 'vendas', 'despesas'].includes(col)) setTimeout(() => { try { const l = $('#pcom-l'); if (l && M.pcomYm) l.innerHTML = pcomMesHTML(M.pcomYm); const f = $('#fcom-l'); if (f && M.fcomYm) f.innerHTML = fcomMesHTML(M.fcomYm); } catch { } }, 50); } catch { } return r; }; }
+{ const _sv = save; save = async function (col, id, data) { const r = await _sv.apply(this, arguments); try { if (r && ['fornecedores', 'equipe', 'ajustes', 'os', 'orcamentos', 'alugueis', 'vendas', 'despesas'].includes(col)) setTimeout(() => { try { const l = $('#pcom-l'); if (l && M.pcomYm) l.innerHTML = semExRun(() => pcomMesHTML(M.pcomYm)); const f = $('#fcom-l'); if (f && M.fcomYm) f.innerHTML = semExRun(() => fcomMesHTML(M.fcomYm)); } catch { } }, 50); } catch { } return r; }; }
 /* padrão das comissões (Configurações → Fornecedores e favorecidos) */
 function parcComCfgHTML() { const P = pcomPad();
   return `<section class="panel"><div class="panel-head"><div><h2>Comissão das empresas parceiras</h2><p class="muted" style="font-size:.85rem">Padrão para todas as parceiras. Cada parceira pode ter a sua (cadastro dela → Formas de pagamento). Na OS, no orçamento ou no aluguel dá para mudar ali mesmo.</p></div><button type="button" class="btn sm" data-act="pcom-abrir">Comissões do mês</button></div>
@@ -21824,12 +21885,12 @@ document.addEventListener('focusin', e => { const t = e.target; if (ehMoeda(t)) 
 const fornRow = x => { const n = S.produtos.filter(p => p.fornecedorId === x.id).length, ct = (x.contatos || []).find(c => c.principal) || (x.contatos || [])[0], cn = (ct && ct.nome) || x.contato, ctel = (ct && ct.telefone) || x.contatoTel;
   return `<div class="row click" data-act="forn-edit" data-id="${x.id}">${x.logo || x.foto ? thumb(x.logo || x.foto, 'fornecedores', 40) : `<span class="lg-av sm">${esc(iniciais(x.nome))}</span>`}<div class="grow"><div><b>${esc(fnN(x))}</b>${x.fantasia && norm(x.fantasia) !== norm(x.nome) ? ` <small class="muted">${esc(x.nome)}</small>` : ''}</div><div class="muted" style="font-size:.85rem">${[x.doc && esc(x.doc), x.telefone && `<span style="white-space:nowrap">${esc(telFmt(x.telefone))}</span>`, cn && (esc(cn) + (ctel ? ` <span style="white-space:nowrap">${esc(telFmt(ctel))}</span>` : '')), esc([x.cidade, x.uf].filter(Boolean).join('/'))].filter(Boolean).join(' · ') || 'Sem dados de contato'}</div></div><div class="forn-chips">${x.semTipo ? '<span class="chip">Só cadastro (sem função)</span>' : ''}${fornTipos(x).map(t => `<span class="chip${t === 'parceira' ? ' ok' : t === 'empresa' ? ' warn' : ''}">${esc((FORN_TIPOS.find(y => y[0] === t) || [, t])[1].split(' (')[0])}</span>`).join('')}${n ? `<span class="chip info">${n} produto${n > 1 ? 's' : ''}</span>` : ''}</div></div>`; };
 V.fornecedores = () => `<div class="page-head"><div><p class="eyebrow">Cadastro</p><h1>Fornecedores</h1></div><div class="actions"><button class="btn" data-act="rel-filtro" data-t="forn">${ic('print')}Relatório</button><button class="btn primary" data-act="forn-new">${ic('plus')}Novo fornecedor</button></div></div>
-  <div class="toolbar"><div class="search">${ic('search')}<input id="q-forn" data-q="fornecedores" placeholder="Buscar por nome, CNPJ/CPF, telefone, contato ou cidade" value="${esc(S.q.fornecedores || '')}"></div>${ordSel('fornecedores')}</div>
+  ${fxBarra('fornecedores', `<div class="search">${ic('search')}<input id="q-forn" data-q="fornecedores" placeholder="Buscar por nome, CNPJ/CPF, telefone, contato ou cidade" value="${esc(S.q.fornecedores || '')}"></div>`, ordSel('fornecedores'))}
   <div class="seg forn-filt">${[['', 'Todos'], ...FORN_TIPOS.map(([k, l]) => [k, l.split(' (')[0]])].map(([k, l]) => `<button type="button" data-act="forn-filt" data-t="${k}" class="${(S.fornFilt || '') === k ? 'on' : ''}">${esc(l)}</button>`).join('')}</div>
   <div id="list">${fornList()}</div>`;
 function fornList() {
   const q = norm(S.q.fornecedores || ''), qd = q.replace(/\D/g, '');
-  let L = ordenar('fornecedores', S.fornecedores);
+  let L = ordenar('fornecedores', fxAplica('fornecedores', S.fornecedores));
   if (S.fornFilt) L = L.filter(x => fornTipos(x).includes(S.fornFilt));
   if (q) L = buscaFil(L, x => buscaBate(q, [x.nome, x.fantasia, x.razao, x.doc, x.contato, x.cidade, x.email, (x.contatos || []).map(c => c.nome)]) || (qd && [x.doc, x.telefone, x.contatoTel, ...(x.contatos || []).map(c => c.telefone)].some(t => String(t || '').replace(/\D/g, '').includes(qd))));
   if (!L.length) return `<div class="panel">${emptyBox(S.fornecedores.length ? 'Nenhum fornecedor encontrado' : 'Nenhum fornecedor cadastrado', 'Cadastre quem vende peças e produtos para você e quem recebe pagamentos de contas. Depois, escolha o fornecedor no cadastro de cada produto ou na conta a pagar.', `<button class="btn sm" data-act="forn-new">Novo fornecedor</button>`)}</div>`;
