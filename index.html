@@ -2718,10 +2718,10 @@ function avisoSemNuvem() {
 /* Versão: APP_VER é o número que aparece para as pessoas (uma versão por dia de atualizações: 15/10 = 1 … 01/11 = 12).
    APP_BUILD sobe a cada publicação e é o que os aparelhos comparam para baixar a versão nova.
    Compatibilidade com aparelhos que ainda estão nas versões antigas (que procuram o texto "const APP_VER = número;"): const APP_VER = 99999; */
-const APP_VER = 37, APP_BUILD = 577;
+const APP_VER = 37, APP_BUILD = 578;
 /* v415: número que as pessoas veem = versão do DIA + ponto + nº da atualização do dia (ex.: 18.1, 18.2…; no dia seguinte 19.1).
    APP_BUILD continua só por dentro (os aparelhos comparam por ele para baixar a versão nova). */
-const APP_SUB = 30, APP_ROT = APP_VER + '.' + APP_SUB;
+const APP_SUB = 31, APP_ROT = APP_VER + '.' + APP_SUB;
 /* 39.15: regra do aplicativo — ao entrar num campo de texto ou número, o cursor vai para o FIM do que já está escrito (depois do último caractere), e não no começo nem selecionando tudo */
 document.addEventListener('focusin', e => { const t = e.target; if (!t || !t.matches || !t.matches('input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=button]):not([type=submit]):not([type=date]):not([type=hidden]):not([type=range]):not([type=color]):not([type=time]), textarea')) return;
   setTimeout(() => { if (document.activeElement !== t) return; try { const n = (t.value || '').length; t.setSelectionRange(n, n); } catch { } }, 0); }, true);
@@ -2756,12 +2756,13 @@ setInterval(() => { try { if (VER_ADIADA && !document.getElementById('ver-nova')
 /* recarrega já na versão nova: o site do GitHub leva alguns minutos para entregar a versão nova em todo lugar,
    então primeiro confere (com endereço sempre novo, que não vem de cópia guardada) e só recarrega quando ela chegou */
 let VER_BAIXANDO = false;
+function marcarFimAtualiz() { try { window.VER_RELOAD = true; lsSet('bancada-atualizando', String(Date.now())); lsSet(VIVO_K, JSON.stringify({ ...diagEstado(), fim: 'Reiniciou para atualizar a versão' })); } catch { } }
 async function verRecarregar(forcar) {
   /* 28.5: se ainda há alterações indo para a nuvem, espera terminar (até 20 s) — antes o navegador abria “Sair do site?” em alguns aparelhos */
   try { if (typeof netQtd === 'function' && netQtd()) { toast('Salvando o que falta antes de atualizar…', 4000); const t0 = Date.now(); while (netQtd() && Date.now() - t0 < 20000) await new Promise(r => setTimeout(r, 300)); } } catch { }
   if (!window.VER_RELOAD) guardarRetomar('atualizacao'); window.VER_RELOAD = true; setTimeout(() => { window.VER_RELOAD = false; }, 120000);
-  if (window.claude && window.claude.use) { location.reload(); return; }
-  if (!/^https?:$/.test(location.protocol)) { location.reload(); return; }
+  if (window.claude && window.claude.use) { marcarFimAtualiz(); location.reload(); return; }
+  if (!/^https?:$/.test(location.protocol)) { marcarFimAtualiz(); location.reload(); return; }
   if (VER_BAIXANDO) return; VER_BAIXANDO = true;
   const ov = document.createElement('div'); ov.className = 'ver-baixando'; ov.innerHTML = `<div><b>⟳ Baixando a versão nova${verRot() ? ' ' + verRot() : ''}…</b><small id="ver-bx-msg">Conferindo se ela já chegou neste aparelho.</small><button type="button" class="btn sm" id="ver-bx-x">Cancelar</button></div>`;
   /* v362: Cancelar fecha na hora, mesmo sem internet (a consulta em andamento é interrompida) */
@@ -4707,11 +4708,10 @@ function orcForm(id) {
   openModal(id ? `Editar orçamento ${pad(o.numero)}${orcRef(o)}` : 'Novo orçamento', `
     <div class="fg">${field('Cliente', `<div style="display:flex;gap:6px"><select class="cli-sel" id="o-cli" name="clienteId">${cliOpts(o.clienteId, 'Selecione o cliente')}</select><button type="button" class="icon-btn" data-act="cli-new" data-target="o-cli" aria-label="Novo cliente" title="Novo cliente">${ic('plus')}</button><button type="button" class="icon-btn" data-act="cli-edit-sel" data-target="o-cli" aria-label="Editar cliente" title="Editar o cliente escolhido">${ic('edit')}</button></div>`, 'full')}
       <h3 style="grid-column:1/-1;margin:6px 0 0">Equipamento do cliente</h3>${eqLerHTML('o')}
-      <div id="o-ficha-w" class="fg" style="grid-column:1/-1"><h3 style="grid-column:1/-1;margin:6px 0 0">Ficha técnica do equipamento</h3><div class="fg" id="o-ficha-c" style="grid-column:1/-1;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))"></div></div>
       ${(() => { const so = !o.tipoEquip && !o.marca && !o.modelo && o.equipamento; return field('Tipo', `<select id="o-tipo" name="tipoEquip"><option value="">Nenhum</option>${TIPOS_EQ.map(t => `<option${o.tipoEquip === t ? ' selected' : ''}>${t}</option>`).join('')}</select>`)
         + field('Marca', inp('o-marca', 'marca', o.marca, 'placeholder="Ex.: Dell"'))
         + field('Modelo', inp('o-modelo', 'modelo', so ? o.equipamento : o.modelo, 'placeholder="Ex.: Inspiron 15 3520"'))
-        + field('Nº de série', inp('o-serie', 'serie', o.serie)); })()}
+        + field('Nº de série', inp('o-serie', 'serie', o.serie)) + '<div id="o-ficha-c" class="fg" style="display:contents"></div>'; })()}
       ${field('Defeito relatado / serviço solicitado', `<textarea id="o-prob" name="problema">${esc(o.problema || '')}</textarea>`, 'full')}</div>
     <fieldset><legend>Itens</legend><div id="dl-wrap">${itemDatalist()}</div><div class="irows" id="m-itens">${itemRows()}</div></fieldset>
     <div class="fg">${field('Desconto', descBox('o-desc', o.descTipo === 'pct' ? o.descIn : o.desconto, o.descTipo))}
@@ -7760,7 +7760,7 @@ function osForm(id) {
       ${field('Tipo', `<select id="os-tipo" name="tipoEquip">${TIPOS_EQ.map(t => `<option${o.tipoEquip === t ? ' selected' : ''}>${t}</option>`).join('')}</select>`)}
       ${field('Marca', inp('os-marca', 'marca', o.marca, 'placeholder="Ex.: Dell"'))}
       ${field('Modelo', inp('os-modelo', 'modelo', o.modelo, 'placeholder="Ex.: Inspiron 15 3520"'))}
-      ${field('Nº de série', inp('os-serie', 'serie', o.serie))}
+      ${field('Nº de série', inp('os-serie', 'serie', o.serie))}<div id="os-ficha-c" class="fg" style="display:contents"></div>
       ${field('Senha / padrão de desbloqueio', pwHTML(o.senha))}
       ${field('Acessórios deixados', `${inp('os-acc', 'acessorios', o.acessorios, 'placeholder="Toque nos acessórios abaixo ou escreva"')}<div id="os-accbox">${accHTML(o.tipoEquip || TIPOS_EQ[0], o.acessorios)}</div>`, 'full')}
     </div></fieldset>
@@ -7770,7 +7770,6 @@ function osForm(id) {
       <small class="muted os-prev-med" id="os-prev-med">${esc(osMedEntradaTxt(o.tipoEquip || ''))}</small>
       ${field('Técnico responsável', inp('os-tec', 'tecnico', o.tecnico))}</div>
     </div><div class="xl-c">
-    <fieldset id="os-ficha-fs"><legend>Ficha técnica do equipamento</legend><div class="fg" id="os-ficha-c" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))"></div></fieldset>
     <fieldset><legend>Estado na entrada</legend><div id="os-chkbox">${chkHTML(o.tipoEquip || TIPOS_EQ[0], o.checklist ? o.checklist.resp : null, o.estadoChk)}</div>
       ${field('Outras observações do estado físico', `<div class="est-row">${inp('os-est', 'estado', o.estado, 'placeholder="Ex.: risco na tampa, adesivo no teclado"')}<button type="button" class="btn est-add" data-act="est-add" title="Salvar como item do checklist deste tipo de equipamento">${ic('plus')}<span>Salvar no checklist</span></button></div><p class="muted" style="font-size:.76rem;margin:4px 0 0">Escreveu só para esta OS? Não precisa tocar em nada. Toque em <b>Salvar no checklist</b> para que o item apareça nas próximas entradas.</p>`)}</fieldset>
     <div class="fg os-fim os-def1">${field('Defeito relatado pelo cliente *', `<textarea id="os-def" name="defeito">${esc(o.defeito || '')}</textarea>`, 'full')}</div>
@@ -13518,6 +13517,7 @@ function eqAplicarAchado(p, r, extra, ctx) {
   const f = eqSet(p, { tipo, marca: r.marca, modelo, serie: extra && extra.serie });
   try { fichaEqAplicar(p, r.ficha, false); if (r.ficha && typeof r.ficha === 'object') f.push('ficha técnica'); } catch { }
   if (tipo === 'Impressora' || /impress|multifunc/i.test(tipo || '')) { const txt = [nomeR, r.modelo, r.categoria, r.subcategoria, r.descricao, Array.isArray(r.caracteristicas) ? r.caracteristicas.join(' ') : '', r.marca].filter(Boolean).join(' '), c = caracDe(txt); eqChkCarac(p, c, f);
+    if (r.ficha && typeof r.ficha === 'object') { const tf = String(r.ficha['Tipo de impressora'] || ''); if (!c.tec || c.tec === 'jato') { const k = Object.keys(CARAC_OP).find(x => CARAC_OP[x].test(tf)); if (k) c.tec = k; } const fu = String(r.ficha['Funções'] || ''); if (c.mf == null && fu) c.mf = /multifun/i.test(fu) ? true : /s[oó] impressora|apenas impressora/i.test(fu) ? false : null; if (c.mf == null) delete c.mf; }
     const falta = ['tec', 'mf'].filter(x => c[x] == null || (x === 'tec' && c.tec === 'jato')); if (falta.length) eqCaracIA(p, r.marca, modelo, falta).then(c2 => { if (!c2) return; const f2 = []; const tec = c2.tec === 'tanque' ? 'tanque' : (c.tec || c2.tec); eqChkCarac(p, { tec, force: tec !== c.tec, mf: c.mf != null ? c.mf : c2.mf }, f2); if (f2.length) toast('Preenchido também: ' + f2.join(', ') + '. Confira.', 5000); }); }
   return { f, nomeR };
 }
@@ -13578,16 +13578,17 @@ async function buscaNucleo(cfg, o, nivel, op, aviso) {
     let cod = ''; for (const ff of fotosP) { try { const c = await comPrazo(lerCodigo(ff), 8000, 'ia_lenta'); if (c && !cod) cod = String(c).trim(); } catch (e) { if (e && e.code === 'ia_parado') throw e; } }
     if (cod) { if (/^\d{8,14}$/.test(cod)) { const r = await comPrazo(buscarProdutoNet(cod), 15000, 'ia_lenta').catch(() => null); if (r && r.nome) return { r, extra: {} }; } else serie = cod; }
     const extraP = (o.texto ? ` Texto informado: "${o.texto}".` : '') + (o.codigo ? ` Código informado: "${o.codigo}".` : '') + (lensTxt ? ` Uma pesquisa de imagem na internet sugeriu: "${lensTxt}" (pode estar errado; confirme pela etiqueta da foto).` : '');
-    if (cfg.lerEtiqueta) { aviso('Lendo a etiqueta (modelo e nº de série)…'); try { const r0 = normJ(await comPrazo(claudeLerFoto(fotosP, `Foto de um equipamento de informática/eletrônico (ou da etiqueta dele) para uma ordem de serviço no Brasil. Responda SOMENTE um JSON com: "tipo" (um destes: ${TIPOS_EQ.join(', ')}), "marca", "modelo" (modelo comercial ou código de modelo da etiqueta), "serie" (S/N, Serial ou Service Tag, só se legível), "confianca" ("alta", "media" ou "baixa"). Deixe vazio o que não der para ler. Não invente.` + extraP, aviso), 45000, 'ia_lenta'));
+    if (cfg.lerEtiqueta) { aviso('Lendo a etiqueta (modelo e nº de série)…'); try { const r0 = normJ(await comPrazo(iaComEspera(() => claudeLerFoto(fotosP, `Foto de um equipamento de informática/eletrônico (ou da etiqueta dele) para uma ordem de serviço no Brasil. Responda SOMENTE um JSON com: "tipo" (um destes: ${TIPOS_EQ.join(', ')}), "marca", "modelo" (modelo comercial ou código de modelo da etiqueta), "serie" (S/N, Serial ou Service Tag, só se legível), "confianca" ("alta", "media" ou "baixa"), "ficha" (objeto com as características técnicas que você conhece com segurança deste modelo: chaves = nomes como Tipo de impressora, Funções, USB / rede, Wi-Fi, Bluetooth, Tamanho da tela, Processador, Memória RAM, Armazenamento, Bateria, Peso. Em "Compatível com", para impressora, liste algumas referências e marcas de tinta, cartucho ou toner compatíveis com o modelo; deixe fora o que não souber). Deixe vazio o que não der para ler. Não invente.` + extraP, aviso), aviso), 150000, 'ia_lenta'));
       serie = String(r0.serie || '').replace(/\s+/g, '') || serie;
       /* 40.4: a leitura da etiqueta vale nas 3 etapas (antes a 2 e a 3 trocavam o achado pela pesquisa de produto e davam resultados diferentes) */
+      if (r0.marca && r0.modelo && nivel === 1) return { r: r0, extra: { serie } }; /* 40.10: a rápida usa uma só chamada à IA (a leitura já traz a ficha); evita o limite de uso */
       if (r0.marca && r0.modelo) {
         /* 40.5: com marca e modelo lidos, a pesquisa na internet busca as características DESTE modelo (em qualquer etapa) e elas preenchem a ficha; o modelo e a marca continuam os da etiqueta */
         let esp = null; aviso('Buscando as características deste modelo na internet…');
         try { esp = normIA(await comPrazo(prodBuscarIA({ texto: [r0.marca, r0.modelo].join(' '), aviso, nivel: Math.max(2, nivel), semBase: true, _semPonte: true }), 100000, 'ia_lenta')); } catch (e) { if (e && /^ia_(parado|pausada)$/.test(e.code)) throw e; esp = null; }
         const cmp = v => norm(String(v || '')).replace(/[^a-z0-9]/g, '');
         const mesmo = esp && cmp(r0.modelo) && cmp(esp.modelo || esp.nome).includes(cmp(r0.modelo));
-        if (mesmo) return { r: { ...r0, categoria: esp.categoria || r0.categoria, descricao: esp.descricao || r0.descricao, caracteristicas: esp.caracteristicas || r0.caracteristicas, ficha: esp.ficha || r0.ficha }, extra: { serie } };
+        if (mesmo) return { r: { ...r0, categoria: esp.categoria || r0.categoria, descricao: esp.descricao || r0.descricao, caracteristicas: esp.caracteristicas || r0.caracteristicas, ficha: { ...(esp.ficha || {}), ...(r0.ficha || {}) } }, extra: { serie } };
         return { r: r0, extra: { serie } };
       }
     } catch (e) { if (e && /^ia_(parado|pausada)$/.test(e.code)) throw e; } }
@@ -13814,6 +13815,10 @@ async function claudeLerFoto(file, pedido, aviso) {
 }
 /* v14: erro da IA explicado (antes todo erro virava “Não consegui ler a foto”, e não dava para saber o que faltava) */
 /* v445: o 429 diz QUAL limite acabou (por minuto, por dia, ou modelo sem cota grátis — limit: 0) */
+/* 40.11: limite POR MINUTO da IA (429): espera o tempo que o Google pede (até 25 s) e tenta uma vez mais; limite do DIA não tenta de novo */
+async function iaComEspera(fn, aviso) { let tent = 0; for (;;) { try { return await fn(); } catch (e) { const m = String((e && e.message) || ''); const cota = /429|RESOURCE_EXHAUSTED|quota/i.test(m) || (e && e.status === 429); if (!cota || /PerDay/i.test(m) || (e && e.code === 'ia_parado') || tent >= 2) throw e;
+  tent++; const seg = /retry in\s*([\d.]+)s/i.exec(m) || /"retryDelay":\s*"(\d+)s"/i.exec(m); const sec = Math.min(40, Math.max(5, Math.ceil(seg ? +seg[1] : 20)));
+  aviso && aviso(`Limite de uso da IA por minuto: esperando ${sec} s e tentando de novo (${tent} de 2)…`); await new Promise(r => setTimeout(r, sec * 1000)); } } }
 function iaCotaMsg(m) { const t = String(m || ''), dia = /PerDay/i.test(t), min = /PerMinute|per.minute/i.test(t), lim = /limit:\s*(\d+)/i.exec(t), mod = /model:\s*([\w.\-]+)/i.exec(t) || /(gemini-[\w.\-]+)/i.exec(t), seg = /retry in\s*([\d.]+)s/i.exec(t) || /"retryDelay":\s*"(\d+)s"/i.exec(t);
   let por = lim && +lim[1] === 0 ? `este modelo${mod ? ' (' + mod[1] + ')' : ''} NÃO tem cota gratuita para esta chave (limite 0) — não é falta de uso: a ponte precisa usar outro modelo ou a chave precisa de cobrança ativada no Google` : dia ? `acabou a cota gratuita do DIA${lim ? ' (' + lim[1] + ' pedidos por dia)' : ''}${mod ? ' do modelo ' + mod[1] : ''}; volta amanhã` : min ? `passou do limite por MINUTO${lim ? ' (' + lim[1] + ' pedidos por minuto)' : ''}${mod ? ' do modelo ' + mod[1] : ''} — não é o limite do dia; espere ${seg ? Math.ceil(+seg[1]) + ' segundos' : 'um minuto'} e tente de novo` : 'o Google recusou por limite de uso' + (mod ? ' do modelo ' + mod[1] : '');
   return `Limite da IA do Google (erro 429): ${por}. Enquanto isso, toque na etapa “1 · Rápida” (pesquisa sem IA) ou use o Google Lens.`; }
@@ -14658,10 +14663,10 @@ const FICHA_TIPO = {
   fonte: [{ k: 'Potência' }, { k: 'Tensão' }, { k: 'Saídas' }],
   memoria: [{ k: 'Capacidade' }, { k: 'Tipo' }, { k: 'Interface' }],
   cabo: [{ k: 'Comprimento' }, { k: 'Conectores' }],
-  tinta: [{ k: 'Cor', opc: FI_COR }, { k: 'Volume (ml)' }, { k: 'Embalagem' }, { k: 'Impressoras compatíveis' }],
-  cartucho: [{ k: 'Cor', opc: FI_COR }, { k: 'Volume (ml)' }, { k: 'Rendimento (páginas)' }, { k: 'Impressoras compatíveis' }],
-  toner: [{ k: 'Cor', opc: FI_COR }, { k: 'Rendimento (páginas)' }, { k: 'Impressoras compatíveis' }],
-  impressora: [{ k: 'Tipo de impressora', opc: FI_IMP }, { k: 'Funções', opc: ['Só impressora', 'Multifuncional (copia e digitaliza)'] }, { k: 'Conexões' }, { k: 'Cartuchos ou toner compatíveis' },
+  tinta: [{ k: 'Cor', opc: FI_COR }, { k: 'Volume (ml)' }, { k: 'Embalagem' }],
+  cartucho: [{ k: 'Cor', opc: FI_COR }, { k: 'Volume (ml)' }, { k: 'Rendimento (páginas)' }],
+  toner: [{ k: 'Cor', opc: FI_COR }, { k: 'Rendimento (páginas)' }],
+  impressora: [{ k: 'Tipo de impressora', opc: FI_IMP }, { k: 'Funções', opc: ['Só impressora', 'Multifuncional (copia e digitaliza)'] }, { k: 'USB / rede' },
     { k: 'Wi-Fi', opc: FI_RS }, { k: 'Bluetooth', opc: FI_RS }, { k: 'Alimentação', opc: ['Tomada (energia)', 'Bateria', 'Bateria e tomada', 'Só fonte externa'], se: /t[eé]rmica/i }, { k: 'Fonte externa acompanha', opc: FI_RS, se: /t[eé]rmica/i }, { k: 'Fonte de energia', opc: ['Interna', 'Externa (fonte separada)'], se: /^(?!.*t[eé]rmica)(?=.+)/i }, { k: 'Rolo térmico', opc: FI_RS, se: /t[eé]rmica/i }, { k: 'Rolo adesivo', opc: FI_RS, se: /t[eé]rmica/i }, { k: 'Cor da fita (ribbon)', se: /ribbon/i }, { k: 'Largura da fita (mm)', se: /ribbon/i }, { k: 'Comprimento da fita (m)', se: /ribbon/i }]
 };
 const FICHA_ORDEM = [['roteador', /roteador|router|access point|repetidor|\bswitch\b/], ['notebook', /notebook|laptop|ultrabook/], ['desktop', /\bcpu\b|desktop|all.?in.?one|\baio\b|mini ?pc|mini ?desktop|computador|gabinete/], ['monitor', /monitor/], ['videogame', /playstation|xbox|nintendo|videogame|console/], ['celular', /celular|smartphone|tablet|iphone|galaxy/], ['tinta', /\btinta\b|refil|garrafa/], ['toner', /\btoner\b/], ['cartucho', /cartuch/], ['impressora', /impressora|multifuncional|printer/], ['fonte', /nobreak|fonte|carregador/], ['memoria', /memoria|\bssd\b|\bhd\b|pen ?drive/], ['cabo', /\bcabo\b|extensao/]];
@@ -15871,10 +15876,12 @@ function diagLer() { try { return JSON.parse(lsGet(DIAG_K) || '[]') || []; } cat
 function diagReg(motivo, extra) { try { const L = diagLer(); L.unshift({ t: Date.now(), motivo, ver: APP_ROT, ...(extra || {}) }); lsSet(DIAG_K, JSON.stringify(L.slice(0, 30))); } catch { } }
 function diagEstado() { const ov = document.querySelector('#modals > :last-child'); return { t: Date.now(), vis: !document.hidden, rota: ((document.querySelector('#view h1') || {}).textContent || S.route || '').trim().slice(0, 40), jan: ov ? ((ov.querySelector('.sheet-h h2') || {}).textContent || '').trim().slice(0, 60) : '' }; }
 (() => { let x = null; try { x = JSON.parse(lsGet(VIVO_K) || 'null'); } catch { }
-  if (x && !x.fim) { const disc = !!document.wasDiscarded, rec = Date.now() - x.t < 15 * 60e3;
+  /* 40.9: se a pessoa recarregou para atualizar a versão, não é o Android fechando o aplicativo: não mostra o aviso de “fechou” */
+  const atualiz = (() => { try { const r = JSON.parse(lsGet('bancada-retomar') || 'null'); if (Date.now() - +(lsGet('bancada-atualizando') || 0) < 120e3) { lsSet('bancada-atualizando', ''); return true; } return !!(r && r.motivo === 'atualizacao' && Date.now() - r.t < 5 * 60e3); } catch { return false; } })();
+  if (x && !x.fim && !atualiz) { const disc = !!document.wasDiscarded, rec = Date.now() - x.t < 15 * 60e3;
     const cam = (() => { try { return Math.abs(x.t - +(lsGet('bancada-cam-nativa') || 0)) < 10 * 60e3; } catch { return false; } })();
     if ((disc || rec) && !x.vis) window.DIAG_ANDROID = 1; if (disc || rec) diagReg(cam && !x.vis ? 'O Android fechou o aplicativo enquanto a câmera do celular estava aberta (pouca memória no aparelho) e ele abriu de novo' : disc ? 'O Android fechou o aplicativo em segundo plano (pouca memória no aparelho) e ele abriu de novo' : x.vis ? 'O navegador fechou o aplicativo enquanto ele estava em uso e abriu de novo' : 'O Android fechou o aplicativo enquanto ele estava em segundo plano (outro aplicativo aberto, tela desligada ou o aplicativo fechado pela lista de recentes) e ele abriu de novo', { quando: x.t, rota: x.rota, jan: x.jan }); }
-  else if (x && x.fim && x.fim !== 'normal' && Date.now() - x.t < 15 * 60e3) diagReg(x.fim, { quando: x.t, rota: x.rota, jan: x.jan });
+  else if (x && (x.fim || atualiz) && (x.fim || 'Reiniciou para atualizar a versão') !== 'normal' && Date.now() - x.t < 15 * 60e3) diagReg(x.fim || 'Reiniciou para atualizar a versão', { quando: x.t, rota: x.rota, jan: x.jan });
   const bate = () => { try { lsSet(VIVO_K, JSON.stringify(diagEstado())); } catch { } };
   setInterval(bate, 4000); document.addEventListener('visibilitychange', bate); setTimeout(bate, 1500);
   addEventListener('pagehide', () => { try { lsSet(VIVO_K, JSON.stringify({ ...diagEstado(), fim: window.DIAG_MOTIVO || (window.VER_RELOAD ? 'Reiniciou para atualizar a versão' : 'normal') })); } catch { } });
