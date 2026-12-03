@@ -2721,10 +2721,10 @@ function avisoSemNuvem() {
 /* Versão: APP_VER é o número que aparece para as pessoas (uma versão por dia de atualizações: 15/10 = 1 … 01/11 = 12).
    APP_BUILD sobe a cada publicação e é o que os aparelhos comparam para baixar a versão nova.
    Compatibilidade com aparelhos que ainda estão nas versões antigas (que procuram o texto "const APP_VER = número;"): const APP_VER = 99999; */
-const APP_VER = 37, APP_BUILD = 589;
+const APP_VER = 37, APP_BUILD = 590;
 /* v415: número que as pessoas veem = versão do DIA + ponto + nº da atualização do dia (ex.: 18.1, 18.2…; no dia seguinte 19.1).
    APP_BUILD continua só por dentro (os aparelhos comparam por ele para baixar a versão nova). */
-const APP_SUB = 42, APP_ROT = APP_VER + '.' + APP_SUB;
+const APP_SUB = 43, APP_ROT = APP_VER + '.' + APP_SUB;
 /* 39.15: regra do aplicativo — ao entrar num campo de texto ou número, o cursor vai para o FIM do que já está escrito (depois do último caractere), e não no começo nem selecionando tudo */
 document.addEventListener('focusin', e => { const t = e.target; if (!t || !t.matches || !t.matches('input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=button]):not([type=submit]):not([type=date]):not([type=hidden]):not([type=range]):not([type=color]):not([type=time]), textarea')) return;
   setTimeout(() => { if (document.activeElement !== t) return; try { const n = (t.value || '').length; t.setSelectionRange(n, n); } catch { } }, 0); }, true);
@@ -4997,7 +4997,7 @@ function docFile(title, inner) {
   return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700&family=Figtree:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap"><style>${DOC_CSS}body{background:#e8ebea;margin:0;padding:24px 12px;font-family:Arial,sans-serif}.tip{max-width:800px;margin:0 auto 12px;background:#fff8e0;border:1px solid #e8d48a;padding:8px 12px;border-radius:6px;font-size:13px}@media print{body{background:#fff;padding:0}.tip{display:none}.doc{box-shadow:none;max-width:none;padding:0}}@page{size:A4;margin:14mm}</style></head><body><p class="tip">Para imprimir ou salvar em PDF, abra o menu do navegador e escolha Imprimir (Ctrl+P).</p>${inner}</body></html>`;
 }
 function showDoc(kind, x) {
-  if (kind !== 'envparc' && kind !== 'parcval' && typeof tercDe === 'function' && tercDe(x) && TERC_CLI.has(x.id)) { const v = tercVista(kind, x); if (!v) return; x = v; TERC_DOC_CLI = true; setTimeout(() => { TERC_DOC_CLI = false; }, 0); }
+  if (kind !== 'envparc' && kind !== 'parcval' && kind !== 'tercaviso' && typeof tercDe === 'function' && tercDe(x) && TERC_CLI.has(x.id)) { const v = tercVista(kind, x); if (!v) return; x = v; TERC_DOC_CLI = true; setTimeout(() => { TERC_DOC_CLI = false; }, 0); }
   let title, html, txt = '', fname, tel = '';
   const c = cliente(x.clienteId); tel = cliTelWa(c); const TD = tercDest(x); if (TD) tel = TD.tel; /* b396: serviço de empresa parceira vai para a parceira */
   if (kind === 'orc') { title = `Orçamento ${pad(x.numero)}`; html = docOrc(x); txt = txtOrc(x); fname = `Orcamento-${pad(x.numero)}.html`; }
@@ -5016,9 +5016,10 @@ function showDoc(kind, x) {
   if (kind === 'entrada') { title = `OS ${pad(x.numero)} — entrada`; html = docEntrada(x); fname = `OS-${pad(x.numero)}-entrada.html`; txt = msgDocEntrada(x); }
   if (kind === 'laudo') { title = `Laudo técnico — OS ${pad(x.numero)}`; html = docLaudo(x); fname = `Laudo-tecnico-OS-${pad(x.numero)}.html`; txt = msgDocLaudo(x); }
   if (kind === 'parcval') { title = `Valores cobrados — ${x.nome}`; html = docParcVal(x); fname = `Valores-${String(x.nome).replace(/[^\w]+/g, '-')}.html`; txt = ''; tel = ''; }
+  if (kind === 'tercaviso') { title = 'Aviso à parceira — OS ' + pad(x.numero); html = docTercAviso(x); fname = 'Aviso-parceira-OS-' + pad(x.numero) + '.html'; txt = tercAvisoTxt(x, (tercAvisoDados(x) || {}).escolha || 'nao'); tel = parcTel((tercDe(x) || {}).id); }
   if (kind === 'envparc') { const ee = envDe(x) || {}; title = `Envio para conserto — OS ${pad(x.numero)}`; html = docEnvParc(x); fname = `Envio-parceira-OS-${pad(x.numero)}.html`; txt = txtEnvParc(x); tel = parcTel(ee.id); }
   if (MSG_TIPOS[kind] && kind !== 'assinatura') { try { const t2 = msgTexto(kind, x); if (t2) txt = t2; } catch { } }
-  if (tercDe(x) && kind !== 'envparc' && kind !== 'parcval') { html = tercNoDoc(html, tercBoxDoc(x)); if (TD && txt) txt = tercTxt(x, txt); }
+  if (tercDe(x) && kind !== 'envparc' && kind !== 'parcval' && kind !== 'tercaviso') { html = tercNoDoc(html, tercBoxDoc(x)); if (TD && txt) txt = tercTxt(x, txt); }
   html = quebraLongas(html);
   const D = M.doc = { title, html, txt, fname, tok: Date.now(), kind, ref: x, tel };
   M.job = { tipo: 'doc', title, html };
@@ -17735,9 +17736,10 @@ async function respConferir(manual) {
     const col = a.col === 'orcamentos' ? 'orcamentos' : 'os', x = get(col, a.ref); lidas.push(a.chave); if (!x) continue;
     const R = { ...a.resposta, tipo: a.tipo, link: a.id }, n = { ...x, respostas: [...(x.respostas || []).filter(z => z.link !== a.id || z.em !== R.em), R].slice(-20) };
     if (a.tipo === 'retirada') { if (R.escolha === 'data') n.retiradaCombinada = R.data; }
-    if (a.tipo === 'aprovacao') { n.respAprov = R; if (col === 'os' && R.escolha === 'aprova' && x.status === 'orcamento') Object.assign(n, osApLinkMuda(x, R)); } /* 30.4: aprovou pelo link = aprovado, sem precisar confirmar */
+    if (a.tipo === 'aprovacao') { n.respAprov = R; if (col === 'os' && R.escolha === 'aprova' && x.status === 'orcamento') Object.assign(n, osApLinkMuda(x, R)); if (col === 'os' && R.escolha === 'nao' && x.status === 'orcamento') Object.assign(n, osCancLinkMuda(x, R)); } /* 30.4: aprovou pelo link = aprovado, sem precisar confirmar */
     if (a.tipo === 'preventiva' && col === 'os') { const d = { ...((S.ajustes || []).find(z => z.id === 'ind-preventiva') || {}) }; delete d.id; d[x.id] = Date.now(); await save('ajustes', 'ind-preventiva', d); if (R.escolha === 'data') await save('agenda', uid(), { titulo: `Manutenção preventiva · ${cliNome(x.clienteId)}`, data: R.data, clienteId: x.clienteId, obs: `Agendada pelo cliente pelo link (OS ${pad(x.numero)} · ${osEquip(x)})${R.texto ? ' — ' + R.texto : ''}`, por: OPID(), at: Date.now() }); }
     await save(col, x.id, n);
+    if (col === 'os' && a.tipo === 'aprovacao' && (R.escolha === 'aprova' || R.escolha === 'nao')) { try { await tercRespostaAuto({ ...x, ...n }, R.escolha); } catch (e) { console.warn('aviso à parceira', e); } }
     const nome = cliNome(x.clienteId).split(' ')[0], o = { retirada: R.escolha === 'data' ? `vem buscar em ${dBR(R.data)}` : R.escolha === 'ja' ? 'diz que já buscou' : 'quer falar com vocês', aprovacao: R.escolha === 'aprova' ? 'APROVOU pelo link — a OS passou para Aprovado' : R.escolha === 'nao' ? 'não aprovou' : 'tem uma dúvida', preventiva: R.escolha === 'data' ? `agendou a preventiva para ${dBR(R.data)}` : R.escolha === 'nao' ? 'não quer agora' : 'quer falar com vocês' }[a.tipo] || 'respondeu';
     toast(`📩 ${nome} ${o}${R.texto ? ': “' + R.texto.slice(0, 80) + '”' : ''}`, 9000);
   }
@@ -18030,12 +18032,17 @@ function fxExpAbrir(k) { const D = FX[k], T = fxTabela(k); if (!T.rows.length) {
   previewRel(D.titulo[0].toUpperCase() + D.titulo.slice(1), T.html, T.css, `${D.arq || k}_${today()}.pdf`, 'fx-xlsx'); }
 try { EXP_ACTS.push('fx-xlsx'); } catch { } /* Excel da lista: mesma regra de exportar (permissão ou senha) */
 ACT['fx-xlsx'] = async () => { const k = M.fxXk; if (!k || !FX[k]) return; const T = fxTabela(k); try { await salvarXlsx(`${FX[k].arq || k}_${today()}.xlsx`, [{ name: FX[k].titulo.slice(0, 30), rows: [T.cab, ...T.rows] }]); } catch { toast('Não consegui gerar o Excel agora.'); } };
+/* 37.43: TOTAL das listas financeiras — soma as colunas de valor (com qualquer filtro), na tela e na impressão/PDF/Excel; olho fechado = ***** */
+const FX_DIN_RX = /R\$|Valor|Total|Saldo|Preço|Custo|Lucro|Pago|Recebid|Devido|Restante|Aberto/i;
+function fxTotais(cab, raw) { return cab.map((c, i) => { if (!FX_DIN_RX.test(c)) return null; let s = 0, n = 0; raw.forEach(r => { const v = r[i]; let x = null; if (typeof v === 'number') x = v; else if (/R\$/.test(String(v))) x = parseFloat(String(v).replace(/R\$|\s/g, '').replace(/\./g, '').replace(',', '.')); if (x != null && !isNaN(x)) { s += x; n++; } }); return n ? r2(s) : null; }); }
+function fxTotRodape(cab, raw, oc) { const T = fxTotais(cab, raw); if (!T.some(v => v != null)) return ''; return `<tfoot><tr><th>Total · ${raw.length} ${raw.length === 1 ? 'item' : 'itens'}</th>${cab.slice(1).map((c, j) => { const v = T[j + 1]; return `<th class="r">${v == null ? '' : oc ? '*****' : brl(v)}</th>`; }).join('')}</tr></tfoot>`; }
+function fxTotLinha(k) { try { const T = fxTabela(k); if (!T.raw.length) return ''; const tot = fxTotais(T.cab, T.raw), oc = valOcultos(); const parts = T.cab.map((c, i) => tot[i] != null ? `<span class="muted">${esc(c)}</span> <b>${oc ? '*****' : brl(tot[i])}</b>` : '').filter(Boolean); return parts.length ? `<div class="fx-tot">${parts.join('<span class="muted"> · </span>')}<span class="muted"> · ${T.raw.length} ${T.raw.length === 1 ? 'item' : 'itens'}</span></div>` : ''; } catch { return ''; } }
 function fxTabela(k) { const D = FX[k], L = D.itens(), A = fxAtivos(k), emp = S.empresa.fantasia || S.empresa.nome || '';
   const din = c => /R\$|Valor|Total|Saldo|Preço|Custo|Lucro|Pago|Recebid/i.test(c), oc = valOcultos(); /* valores escondidos (olhinho fechado): saem como ***** na folha e no Excel */
-  const cab = D.cols.map(c => c[0]), rows = L.map(x => D.cols.map(c => { try { const v = c[1](x); return oc && din(c[0]) && v !== '' && v != null ? '*****' : v == null ? '' : v; } catch { return ''; } }));
+  const raw = L.map(x => D.cols.map(c => { try { const v = c[1](x); return v == null ? '' : v; } catch { return ''; } })); const cab = D.cols.map(c => c[0]), rows = L.map(x => D.cols.map(c => { try { const v = c[1](x); return oc && din(c[0]) && v !== '' && v != null ? '*****' : v == null ? '' : v; } catch { return ''; } }));
   const fil = [A.length ? 'Filtros: ' + A.map(a => a.t).join(' · ') : 'Sem filtros', (S.q[k] || '').trim() ? 'Busca: “' + S.q[k].trim() + '”' : '', D.ord && S.ord[k] ? 'Ordem: ' + (D.ord[S.ord[k]] || '') : '', oc ? 'Valores escondidos (abra o olhinho para incluir)' : ''].filter(Boolean).join(' · ');
-  const html = `<div class="fx-doc"><h2>${esc(D.titulo[0].toUpperCase() + D.titulo.slice(1))}</h2><p class="fx-sub">${esc(emp)} · ${tsBR(Date.now())} · ${L.length} ${L.length === 1 ? 'item' : 'itens'}<br>${esc(fil)}</p><table><thead><tr>${cab.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map((v, i) => `<td${typeof v === 'number' || /R\$|Valor|Total|Saldo|Preço|Custo/i.test(cab[i]) ? ' class="r"' : ''}>${esc(typeof v === 'number' ? (/R\$|Valor|Total|Saldo|Preço|Custo/i.test(cab[i]) ? brl(v) : String(v)) : String(v))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
-  return { cab, rows, html, css: '.fx-doc{padding:14px;font-family:Arial,sans-serif;color:#111}.fx-doc h2{margin:0 0 4px;font-size:18px}.fx-sub{margin:0 0 10px;color:#555;font-size:11px}.fx-doc table{width:100%;border-collapse:collapse;font-size:11px}.fx-doc th{background:#13201D;color:#fff;text-align:left;padding:5px 6px}.fx-doc td{border-bottom:1px solid #ddd;padding:4px 6px;vertical-align:top}.fx-doc td.r{text-align:right;white-space:nowrap}.fx-doc tr:nth-child(even) td{background:#f5f7f6}' }; }
+  const html = `<div class="fx-doc"><h2>${esc(D.titulo[0].toUpperCase() + D.titulo.slice(1))}</h2><p class="fx-sub">${esc(emp)} · ${tsBR(Date.now())} · ${L.length} ${L.length === 1 ? 'item' : 'itens'}<br>${esc(fil)}</p><table><thead><tr>${cab.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map((v, i) => `<td${typeof v === 'number' || /R\$|Valor|Total|Saldo|Preço|Custo/i.test(cab[i]) ? ' class="r"' : ''}>${esc(typeof v === 'number' ? (/R\$|Valor|Total|Saldo|Preço|Custo/i.test(cab[i]) ? brl(v) : String(v)) : String(v))}</td>`).join('')}</tr>`).join('')}</tbody>${fxTotRodape(cab, raw, oc)}</table></div>`;
+  return { cab, rows, raw, html, css: '.fx-doc{padding:14px;font-family:Arial,sans-serif;color:#111}.fx-doc h2{margin:0 0 4px;font-size:18px}.fx-sub{margin:0 0 10px;color:#555;font-size:11px}.fx-doc table{width:100%;border-collapse:collapse;font-size:11px}.fx-doc th{background:#13201D;color:#fff;text-align:left;padding:5px 6px}.fx-doc td{border-bottom:1px solid #ddd;padding:4px 6px;vertical-align:top}.fx-doc td.r{text-align:right;white-space:nowrap}.fx-doc tr:nth-child(even) td{background:#f5f7f6}.fx-doc tfoot th{background:#e6eeeb;color:#111;text-align:left;padding:6px;border-top:2px solid #13201D}.fx-doc tfoot th.r{text-align:right;white-space:nowrap}' }; }
 async function fxExportar(k, t) { const D = FX[k], T = fxTabela(k), nome = `${D.arq || k}_${today()}`;
   if (!T.rows.length) { toast('A lista está vazia com esses filtros.'); return; } closeModal();
   if (t === 'print') { abrirJanela({ title: D.titulo, body: T.html, css: T.css, fmt: 'A4' }); return; }
@@ -21674,7 +21681,7 @@ document.addEventListener('change', e => { if (e.target && e.target.id === 'fu-d
 
 /* ======================= mensagens do WhatsApp: modelos editáveis (Configurações → Mensagens do WhatsApp) ======================= */
 const MSG_TIPOS = { aniv: 'Aniversário (parabéns)', entrada: 'Entrada da OS (comprovante)', laudo: 'Laudo técnico', assinatura: 'Pedido de assinatura', orc: 'Orçamento', venda: 'Comprovante de venda', contrato: 'Contrato de aluguel', devolucao: 'Devolução de aluguel', prorrog: 'Prorrogação de aluguel', recibo: 'Recibo de aluguel', 'os-aprov': 'OS aguardando aprovação (lembrete)', 'os-peca': 'OS aguardando peça (novo prazo)', 'os-atraso': 'OS atrasada (novo prazo)', 'os-andamento': 'OS em andamento (aviso)', 'os-retirada': 'OS pronta sem retirada (lembrete)', 'os-preventiva': 'Manutenção preventiva', 'orc-cobranca': 'Orçamento sem resposta (lembrete)', geral: 'Geral (qualquer documento)' };
-const MSG_VARS = { nome: 'Primeiro nome do aniversariante', nome_completo: 'Nome completo do aniversariante', idade: 'Idade que está fazendo',
+const MSG_VARS = { parceira: 'Nome (primeiro) da empresa parceira — só nos avisos à parceira', nome: 'Primeiro nome do aniversariante', nome_completo: 'Nome completo do aniversariante', idade: 'Idade que está fazendo',
   cliente: 'Primeiro nome do cliente', cliente_completo: 'Nome completo do cliente', empresa: 'Nome da empresa', telefone_empresa: 'Telefone da empresa', numero: 'Número do documento', documento: 'Ex.: “a ordem de serviço nº 0007”',
   equipamento: 'Equipamento', serie: 'Número de série', defeito: 'Defeito relatado', acessorios: 'Acessórios deixados', previsao: 'Previsão de entrega', data_entrada: 'Data e hora da entrada',
   diagnostico: 'Diagnóstico do laudo', solucao: 'Solução do laudo', conclusao: 'Conclusão do laudo', valor: 'Valor total', garantia: 'Garantia', situacao: 'Frase final conforme a situação da OS',
@@ -27203,6 +27210,53 @@ Object.assign(ACT_PERM, { 'cx-fin': '', 'mov-recibo': '' }); Object.assign(AJUDA
   S.cart = newCart();
   loadLocal(); if (!S.criador || !Object.keys(S.criador).length) S.criador = { ...CRIADOR_EMBUTIDO }; render(); connect(); histInit();
 })();
+/* 37.43 (3): contas a receber e vendas não tinham colunas nem itens (impressão/PDF/Excel quebravam e não havia total): agora têm, com os valores em reais */
+FX.receber.itens = () => fxBusca('receber', fxAplica('receber', contasAbertas()), x => [cliNome(x.clienteId), x.numero, x.ligado, x.prev]);
+FX.receber.cols = [['Vencimento', x => x.venc ? dBR(x.venc) : '—', 'mono'], ['Origem', x => (x.tipo === 'venda' ? 'Venda ' : x.tipo === 'aluguel' ? 'Aluguel ' : 'Conta ') + (x.numero != null ? pad(x.numero) : '')], ['Cliente', x => esc(x.clienteId ? cliNome(x.clienteId) : '—')], ['Situação', x => x.venc && x.venc < today() ? 'Vencida' : 'A vencer'], ['Valor em aberto', x => brl(num(x.saldo))]];
+FX.vendas.itens = () => fxBusca('vendas', fxAplica('vendas', S.vendas), v => [cliNome(v.clienteId), (v.itens || []).map(i => i.nome)]);
+FX.vendas.cols = [['Data', v => dBR(dayISO(v.at)), 'mono'], ['Venda', v => 'Venda ' + pad(v.numero)], ['Cliente', v => esc(v.clienteId ? cliNome(v.clienteId) : '—')], ['Valor da venda', v => brl(num(v.total))], ['Saldo a receber', v => brl(num(v.saldoAberto))], ['Situação', v => v.cancelada ? 'Cancelada' : num(v.saldoAberto) > 0.004 ? 'Com saldo' : 'Concluída']];
+/* 37.43 (2): o TOTAL das listas financeiras fica SEMPRE no fim da lista, com qualquer filtro, desde que haja valores em reais */
+function fxTotFim() { try { document.querySelectorAll('.fx-tot-fim').forEach(e => e.remove()); const v = $('#view'), b = v && v.querySelector('[data-act="fx-abrir"][data-k]'); if (!b) return; const k = b.dataset.k; if (!FX[k]) return; const h = fxTotLinha(k); if (h) v.insertAdjacentHTML('beforeend', `<div class="fx-tot-fim">${h}</div>`); } catch (e) { console.warn('total da lista', e); } }
+{ const _rnd = render; render = function () { const r = _rnd.apply(this, arguments); setTimeout(fxTotFim, 0); return r; }; }
+document.head.insertAdjacentHTML('beforeend', '<style>.fx-tot-fim{margin:14px 0 8px;padding:10px 12px;border-radius:12px;background:var(--accent-soft,#e8f1ee);display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;font-size:.95rem}.fx-tot-fim b{font-size:1.02rem}.fx-tot-fim .muted{font-size:.85rem}</style>');
+/* 37.43: o olho mudou com a prévia de uma lista aberta (impressão, PDF, Excel) → a prévia é refeita com o estado atual (valores ou *****), para todas as listas (fxTabela) */
+function valRefazPrevia() { try { if (!M.fxXk || !FX[M.fxXk] || !M.prev) return; const h = $('#modals') && $('#modals').lastElementChild && $('#modals').lastElementChild.querySelector('h2'); if (!h || h.textContent.trim() !== String(M.prev.title || '').trim()) return; const k = M.fxXk; closeModal(); setTimeout(() => fxExpAbrir(k), 0); } catch (e) { console.warn('refazer prévia', e); } }
+['val-olho', 'ini-olho', 'ind-olho'].forEach(a => { const f0 = ACT[a]; if (typeof f0 !== 'function') return; ACT[a] = function () { const r = f0.apply(this, arguments); setTimeout(() => { valRefazPrevia(); fxTotFim(); }, 0); return r; }; });
+/* ===== Aviso à empresa parceira: autorizado ou não autorizado (resposta do cliente pelo link ou pelo app) ===== */
+const TERC_AVISO = {
+  aut: 'Olá, {parceira}! Aqui é da *{empresa}*.\nA OS nº {numero} do equipamento *{equipamento}* foi *AUTORIZADA* pelo cliente. Pode seguir com o serviço.\nQualquer dúvida, é só responder por aqui. Obrigado!',
+  nao: 'Olá, {parceira}! Aqui é da *{empresa}*.\nO cliente *NÃO autorizou* o serviço na OS nº {numero} (equipamento *{equipamento}*).\nPor favor, monte o equipamento para a gente buscar, em *até 1 dia* (no máximo 1 dia). Assim que estiver montado, avise por aqui para combinarmos a retirada.\nObrigado!'
+};
+function tercAvisoDados(o) { const R = o && o.respAprov; if (!R) return null; if (R.escolha === 'aprova') return { escolha: 'aut', R }; if (R.escolha === 'nao') return { escolha: 'nao', R }; return null; }
+function tercAvisoTxt(o, k) { const t = tercDe(o) || {}, E = S.empresa || {}; return msgRender(TERC_AVISO[k === 'aut' ? 'aut' : 'nao'], { parceira: parcSaud(t.id) || 'parceiro', empresa: E.fantasia || E.razao || 'nossa loja', numero: pad(o.numero), equipamento: osEquip(o) }); }
+function docTercAviso(o) {
+  const D = tercAvisoDados(o) || { escolha: 'nao', R: {} }, aut = D.escolha === 'aut', R = D.R || {}, t = tercDe(o) || {};
+  const quando = R.em ? new Date(R.em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+  const cor = aut ? '#1b7f47' : '#b3261e';
+  return `<div class="doc">${docHead('Aviso à empresa parceira', 'Nossa OS nº ' + pad(o.numero), dBR(today()), null)}
+    <div class="box" style="border:2px solid ${cor};color:${cor};font-weight:700">${aut ? 'CLIENTE AUTORIZOU O SERVIÇO' : 'CLIENTE NÃO AUTORIZOU O SERVIÇO'}<br><span style="font-weight:400;font-size:.9em">${R.escolha ? 'Resposta ' + (R.porEquipe ? 'registrada por ' + esc(R.porEquipe) : 'pelo link de resposta do cliente') + (quando ? ' em ' + quando : '') + '.' : ''}</span></div>
+    <div class="box grid" style="margin-top:8px"><div><span>Para</span><b>${esc(parcNome(t.id) || 'Empresa parceira')}</b></div><div><span>Nossa OS nº</span><b>${pad(o.numero)}</b></div>${t.os ? `<div><span>OS na parceira</span>${esc(t.os)}</div>` : ''}<div><span>Equipamento</span>${esc(osEquip(o))}</div><div><span>Ação pedida</span>${aut ? 'Seguir com o serviço' : 'Montar para retirada'}</div>${aut ? '' : '<div><span>Prazo</span>até 1 dia</div>'}</div>
+    <p class="muted" style="margin-top:10px">Sem dados do cliente final.</p>
+    ${docFoot()}</div>`;
+}
+/* fila silenciosa (sem janela): a mensagem sai pelo número da empresa, como as demais da fila do WhatsApp */
+async function tercAvisoFila(o, k) {
+  const t = tercDe(o); if (!t) return false; const tel = parcTel(t.id);
+  if (!tel) { toast('A parceira não tem telefone no cadastro: o aviso não foi para a fila. Cadastre o WhatsApp dela.', 6000); return false; }
+  const txt = tercAvisoTxt(o, k), dup = waqPend().find(x => x.aviso === 'terc' && x.ref && x.ref.id === o.id);
+  const d = { tel, txt, ref: { kind: 'os', id: o.id }, destPapel: 'parc', cliente: parcNome(t.id), clienteId: '', por: OPID(), porNome: (typeof quem === 'function' ? quem(OPID()) : '') || '', at: Date.now(), status: 'fila', aviso: 'terc', avisoTipo: k };
+  const ok = await save('envios', dup ? dup.id : uid(), dup ? { ...dup, ...d, at: dup.at, atualizadoEm: Date.now() } : d);
+  return ok !== false;
+}
+async function tercRespostaAuto(x, escolha) { if (!tercDe(x)) return; const ok = await tercAvisoFila(x, escolha === 'aprova' ? 'aut' : 'nao'); if (ok) toast(escolha === 'aprova' ? 'Aviso de autorização para a parceira na fila do WhatsApp.' : 'Aviso de não autorização para a parceira na fila do WhatsApp.', 5000); }
+function osCancLinkMuda(o, R) { R = R || o.respAprov || {}; return { status: 'clicancel', historico: [...(o.historico || []), { st: 'clicancel', at: Date.now(), por: 'link', obs: 'Cliente cancelou pelo link' + (R.texto ? ' — recado: ' + R.texto : '') + '. Aguardando devolução.' }] }; }
+{ const _cancOB = osBody; osBody = function (o) { const h = _cancOB.apply(this, arguments); try { const R = o && o.respAprov; if (!R || !tercDe(o)) return h;
+    const quando = R.em ? new Date(R.em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+    if (o.status === 'clicancel' && R.escolha === 'nao') return `<div class="banner warn" style="margin:0 0 10px;flex-wrap:wrap"><span class="grow" style="min-width:0">❌ <b>O cliente cancelou pelo link</b>${quando ? ' (' + quando + ')' : ''}. Situação: <b>aguardando devolução</b>.${R.texto ? ` Recado: “${esc(R.texto)}”` : ''} O aviso para a parceira já está na fila do WhatsApp da empresa.</span><button type="button" class="btn sm" data-act="terc-avisa" data-id="${o.id}">Ver o aviso à parceira</button></div>` + h;
+    if (R.escolha === 'aprova' && ['aprovado', 'peca', 'execucao'].includes(o.status)) return `<p class="muted" style="font-size:.85rem;margin:0 0 8px">Cliente autorizou pelo link${quando ? ' (' + quando + ')' : ''}. O aviso de autorização para a parceira já está na fila do WhatsApp da empresa. <button type="button" class="lnk" data-act="terc-avisa" data-id="${o.id}">Ver o aviso</button></p>` + h;
+    return h; } catch { return h; } }; }
+ACT['terc-avisa'] = el => { const o = get('os', el.dataset.id); if (o && tercDe(o)) showDoc('tercaviso', o); };
+setTimeout(() => { try { ACT_PERM['terc-avisa'] = 'os'; AJUDA['terc-avisa'] = 'Mostra o aviso para a empresa parceira (autorizado ou não autorizado, conforme a resposta do cliente), para imprimir ou enviar pelo WhatsApp. Não leva dados do cliente final.'; } catch { } }, 0);
 </script>
 
 </body></html>
