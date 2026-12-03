@@ -414,6 +414,9 @@ main .toolbar>.search+.ord-sel select{max-width:150px!important}
 #modals .sheet-f:has(>[data-act="cx-saida-sair"]){flex-wrap:nowrap}
 #modals .sheet-f .btn:focus{outline:3px solid #2f7de1;outline-offset:2px}
 @media (max-width:640px){#modals .sheet-f:has(>[data-act="cx-saida-sair"]){flex-direction:column;align-items:stretch}#modals .sheet-f:has(>[data-act="cx-saida-sair"])>.btn{width:100%}}
+
+/* botões de ação quebram o texto em duas linhas, sem cortar (telas estreitas) */
+#view .acts>.btn{white-space:normal;line-height:1.15;min-width:0;text-align:center}
 </style></head><body>
 <script>
 var DEPR_MODO = 'A';
@@ -3058,7 +3061,7 @@ function render0() {
   if (!igual) {
   vw.innerHTML = h; vw.__h = h; vw.__k = vk; try { exBotao(vw); } catch { } try { pgIcones(vw); } catch { } try { alrDica(vw); } catch { } try { pendChip(vw); } catch { } try { homeTopoDesk(vw); } catch { }
   try { document.body.classList.toggle('teste-restrito', testeRestrito()); } catch { }
-  try { if (valEscondePag() && !document.querySelector('#modals .ov')) VAL_HER = false; if ((S.route === 'inicio' && valOcultos()) || valMascarar()) mascararValores($('#view')); valOlhoTela(); document.body.classList.toggle('val-oc', valOcultos() && (VAL_HER || valEscondePag())); } catch { }
+  try { if (valEscondePag() && !document.querySelector('#modals .ov')) setVH(false); if ((S.route === 'inicio' && valOcultos()) || valMascarar()) mascararValores($('#view')); valOlhoTela(); document.body.classList.toggle('val-oc', valOcultos() && (VAL_HER || valEscondePag())); } catch { }
   try { painelEnfeitar(); } catch { } /* o ícone da impressora dos quadros já entra junto com a tela, sem piscar */
   }
   if (LOGIN) lgFoco();
@@ -8006,7 +8009,7 @@ const entQuem = (r, c) => r && r.nome ? `${esc(r.nome)}${r.tel ? ' · ' + esc(en
 function docEntregaOS(o) {
   if (OS_CANC.includes(o.status)) return docDevolucaoOS(o);
   const c = cliente(o.clienteId), e = S.empresa, L = o.laudo || {}, it = o.itens || [], quando = o.entregueEm || Date.now(), P = entPagSit(osVendasTodas(o), osValor(o)), ret = o.retirada && o.retirada.nome ? o.retirada : (o.retirada && o.retirada.recebidoPor) || null;
-  const sitTerc = tercDe(o) ? `<div><span>Devolução</span><b>${o.tercRecSit === 'sem' ? 'Não consertado (sem conserto)' : 'Consertado (com conserto)'}</b></div>` : '';
+  const sitTerc = o.tercRecSit ? `<div><span>Devolução</span><b>${o.tercRecSit === 'sem' ? 'Não consertado (sem conserto)' : 'Consertado (com conserto)'}</b></div>` : '';
   const garantia = L.garantia && ['viavel', 'concluido'].includes(L.conclusao);
   return `<div class="doc">${docHead('Comprovante de entrega', 'OS nº ' + pad(o.numero), 'Entregue em ' + tsBR(quando), o)}
     ${docCliQR(c, o)}${docEquip(o)}
@@ -8024,7 +8027,7 @@ function docDevolucaoOS(o) { const c = cliente(o.clienteId), e = S.empresa, L = 
   const hSt = (o.historico || []).filter(h => h.st === o.status).pop() || {}, motivo = (o.statusObs || hSt.obs || '').trim() || (L.conclusao === 'inviavel' ? (L.diagnostico || 'Reparo inviável') : ''), cli = o.status === 'clicancel';
   return `<div class="doc">${docHead('Comprovante de devolução', 'OS nº ' + pad(o.numero), 'Devolvido em ' + tsBR(quando), o)}
     ${docCliQR(c, o)}${docEquip(o)}
-    <div class="box grid" style="margin-top:8px"><div><span>Situação</span><b>${cli ? 'Serviço cancelado pelo cliente' : 'Devolvido sem reparo'}</b></div>${tercDe(o) ? `<div><span>Devolução</span><b>${o.tercRecSit === 'com' ? 'Consertado (com conserto)' : 'Não consertado (sem conserto)'}</b></div>` : ''}<div><span>Recebido por</span>${entQuem(ret, c)}</div>${motivo ? `<div style="grid-column:1/-1"><span>Motivo</span>${esc(motivo)}</div>` : ''}</div>
+    <div class="box grid" style="margin-top:8px"><div><span>Situação</span><b>${cli ? 'Serviço cancelado pelo cliente' : 'Devolvido sem reparo'}</b></div>${o.tercRecSit ? `<div><span>Devolução</span><b>${o.tercRecSit === 'com' ? 'Consertado (com conserto)' : 'Não consertado (sem conserto)'}</b></div>` : ''}<div><span>Recebido por</span>${entQuem(ret, c)}</div>${motivo ? `<div style="grid-column:1/-1"><span>Motivo</span>${esc(motivo)}</div>` : ''}</div>
     ${vs.length ? `<div class="concl"><b>Pagamento:</b> ${P.txt}</div>` : ''}
     <p class="cl" style="margin-top:10px">Declaro que recebi de volta o equipamento descrito acima${o.acessorios ? ', com os acessórios listados,' : ''} ${cli ? 'por desistência do serviço' : 'sem reparo'}, nesta data${P.saldo > 0.004 ? `, e que o valor de <b>${brl(P.saldo)}</b> ficou em aberto${P.venc ? ' até <b>' + dBR(P.venc) + '</b>' : ''}` : ''}.</p>
     <p class="cl" style="margin-top:12px">${cidadeData()}</p>
@@ -8099,7 +8102,7 @@ Object.assign(ACT, {
   'os-foto': el => fotoForm(el.dataset.id, el.dataset.et),
   'os-print': el => {
     const o = get('os', el.dataset.id); if (!o) return;
-    openModal('Imprimir — OS ' + pad(o.numero), `<p class="muted">Qual documento você quer imprimir ou exportar? Depois você escolhe A4, 80 mm ou 58 mm, Bluetooth, PDF ou compartilhar.</p><div class="more-grid" style="grid-template-columns:1fr"><button type="button" data-act="os-doc-entrada" data-id="${o.id}">${ic('print')}<span style="flex:1">Comprovante de entrada (para o cliente)</span></button>${tercDe(o) ? `<button type="button" data-act="os-doc-terc" data-id="${o.id}">${ic('print')}<span style="flex:1">Aviso à empresa parceira</span></button><button type="button" data-act="os-doc-terc-rec" data-id="${o.id}"${o.tercRecEm ? '' : ' disabled title="Disponível depois de receber da parceira"'}>${ic('print')}<span style="flex:1">Recebimento da parceira${o.tercRecEm ? (o.tercRecSit === 'sem' ? ' (sem conserto)' : ' (com conserto)') : ' — depois de receber'}</span></button>` : ''}${OS_CANC.includes(o.status) || (tercDe(o) && o.tercRecSit === 'sem') ? `<button type="button" data-act="${o.devolvidoEm ? 'os-doc-entrega' : 'os-devolver'}" data-id="${o.id}">${ic('print')}<span style="flex:1">Comprovante de devolução${o.devolvidoEm ? '' : ' — registrar a devolução primeiro'}</span></button>` : `<button type="button" data-act="os-doc-entrega" data-id="${o.id}"${o.status === 'entregue' ? '' : ' disabled title="Disponível depois que a OS for marcada como Entregue"'}>${ic('print')}<span style="flex:1">Comprovante de entrega${o.status === 'entregue' ? '' : ' (depois da entrega)'}</span></button>`}${osVendasPagas(o).map(v => `<button type="button" data-act="venda-doc" data-id="${v.id}">${ic('print')}<span style="flex:1">Comprovante de pagamento — ${brl(vendaPagoV(v))} pago${num(v.saldoAberto) > 0.004 ? ', saldo ' + brl(v.saldoAberto) : ''} (venda nº ${pad(v.numero)})</span></button>`).join('')}<button type="button" data-act="os-doc-laudo" data-id="${o.id}"${o.laudo ? '' : ' disabled title="Preencha o laudo primeiro"'}>${ic('print')}<span style="flex:1">Laudo técnico${o.laudo ? '' : ' — preencha o laudo primeiro'}</span></button><button type="button" data-act="os-doc-ficha" data-id="${o.id}">${ic('print')}<span style="flex:1">Ficha completa da OS (uso interno: situação, itens, histórico)</span></button><button type="button" data-act="os-etq" data-id="${o.id}">${ic('tag')}<span style="flex:1">Etiqueta do equipamento</span></button></div>`, '<button type="button" class="btn" data-act="close">Cancelar</button>');
+    openModal('Imprimir — OS ' + pad(o.numero), `<p class="muted">Qual documento você quer imprimir ou exportar? Depois você escolhe A4, 80 mm ou 58 mm, Bluetooth, PDF ou compartilhar.</p><div class="more-grid" style="grid-template-columns:1fr"><button type="button" data-act="os-doc-entrada" data-id="${o.id}">${ic('print')}<span style="flex:1">Comprovante de entrada (para o cliente)</span></button>${envDe(o) ? `<button type="button" data-act="os-doc-terc" data-id="${o.id}">${ic('print')}<span style="flex:1">Aviso à empresa parceira</span></button><button type="button" data-act="os-doc-terc-rec" data-id="${o.id}"${o.tercRecEm ? '' : ' disabled title="Disponível depois de receber da parceira"'}>${ic('print')}<span style="flex:1">Recebimento da parceira${o.tercRecEm ? (o.tercRecSit === 'sem' ? ' (sem conserto)' : ' (com conserto)') : ' — depois de receber'}</span></button>` : ''}${OS_CANC.includes(o.status) || (o.tercRecSit === 'sem') ? `<button type="button" data-act="${o.devolvidoEm ? 'os-doc-entrega' : 'os-devolver'}" data-id="${o.id}">${ic('print')}<span style="flex:1">Comprovante de devolução${o.devolvidoEm ? '' : ' — registrar a devolução primeiro'}</span></button>` : `<button type="button" data-act="os-doc-entrega" data-id="${o.id}"${o.status === 'entregue' ? '' : ' disabled title="Disponível depois que a OS for marcada como Entregue"'}>${ic('print')}<span style="flex:1">Comprovante de entrega${o.status === 'entregue' ? '' : ' (depois da entrega)'}</span></button>`}${osVendasPagas(o).map(v => `<button type="button" data-act="venda-doc" data-id="${v.id}">${ic('print')}<span style="flex:1">Comprovante de pagamento — ${brl(vendaPagoV(v))} pago${num(v.saldoAberto) > 0.004 ? ', saldo ' + brl(v.saldoAberto) : ''} (venda nº ${pad(v.numero)})</span></button>`).join('')}<button type="button" data-act="os-doc-laudo" data-id="${o.id}"${o.laudo ? '' : ' disabled title="Preencha o laudo primeiro"'}>${ic('print')}<span style="flex:1">Laudo técnico${o.laudo ? '' : ' — preencha o laudo primeiro'}</span></button><button type="button" data-act="os-doc-ficha" data-id="${o.id}">${ic('print')}<span style="flex:1">Ficha completa da OS (uso interno: situação, itens, histórico)</span></button><button type="button" data-act="os-etq" data-id="${o.id}">${ic('tag')}<span style="flex:1">Etiqueta do equipamento</span></button></div>`, '<button type="button" class="btn" data-act="close">Cancelar</button>');
   },
   'os-doc-entrada': el => { const o = get('os', el.dataset.id); if (o) showDoc('entrada', o); },
   'os-doc-laudo': el => { const o = get('os', el.dataset.id); if (o && o.laudo) { laudoA4(); showDoc('laudo', o); } },
@@ -8236,6 +8239,7 @@ const PERMS = [
   ['vendas', 'Vender no caixa (PDV)'],
   ['caixa', 'Abrir e fechar caixa, sangria e reforço'],
   ['cancelar', 'Cancelar vendas'],
+  ['baixa', 'Dar baixa em cobrança por perda ou cortesia (o superior faz; os outros pedem a senha dele)'],
   ['alugueis', 'Aluguéis e contratos'],
   ['contratos', 'Contratos de serviço: atendimentos e cobranças mensais'],
   ['remoto', 'Ver senhas de acesso remoto dos equipamentos'],
@@ -9137,6 +9141,8 @@ function pedirSenha(perm, titulo, fn) {
 }
 async function cancelarVenda(id) {
   const v = get('vendas', id); if (!v || v.cancelada) return false;
+  /* 37.50 REGRA FINANCEIRA: cobrança de entrega (OS) com saldo em aberto é um débito do cliente: não some por cancelamento. Continua em Contas a receber e na conta do cliente até ser recebida. */
+  if (v.osId && num(v.saldoAberto) > 0.004 && !v.exemplo) return false; /* sem aviso: a cobrança segue em aberto em Contas a receber e na conta do cliente */
   if (crnVarios(v.carneId)) { toast(`A venda nº ${pad(v.numero)} está no carnê nº ${pad(v.carneNum)} junto com outras vendas. Troque ou quite o carnê antes de cancelar ou corrigir esta venda.`, 9000); return false; } /* r377: senão o carnê das outras vendas some */
   const crnAb = v.carneId ? crnParcs(v.carneId).filter(r => !r.recebido) : []; /* r377: carnê da venda cancelada não pode continuar sendo cobrado */
   if (!(await save('vendas', v.id, { ...v, cancelada: true, canceladaEm: Date.now(), canceladaPor: OPID(), autorizadoPor: AUT, ...(crnAb.length ? { crnRemovidas: crnAb.map(r => ({ ...r })) } : {}) }))) return false;
@@ -9163,7 +9169,7 @@ function vendaView(id) {
     <section><h3 style="margin-bottom:6px">Pagamentos</h3>${(v.pagamentos || []).map(p => `<div class="row"><div class="grow">${esc(p.forma)}${p.parcelas > 1 ? ` · ${p.parcelas}x de ${brl(p.valor / p.parcelas)}` : ''}${p.vencimento ? ' · vence ' + dBR(p.vencimento) : ''}</div><span class="mono">${brl(p.valor)}</span></div>`).join('') || '<p class="muted">—</p>'}
       ${num(v.troco) ? `<div class="row"><div class="grow">Troco</div><span class="mono">− ${brl(v.troco)}</span></div>` : ''}
       ${v.carneId ? `<div class="row"><div class="grow">Carnê ${pad(v.carneNum)} gerado</div><button type="button" class="btn sm" data-act="crn-ver" data-id="${esc(v.carneId)}">${ic('print')}Ver carnê</button></div>` : !v.cancelada && crnValorVenda(v) > 0 ? `<div class="row"><div class="grow">${crnValorPag(v) ? 'Crediário' : 'Saldo em aberto'} de ${brl(crnValorVenda(v))} sem carnê${v.formaPrev ? ' · previsto ' + esc(v.formaPrev) : ''}</div><button type="button" class="btn sm primary" data-act="crn-da-venda" data-id="${esc(v.id)}">Gerar carnê</button><button type="button" class="btn sm" data-act="crn-da-venda-bol" data-id="${esc(v.id)}">Gerar boletos (banco)</button></div>` : ''}</section>`,
-    `${v.cancelada ? `<button type="button" class="btn" data-act="venda-reativar" data-id="${v.id}" style="margin-right:auto">↺ Estornar cancelamento</button>` : `<button type="button" class="btn danger" data-act="venda-cancel" data-id="${v.id}" style="margin-right:auto">Cancelar venda</button><button type="button" class="btn" data-act="venda-refazer" data-id="${v.id}" title="Cancela esta venda e leva os itens de volta ao caixa para corrigir">Corrigir itens</button><button type="button" class="btn" data-act="venda-edit" data-id="${v.id}">Editar</button>${num(v.saldoAberto) > 0.004 ? `<button type="button" class="btn" data-act="venda-receber" data-id="${v.id}">Receber saldo</button>` : ''}`}${v.carneId && !v.cancelada ? `<button type="button" class="btn" data-act="crn-ver" data-id="${esc(v.carneId)}" title="Abre o carnê desta venda para imprimir de novo (todas ou só as parcelas marcadas), enviar pelo WhatsApp, ver o recibo do carnê ou receber uma parcela. Ex.: Carnê 0005 → Imprimir as marcadas.">${ic('print')}Carnê${v.carneNum ? ' ' + pad(v.carneNum) : ''}</button>` : ''}<button type="button" class="btn primary" data-act="venda-doc" data-id="${v.id}" title="Imprime o comprovante/recibo da venda (com o carnê e o Pix, quando houver).">${ic('print')}Imprimir comprovante</button>`, { wide: true });
+    `${v.cancelada ? `<button type="button" class="btn" data-act="venda-reativar" data-id="${v.id}" style="margin-right:auto">↺ Estornar cancelamento</button>` : `<button type="button" class="btn danger" data-act="venda-baixa-abrir" data-id="${v.id}" style="margin-right:auto">Baixa: perda ou cortesia</button><button type="button" class="btn danger" data-act="venda-cancel" data-id="${v.id}">Cancelar venda</button><button type="button" class="btn" data-act="venda-refazer" data-id="${v.id}" title="Cancela esta venda e leva os itens de volta ao caixa para corrigir">Corrigir itens</button><button type="button" class="btn" data-act="venda-edit" data-id="${v.id}">Editar</button>${num(v.saldoAberto) > 0.004 ? `<button type="button" class="btn" data-act="venda-receber" data-id="${v.id}">Receber saldo</button>` : ''}`}${v.carneId && !v.cancelada ? `<button type="button" class="btn" data-act="crn-ver" data-id="${esc(v.carneId)}" title="Abre o carnê desta venda para imprimir de novo (todas ou só as parcelas marcadas), enviar pelo WhatsApp, ver o recibo do carnê ou receber uma parcela. Ex.: Carnê 0005 → Imprimir as marcadas.">${ic('print')}Carnê${v.carneNum ? ' ' + pad(v.carneNum) : ''}</button>` : ''}<button type="button" class="btn primary" data-act="venda-doc" data-id="${v.id}" title="Imprime o comprovante/recibo da venda (com o carnê e o Pix, quando houver).">${ic('print')}Imprimir comprovante</button>`, { wide: true });
   ov.dataset.venda = id;
 }
 function vendaForm(id) {
@@ -15020,12 +15026,13 @@ function mascararValores(raiz) {
 }
 /* v448 REGRA: o que é aberto a partir de uma página com os valores escondidos (Início, Indicadores) abre escondido também — janelas, listas,
    outras telas e prévias de impressão. Se os valores estavam à mostra, abre mostrando. Vale até voltar para a página de origem ou ir por outro menu. */
-let VAL_HER = false;
+let VAL_HER = (() => { try { return localStorage.getItem('bancada-val-her') === '1'; } catch { return false; } })();
+function setVH(v) { VAL_HER = !!v; try { localStorage.setItem('bancada-val-her', VAL_HER ? '1' : '0'); } catch { } return VAL_HER; }
 const valEscondePag = () => ['inicio', 'indicadores'].includes(S.route);
 document.addEventListener('click', e => { const t = e.target; if (!t || !t.closest) return;
   if (t.closest('[data-act="val-olho"]')) return;
-  if (t.closest('#view') && valEscondePag() && !document.querySelector('#modals .ov')) VAL_HER = true;
-  else if (t.closest('nav, .side, .sidebar, .bnav, .bottom-nav, #barra-topo, .menu-f7, .f7')) VAL_HER = false; }, true);
+  if (t.closest('#view') && valEscondePag() && !document.querySelector('#modals .ov')) setVH(true);
+  else if (t.closest('nav, .side, .sidebar, .bnav, .bottom-nav, #barra-topo, .menu-f7, .f7')) setVH(false); }, true);
 const valMascarar = () => VAL_HER && valOcultos();
 /* v448: onde a regra vale, aparece o olhinho para mostrar ou esconder ali mesmo */
 function valOlhoHTML() { const oc = valOcultos(); return `<button type="button" class="icon-btn val-olho" data-act="val-olho" aria-pressed="${oc ? 'false' : 'true'}" title="${oc ? 'Mostrar os valores em R$' : 'Esconder os valores em R$ (mostra só asteriscos)'}" aria-label="${oc ? 'Mostrar os valores' : 'Esconder os valores'}">${ic(oc ? 'eyeOff' : 'eye')}</button>`; }
@@ -15050,7 +15057,7 @@ function valAplicarTudo() { const oc = valOcultos();
   const m = document.getElementById('modals'); if (m && VAL_HER) m.querySelectorAll('.ov').forEach(ov => { valOlhoPor(ov.querySelector('.sheet-h')); if (oc) { mascararValores(ov); ov.querySelectorAll('iframe').forEach(f => { try { mascararValores(f.contentDocument.body); } catch { } }); } });
   try { const ph = document.querySelector('#view .page-head'); if (ph && ph.querySelector(':scope > .val-olho')) valOlhoPor(ph); } catch { } }
 function valOlhoTela() { if (!VAL_HER || valEscondePag()) return; const ph = document.querySelector('#view .page-head'); if (!ph) return; valOlhoPor(ph); }
-ACT['val-olho'] = () => { if (valOcultos()) { VAL_MOSTRA_ATE = Date.now() + VAL_OCIO; desmascararValores(); document.querySelectorAll('#modals iframe').forEach(f => { try { f.contentDocument && desmascararValores(); } catch { } }); } else VAL_MOSTRA_ATE = 0;
+ACT['val-olho'] = () => { if (valOcultos()) { VAL_MOSTRA_ATE = Date.now() + VAL_OCIO; desmascararValores(); document.querySelectorAll('#modals iframe').forEach(f => { try { f.contentDocument && desmascararValores(); } catch { } }); } else { VAL_MOSTRA_ATE = 0; setVH(true); }
   const y = scrollY; render(); scrollTo(0, y); valAplicarTudo(); topoOlhoSync();
   toast(valOcultos() ? 'Valores escondidos.' : 'Valores à mostra enquanto você estiver usando.'); };
 /* 27.6 REGRA: mostrar valores (abrir o olhinho) depende do nível — quem não tem “Ver custos, faturamento…” digita a senha de quem tem; esconder é livre */
@@ -15494,7 +15501,7 @@ let IPR_IC = ''; const iprIcone = () => IPR_IC || (IPR_IC = (() => { const d = d
 const IPR_NOME = { 'orc-doc': 'Orçamento', 'prod-ficha': 'Ficha do item', 'cli-print': 'Ficha do cliente', 'fu-ficha': 'Ficha do funcionário', 'fu-ficha-ok': 'Ficha do funcionário', 'venda-doc': 'Comprovante da venda' };
 const iprRot = b => { const t = (b.dataset.iprRot || b.textContent || '').replace(/\s+/g, ' ').trim(); const r = t.replace(/^imprimir\s*/i, '').replace(/^(o|a)\s+/i, ''); return r ? r[0].toUpperCase() + r.slice(1) : (IPR_NOME[b.dataset.act] || 'Documento'); };
 const IPR_OPS = {
-  'os-print': b => { const o = get('os', b.dataset.id); if (!o) return null; return [['os-doc-entrada', 'Comprovante de entrada'], ...(o.laudo ? [['os-doc-laudo', 'Laudo técnico']] : []), ...(o.status === 'entregue' || ((OS_CANC.includes(o.status) || (tercDe(o) && o.tercRecSit === 'sem')) && o.devolvidoEm) ? [['os-doc-entrega', o.status === 'entregue' ? 'Comprovante de entrega' : 'Comprovante de devolução']] : []), ...(tercDe(o) ? [['os-doc-terc', 'Aviso à empresa parceira']] : []), ...(tercDe(o) && o.tercRecEm ? [['os-doc-terc-rec', 'Recebimento da parceira']] : []), ['os-doc-ficha', 'Ficha completa da OS'], ['os-etq', 'Etiqueta do equipamento'], ...(osHistTudo(o).length ? [['os-doc-hist', 'Histórico da OS']] : []), ...osVendasPagas(o).filter(v => v.id !== o.vendaId).map(v => ['venda-doc', 'Comprovante de pagamento' + (num(v.saldoAberto) > 0.004 ? ' (parcial)' : ''), v.id])].map(([act, t, id]) => ({ t, act, id: id || o.id })); },
+  'os-print': b => { const o = get('os', b.dataset.id); if (!o) return null; return [['os-doc-entrada', 'Comprovante de entrada'], ...(o.laudo ? [['os-doc-laudo', 'Laudo técnico']] : []), ...(o.status === 'entregue' || ((OS_CANC.includes(o.status) || (o.tercRecSit === 'sem')) && o.devolvidoEm) ? [['os-doc-entrega', o.status === 'entregue' ? 'Comprovante de entrega' : 'Comprovante de devolução']] : []), ...(envDe(o) ? [['os-doc-terc', 'Aviso à empresa parceira']] : []), ...(envDe(o) && o.tercRecEm ? [['os-doc-terc-rec', 'Recebimento da parceira']] : []), ['os-doc-ficha', 'Ficha completa da OS'], ['os-etq', 'Etiqueta do equipamento'], ...(osHistTudo(o).length ? [['os-doc-hist', 'Histórico da OS']] : []), ...osVendasPagas(o).filter(v => v.id !== o.vendaId).map(v => ['venda-doc', 'Comprovante de pagamento' + (num(v.saldoAberto) > 0.004 ? ' (parcial)' : ''), v.id])].map(([act, t, id]) => ({ t, act, id: id || o.id })); },
 };
 function iprAgrupar(box) {
   if (!box || !box.matches || !box.matches('.sheet-f')) return;
@@ -19456,6 +19463,23 @@ try { new MutationObserver(() => { const tem = !!document.querySelector('#modals
   if (tem && !BUSCA_ABERTA) { const i = document.querySelector('#view input[data-q]'); if (i && String(i.value || S.q[i.dataset.q] || '').trim()) BUSCA_ABERTA = { k: i.dataset.q, r: S.route }; }
   else if (!tem && BUSCA_ABERTA) { const B = BUSCA_ABERTA; BUSCA_ABERTA = null; if (S.q) S.q[B.k] = ''; const i = document.querySelector(`#view input[data-q="${B.k}"]`); if (i && i.value) { i.value = ''; i.dispatchEvent(new Event('input', { bubbles: true })); } else if (S.route === B.r) scheduleRender(true); } })
   .observe(document.getElementById('modals'), { childList: true }); } catch { }
+/* 37.50 REGRA: ao fechar uma janela em que houve alteração (salvar, entregar, cancelar pagamento…), a tela de trás é atualizada
+   na mesma posição; se não houver janela de trás, a tela principal é redesenhada. */
+let SAVE_N = 0;
+{ const _svRef = save; save = async function () { SAVE_N++; return _svRef.apply(this, arguments); }; }
+{ const _closeRef = closeModal; closeModal = function () {
+    const m = $('#modals'), topo = m && m.lastElementChild, mudou = !!(topo && topo._sv !== undefined && SAVE_N !== topo._sv);
+    const pos = mudou ? posAtual() : null;
+    _closeRef.apply(this, arguments);
+    if (!mudou) return;
+    setTimeout(() => { try {
+      const fundo = m && m.lastElementChild;
+      if (fundo && fundo._act && ACT[fundo._act.act]) { const a = fundo._act; fundo.remove(); histSync(); ULT_ACT = { act: a.act, ds: { ...(a.ds || {}) } };
+        ACT[a.act]({ dataset: { ...(a.ds || {}) }, closest: () => null, getAttribute: () => null, textContent: '' });
+        if (pos) posVolta(pos);
+      } else if (!fundo) { scheduleRender(true); if (pos) posVolta(pos); }
+    } catch (e) { console.warn('atualizar a janela de trás', e); } }, 60); }; }
+{ const _omRef = openModal; openModal = function () { const r = _omRef.apply(this, arguments); try { const ov = document.querySelector('#modals').lastElementChild; if (ov && ov._sv === undefined) ov._sv = SAVE_N; } catch { } return r; }; }
 /* v408: cada janela lembra a ação que a abriu (para reabrir igual se o Android fechar o Bancada) */
 { const _omW = openModal; openModal = function () { const r = _omW.apply(this, arguments); try { const ov = document.querySelector('#modals').lastElementChild; if (ov && !ov._act && ULT_ACT) ov._act = { act: ULT_ACT.act, ds: { ...(ULT_ACT.ds || {}) } }; } catch { } return r; }; }
 /* v405: no bloco novo de fotos (#pf-cont) os botões antigos ✕/✎ da foto ficam escondidos (apareciam como duas barras vazias) */
@@ -27324,7 +27348,7 @@ function fxTotFim() { try { document.querySelectorAll('.fx-tot-fim').forEach(e =
 { const _rnd = render; render = function () { const r = _rnd.apply(this, arguments); setTimeout(fxTotFim, 0); return r; }; }
 document.head.insertAdjacentHTML('beforeend', '<style>.fx-tot-fim{margin:14px 0 8px;padding:10px 12px;border-radius:12px;background:var(--accent-soft,#e8f1ee);display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;font-size:.95rem}.fx-tot-fim b{font-size:1.02rem}.fx-tot-fim .muted{font-size:.85rem}</style>');
 /* 37.43: o olho mudou com a prévia de uma lista aberta (impressão, PDF, Excel) → a prévia é refeita com o estado atual (valores ou *****), para todas as listas (fxTabela) */
-function valRefazPrevia() { try { if (!M.fxXk || !FX[M.fxXk] || !M.prev) return; const h = $('#modals') && $('#modals').lastElementChild && $('#modals').lastElementChild.querySelector('h2'); if (!h || h.textContent.trim() !== String(M.prev.title || '').trim()) return; const k = M.fxXk; closeModal(); setTimeout(() => fxExpAbrir(k), 0); } catch (e) { console.warn('refazer prévia', e); } }
+function valRefazPrevia() { try { if (!M.fxXk || !FX[M.fxXk] || !M.prev) return; const h = $('#modals') && $('#modals').lastElementChild && $('#modals').lastElementChild.querySelector('h2'); if (!h || h.textContent.trim() !== String(M.prev.title || '').trim()) return; const k = M.fxXk; closeModal(); setTimeout(() => { fxExpAbrir(k); const ov = $('#modals') && $('#modals').lastElementChild; if (ov) { ov._act = undefined; ov._sv = SAVE_N; } }, 0); } catch (e) { console.warn('refazer prévia', e); } }
 ['val-olho', 'ini-olho', 'ind-olho'].forEach(a => { const f0 = ACT[a]; if (typeof f0 !== 'function') return; ACT[a] = function () { const r = f0.apply(this, arguments); setTimeout(() => { valRefazPrevia(); fxTotFim(); }, 0); return r; }; });
 /* ===== Aviso à empresa parceira: autorizado ou não autorizado (resposta do cliente pelo link ou pelo app) ===== */
 const TERC_AVISO = {
@@ -27333,9 +27357,9 @@ const TERC_AVISO = {
   nao: 'Olá, {parceira}! Aqui é da *{empresa}*.\nO cliente *NÃO autorizou* o serviço na OS nº {numero} (equipamento *{equipamento}*).\nPor favor, monte o equipamento para a gente buscar, em *até 1 dia* (no máximo 1 dia). Assim que estiver montado, avise por aqui para combinarmos a retirada.\nObrigado!'
 };
 function tercAvisoDados(o) { const R = o && o.respAprov; if (!R) return null; if (R.escolha === 'aprova') return { escolha: 'aut', R }; if (R.escolha === 'nao') return { escolha: 'nao', R }; return null; }
-function tercAvisoTxt(o, k) { const t = tercDe(o) || {}, E = S.empresa || {}; return msgRender(TERC_AVISO[k === 'aut' ? 'aut' : k === 'canc' ? 'canc' : 'nao'], { parceira: parcSaud(t.id) || 'parceiro', empresa: E.fantasia || E.razao || 'nossa loja', numero: pad(o.numero), equipamento: osEquip(o) }); }
+function tercAvisoTxt(o, k) { const t = envDe(o) || {}, E = S.empresa || {}; return msgRender(TERC_AVISO[k === 'aut' ? 'aut' : k === 'canc' ? 'canc' : 'nao'], { parceira: parcSaud(t.id) || 'parceiro', empresa: E.fantasia || E.razao || 'nossa loja', numero: pad(o.numero), equipamento: osEquip(o) }); }
 function docTercAviso(o) {
-  const D = tercAvisoDados(o) || { escolha: o.status === 'aprovado' ? 'aut' : 'nao', R: {} }, aut = D.escolha === 'aut', R = D.R || {}, t = tercDe(o) || {};
+  const D = tercAvisoDados(o) || { escolha: o.status === 'aprovado' ? 'aut' : 'nao', R: {} }, aut = D.escolha === 'aut', R = D.R || {}, t = envDe(o) || {};
   const quando = R.em ? new Date(R.em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
   const cor = aut ? '#1b7f47' : '#b3261e';
   return `<div class="doc">${docHead('Aviso à empresa parceira', 'Nossa OS nº ' + pad(o.numero), dBR(today()), null)}
@@ -27346,33 +27370,33 @@ function docTercAviso(o) {
 }
 /* fila silenciosa (sem janela): a mensagem sai pelo número da empresa, como as demais da fila do WhatsApp */
 async function tercAvisoFila(o, k) {
-  const t = tercDe(o); if (!t) return false; const tel = parcTel(t.id);
+  const t = envDe(o); if (!t) return false; const tel = parcTel(t.id);
   if (!tel) { toast('A parceira não tem telefone no cadastro: o aviso não foi para a fila. Cadastre o WhatsApp dela.', 6000); return false; }
   const txt = tercAvisoTxt(o, k), dup = waqPend().find(x => x.aviso === 'terc' && x.ref && x.ref.id === o.id);
   const d = { tel, txt, ref: { kind: 'os', id: o.id }, destPapel: 'parc', cliente: parcNome(t.id), clienteId: '', por: OPID(), porNome: (typeof quem === 'function' ? quem(OPID()) : '') || '', at: Date.now(), status: 'fila', aviso: 'terc', avisoTipo: k };
   const ok = await save('envios', dup ? dup.id : uid(), dup ? { ...dup, ...d, at: dup.at, atualizadoEm: Date.now() } : d);
   return ok !== false;
 }
-async function tercRespostaAuto(x, escolha) { if (!tercDe(x)) return; const ok = await tercAvisoFila(x, escolha === 'aprova' ? 'aut' : 'canc'); if (ok) toast(escolha === 'aprova' ? 'Aviso de autorização para a parceira na fila do WhatsApp.' : 'Aviso de não autorização para a parceira na fila do WhatsApp.', 5000); }
+async function tercRespostaAuto(x, escolha) { if (!envDe(x)) return; const ok = await tercAvisoFila(x, escolha === 'aprova' ? 'aut' : 'canc'); if (ok) toast(escolha === 'aprova' ? 'Aviso de autorização para a parceira na fila do WhatsApp.' : 'Aviso de não autorização para a parceira na fila do WhatsApp.', 5000); }
 function osCancLinkMuda(o, R) { R = R || o.respAprov || {}; return { status: 'clicancel', historico: [...(o.historico || []), { st: 'clicancel', at: Date.now(), por: 'link', obs: 'Cliente cancelou pelo link' + (R.texto ? ' — recado: ' + R.texto : '') + '. Aguardando devolução.' }] }; }
-{ const _cancOB = osBody; osBody = function (o) { const h = _cancOB.apply(this, arguments); try { const R = o && o.respAprov; if (!R || !tercDe(o)) return h;
+{ const _cancOB = osBody; osBody = function (o) { const h = _cancOB.apply(this, arguments); try { const R = o && o.respAprov; if (!R || !envDe(o)) return h;
     const quando = R.em ? new Date(R.em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
     if (o.status === 'clicancel' && R.escolha === 'nao') return `<div class="banner warn" style="margin:0 0 10px;flex-wrap:wrap"><span class="grow" style="min-width:0">❌ <b>O cliente cancelou pelo link</b>${quando ? ' (' + quando + ')' : ''}. Situação: <b>aguardando devolução</b>.${R.texto ? ` Recado: “${esc(R.texto)}”` : ''} O aviso para a parceira já está na fila do WhatsApp da empresa.</span><button type="button" class="btn sm" data-act="terc-avisa" data-id="${o.id}">Ver o aviso à parceira</button></div>` + h;
     if (R.escolha === 'aprova' && ['aprovado', 'peca', 'execucao'].includes(o.status)) return `<p class="muted" style="font-size:.85rem;margin:0 0 8px">Cliente autorizou pelo link${quando ? ' (' + quando + ')' : ''}. O aviso de autorização para a parceira já está na fila do WhatsApp da empresa. <button type="button" class="lnk" data-act="terc-avisa" data-id="${o.id}">Ver o aviso</button></p>` + h;
     return h; } catch { return h; } }; }
 /* 37.48: fluxo com empresa parceira — cancelado ou aprovado no app (não só pelo link) avisa a parceira; cancelado → ela fecha e devolve até o dia seguinte;
    OS fica “aguardando devolução da parceira”; ao receber, dá baixa e avisa quem trouxe para retirar; a entrega final é a “Registrar devolução” (outra pessoa) */
-function tercAvisoStatus(n, st) { try { if (!st || !tercDe(n)) return; const k = st === 'clicancel' ? 'canc' : st === 'aprovado' ? 'aut' : ''; if (k) Promise.resolve(tercAvisoFila(n, k)).catch(e => console.warn('aviso à parceira', e)); } catch (e) { console.warn('aviso à parceira', e); } }
+function tercAvisoStatus(n, st) { try { if (!st || !envDe(n)) return; const k = st === 'clicancel' ? 'canc' : st === 'aprovado' ? 'aut' : ''; if (k) Promise.resolve(tercAvisoFila(n, k)).catch(e => console.warn('aviso à parceira', e)); } catch (e) { console.warn('aviso à parceira', e); } }
 function tercPendPerguntar(id) { const o = get('os', id); if (!o || o.tercRecEm || o.devolvidoEm) return;
-  openModal(`Devolução pela parceira — OS nº ${pad(o.numero)}`, `<p style="margin-top:0">O equipamento está com <b>${esc(parcNome(o.terc.id) || 'a empresa parceira')}</b>. Ela deve fechar e devolver até amanhã.</p><p class="muted" style="font-size:.85rem">Quando o equipamento chegar aqui, confirme o recebimento. Depois avisamos quem vai buscar.</p>`,
+  openModal(`Devolução pela parceira — OS nº ${pad(o.numero)}`, `<p style="margin-top:0">O equipamento está com <b>${esc(parcNome(o.env.id) || 'a empresa parceira')}</b>. Ela deve fechar e devolver até amanhã.</p><p class="muted" style="font-size:.85rem">Quando o equipamento chegar aqui, confirme o recebimento. Depois avisamos quem vai buscar.</p>`,
     `<button type="button" class="btn" data-act="close">Ainda não chegou</button><button type="button" class="btn primary" data-act="terc-recebido" data-id="${id}">📦 Recebi da parceira</button>`); }
-function docTercRecebido(o) { const t = tercDe(o) || {}, sem = o.tercRecSit === 'sem', e = S.empresa || {};
+function docTercRecebido(o) { const t = envDe(o) || {}, sem = o.tercRecSit === 'sem', e = S.empresa || {};
   return `<div class="doc">${docHead('Recebimento de empresa parceira', 'Nossa OS nº ' + pad(o.numero), 'Recebido em ' + tsBR(o.tercRecEm || Date.now()), null)}
     <div class="box grid" style="margin-top:8px"><div><span>Recebido de</span><b>${esc(parcNome(t.id) || 'Empresa parceira')}</b></div><div><span>OS na parceira</span>${t.os ? esc(t.os) : '—'}</div><div><span>Equipamento</span>${esc(osEquip(o))}</div><div><span>Situação</span><b>${sem ? 'Devolvido SEM conserto' : 'Recebido COM conserto'}</b></div></div>
     <p class="cl" style="margin-top:10px">Declaro que recebi de volta da empresa parceira acima o equipamento descrito, ${sem ? 'sem conserto' : 'com o conserto realizado'}, nesta data.</p>
     <div class="sig"><div>${esc(e.fantasia || 'Empresa')}${e.cnpj ? '<br>' + esc(e.cnpj) : ''}<br>Recebido por</div><div>${esc(parcNome(t.id) || 'Empresa parceira')}<br>Entregue por — nome e documento: ____________</div></div>
     ${docFoot()}</div>`; }
-function tercRecebidoAbrir(id) { const o = get('os', id); if (!o) return; const r0 = o.tercRet || {};
+function tercRecebidoAbrir(id) { const o = get('os', id); if (!o) return; const tb = tercDe(o) || {}, r0 = o.tercRet || { nome: parcNome(tb.id) || '', tel: parcTel(tb.id) || '' };
   const semC = OS_CANC.includes(o.status);
   openModal(`Recebido da parceira — OS nº ${pad(o.numero)}`, `<p style="margin-top:0">O equipamento voltou com ou sem conserto?</p><div class="ent-op"><label><input type="radio" name="tr-sit" value="com"${semC ? '' : ' checked'}> Com conserto</label><label><input type="radio" name="tr-sit" value="sem"${semC ? ' checked' : ''}> Sem conserto (devolvido)</label></div><p class="muted" style="font-size:.85rem">Quem vai buscar o equipamento aqui? Vamos avisar essa pessoa para retirar.</p><div class="fg">${field('Nome de quem trouxe / vai buscar', `<input id="tr-n" value="${esc(r0.nome || '')}" autocomplete="off">`)}${field('Telefone (WhatsApp, com DDD)', `<input id="tr-t" inputmode="tel" value="${esc(r0.tel || '')}" autocomplete="off">`)}</div><p class="muted" style="font-size:.85rem">O aviso para retirar vai para a fila do WhatsApp.</p>`,
     `<button type="button" class="btn" data-act="close">Cancelar</button><button type="button" class="btn primary" data-act="terc-recebido-ok" data-id="${id}">✅ Confirmar recebimento</button>`); }
@@ -27387,10 +27411,10 @@ ACT['terc-recebido-ok'] = async el => { const o = get('os', el.dataset.id); if (
   await save('envios', uid(), { tel, txt, ref: { kind: 'os', id: o.id }, destPapel: 'cli', cliente: nome, clienteId: '', por: OPID(), porNome: (typeof quem === 'function' ? quem(OPID()) : '') || '', at, status: 'fila', aviso: 'terc-ret' });
   toastOk(`OS ${pad(o.numero)}: recebido da parceira. Aviso para ${nome} na fila do WhatsApp.`); };
 /* quando a OS cancelada é de parceira: o “está levando agora?” vira “recebeu da parceira?” */
-{ const _devPerg0 = devolverPerguntar; devolverPerguntar = function (id) { const o = get('os', id); if (o && tercDe(o) && !o.devolvidoEm) return tercPendPerguntar(id); return _devPerg0.apply(this, arguments); }; }
+{ const _devPerg0 = devolverPerguntar; devolverPerguntar = function (id) { const o = get('os', id); if (o && envDe(o) && !o.devolvidoEm) return tercPendPerguntar(id); return _devPerg0.apply(this, arguments); }; }
 /* faixa na OS: pendência da parceira, recebimento e retirada, com as impressões ao alcance */
-{ const _tercPendOB = osBody; osBody = function (o) { const h = _tercPendOB.apply(this, arguments); try { if (!o || !tercDe(o) || o.devolvidoEm) return h;
-    const P = parcNome(o.terc.id) || 'a parceira', canc = OS_CANC.includes(o.status), btnImp = `<button type="button" class="btn sm" data-act="terc-avisa" data-id="${o.id}">🖨️ Aviso à parceira</button>`;
+{ const _tercPendOB = osBody; osBody = function (o) { const h = _tercPendOB.apply(this, arguments); try { if (!o || !envDe(o) || o.devolvidoEm) return h;
+    const P = parcNome(o.env.id) || 'a parceira', canc = OS_CANC.includes(o.status), btnImp = `<button type="button" class="btn sm" data-act="terc-avisa" data-id="${o.id}">🖨️ Aviso à parceira</button>`;
     if (!o.tercRecEm) return `<div class="banner ${canc ? 'warn' : 'info'}" style="margin:0 0 10px;flex-wrap:wrap"><span class="grow" style="min-width:0">📦 ${canc ? `<b>Aguardando a devolução da ${esc(P)}</b> (até amanhã).` : `Equipamento com a <b>${esc(P)}</b>.`} Quando chegar de volta, confirme o recebimento (com ou sem conserto).</span><button type="button" class="btn sm" data-act="terc-pend" data-id="${o.id}">Recebi da parceira</button>${btnImp}</div>` + h;
     const R = o.tercRet || {}, sem = o.tercRecSit === 'sem';
     return `<div class="banner info" style="margin:0 0 10px;flex-wrap:wrap"><span class="grow" style="min-width:0">✅ <b>Recebido da ${esc(P)}</b> em ${new Date(o.tercRecEm).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}, ${sem ? '<b>sem conserto</b>' : '<b>com conserto</b>'}.${sem ? ` Aguardando retirada por <b>${esc(R.nome || '')}</b>${R.tel ? ' · ' + esc(R.tel) : ''}.` : ' Entregue ao cliente pela OS (Entregue).'}</span><button type="button" class="btn sm" data-act="os-doc-terc-rec" data-id="${o.id}">🖨️ Recebimento da parceira</button>${btnImp}${sem ? `<button type="button" class="btn sm" data-act="os-devolver" data-id="${o.id}">📦 Registrar devolução</button>` : ''}</div>` + h;
@@ -27402,19 +27426,55 @@ function msgTercRet(o, sit, nome) { const E = (S.empresa || {}).fantasia || (S.e
 function msgTercEntregue(o, sit, nome) { const E = (S.empresa || {}).fantasia || (S.empresa || {}).razao || 'nossa loja', n1 = String(nome || '').split(' ')[0];
   return `Olá, ${n1}! Aqui é da *${E}*.\nO equipamento *${osEquip(o)}* (OS nº ${pad(o.numero)}) foi *DEVOLVIDO* ${sit === 'sem' ? 'sem conserto' : 'com conserto'}, nesta data. Obrigado!`; }
 /* aviso automático de entrega: vai para a pessoa que buscou (ou para o cliente, se for ele) */
-async function tercEntregaFila(o, sit, nome, tel) { tel = String(tel || '').replace(/\D/g, ''); if (!tercDe(o) || tel.length < 8) return false;
+async function tercEntregaFila(o, sit, nome, tel) { tel = String(tel || '').replace(/\D/g, ''); if (!envDe(o) || tel.length < 8) return false;
   return (await save('envios', uid(), { tel, txt: msgTercEntregue(o, sit, nome), ref: { kind: 'os', id: o.id }, destPapel: 'cli', cliente: nome || '', clienteId: '', por: OPID(), porNome: (typeof quem === 'function' ? quem(OPID()) : '') || '', at: Date.now(), status: 'fila', aviso: 'terc-ent' })) !== false; }
 /* entrega com conserto (status Entregue) avisa a pessoa que buscou */
-{ const _stEntS = osStSalvar; osStSalvar = async function (id, novoSt, obs) { const r = await _stEntS.apply(this, arguments); try { const o = get('os', id); if (novoSt === 'entregue' && o && tercDe(o) && o.tercRecEm && o.tercRet && !o.tercEntAvisoEm) { await tercEntregaFila(o, o.tercRecSit || 'com', o.tercRet.nome, o.tercRet.tel); await save('os', id, { ...get('os', id), tercEntAvisoEm: Date.now() }); } } catch (e) { console.warn('aviso entrega', e); } return r; }; }
+{ const _stEntS = osStSalvar; osStSalvar = async function (id, novoSt, obs) { const r = await _stEntS.apply(this, arguments); try { const o = get('os', id); if (novoSt === 'entregue' && o && envDe(o) && o.tercRecEm && o.tercRet && !o.tercEntAvisoEm) { await tercEntregaFila(o, o.tercRecSit || 'com', o.tercRet.nome, o.tercRet.tel); await save('os', id, { ...get('os', id), tercEntAvisoEm: Date.now() }); } } catch (e) { console.warn('aviso entrega', e); } return r; }; }
 /* prazo informado pela parceira, registrado na OS */
-ACT['terc-prazo'] = el => { const o = get('os', el.dataset.id); if (!o) return; openModal(`Prazo da parceira — OS nº ${pad(o.numero)}`, `<p style="margin-top:0">Em quantos dias a ${esc(parcNome(o.terc.id) || 'parceira')} disse que o equipamento fica pronto?</p>${field('Data prevista de conserto', `<input type="date" id="tp-d" value="${o.tercPrazo || ''}">`)}`,
+ACT['terc-prazo'] = el => { const o = get('os', el.dataset.id); if (!o) return; openModal(`Prazo da parceira — OS nº ${pad(o.numero)}`, `<p style="margin-top:0">Em quantos dias a ${esc(parcNome(o.env.id) || 'parceira')} disse que o equipamento fica pronto?</p>${field('Data prevista de conserto', `<input type="date" id="tp-d" value="${o.tercPrazo || ''}">`)}`,
   `<button type="button" class="btn" data-act="close">Cancelar</button><button type="button" class="btn primary" data-act="terc-prazo-ok" data-id="${o.id}">Salvar prazo</button>`); };
 ACT['terc-prazo-ok'] = async el => { const o = get('os', el.dataset.id); const d = (($('#tp-d') || {}).value || ''); if (!o || !d) { toast('Informe a data do prazo.'); return; } await save('os', o.id, { ...o, tercPrazo: d }); closeModal(); toastOk('Prazo registrado na OS.'); };
 setTimeout(() => { try { Object.assign(ACT_PERM, { 'terc-prazo': 'os', 'terc-prazo-ok': 'os' }); } catch { } }, 0);
-ACT['terc-avisa'] = el => { const o = get('os', el.dataset.id); if (o && tercDe(o)) showDoc('tercaviso', o); };
+/* 37.50 CORREÇÃO DE REGISTROS: toda OS entregue com valor precisa ter a cobrança ativa (débito em Contas a receber e na conta do cliente).
+   Restaura as cobranças de entrega canceladas por fechar a janela de recebimento, e lança as que nunca foram lançadas. Mostra a lista antes de aplicar. Roda uma vez. */
+function migDebitoPlano() { const L = [];
+  for (const o of S.os || []) { if (o.excluido || o.status !== 'entregue' || o.semCobranca || !(osValor(o) > 0.004)) continue;
+    const vs = (S.vendas || []).filter(v => v.osId === o.id); if (vs.some(v => !v.cancelada)) continue;
+    const canc = vs.filter(v => v.cancelada && v.daEntrega && !v.carneId && num(v.saldoAberto) > 0.004);
+    if (canc.length) L.push({ tipo: 'restaurar', os: o, v: canc[canc.length - 1] }); else if (!vs.length) L.push({ tipo: 'lancar', os: o }); }
+  return L; }
+/* 37.50 CORREÇÃO AUTOMÁTICA DE REGISTROS ANTIGOS (feita pelo próprio app, sem janela): toda OS entregue com valor tem a cobrança ativa,
+   em Contas a receber e na conta do cliente. Restaura a cobrança que foi cancelada ao fechar o recebimento e lança a que nunca foi lançada.
+   Cada uma ganha a linha no histórico da OS. Roda uma vez, quando um usuário com permissão de vendas abre o app. */
+async function migDebitoAplicar() { const L = migDebitoPlano(); let r = 0, l = 0, nv = nextNum('vendas');
+  for (const x of L) { try { if (x.tipo === 'restaurar') { const { cancelada, canceladaEm, canceladaPor, autorizadoPor, crnRemovidas, ...rest } = get('vendas', x.v.id) || x.v;
+        if (await save('vendas', x.v.id, { ...rest, cancelada: false, restauradaEm: Date.now(), restauradaPor: OPID() })) { const o = get('os', x.os.id) || x.os;
+          await save('os', o.id, { ...o, vendaId: x.v.id, historico: [...(o.historico || []), { st: 'cobr', at: Date.now(), por: OPID(), obs: `Entregue sem receber: ${brl(x.v.saldoAberto)} ficou em Contas a receber (venda nº ${pad(x.v.numero)})` }] }); r++; } }
+      else { const at = x.os.entregueEm || x.os.at || Date.now(); if (await osCobrancaCriar(get('os', x.os.id) || x.os, dayISO(at), { retro: true, at, numero: nv++ })) l++; } } catch (e) { console.warn('correção', e); } }
+  await save('ajustes', 'mig-debito-entrega', { feito: Date.now(), restauradas: r, lancadas: l, por: OPID() });
+  return { r, l }; }
+function migDebitoVerificar() { try { if (!S.loaded || !pode('vendas')) return; const f = (S.ajustes || []).find(x => x.id === 'mig-debito-entrega'); if (f && f.feito) return;
+    if (!migDebitoPlano().length) { save('ajustes', 'mig-debito-entrega', { feito: Date.now(), restauradas: 0, lancadas: 0, por: OPID() }); return; }
+    migDebitoAplicar(); }
+  catch (e) { console.warn('correção de cobranças', e); } }
+setTimeout(() => { try { ACT_PERM['mig-debito-ok'] = 'vendas'; } catch { } setTimeout(migDebitoVerificar, 6000); }, 0);
+/* 37.50 BAIXA POR PERDA OU CORTESIA: tira o saldo de Contas a receber, mas fica registrada no histórico do cliente, com o motivo e quem autorizou.
+   Só o superior faz direto; os outros pedem o nome e a senha de um superior (janela de senha do app). */
+ACT['venda-baixa-abrir'] = el => { const v = get('vendas', el.dataset.id); if (!v || v.cancelada || !(num(v.saldoAberto) > 0.004)) { toast('Esta venda não tem saldo em aberto.'); return; }
+  openModal(`Baixa por perda ou cortesia — venda nº ${pad(v.numero)}`, `<p style="margin-top:0">O saldo de <b>${brl(v.saldoAberto)}</b> sai de Contas a receber e fica registrado no histórico do cliente, com o motivo e quem autorizou.</p>
+    <div class="ent-op"><label><input type="radio" name="bx-m" value="perda" checked> Perda (não vai ser recebido)</label><label><input type="radio" name="bx-m" value="cortesia"> Cortesia</label></div>
+    ${field('Motivo (obrigatório)', '<textarea id="bx-o" rows="2" autocomplete="off"></textarea>')}`,
+    `<button type="button" class="btn" data-act="close">Cancelar</button><button type="button" class="btn primary" data-act="venda-baixa-ok" data-id="${v.id}">Confirmar baixa</button>`); };
+ACT['venda-baixa-ok'] = el => { const obs = (($('#bx-o') || {}).value || '').trim(); if (!obs) { toast('Escreva o motivo da baixa.'); $('#bx-o')?.focus(); return; }
+  const m = (document.querySelector('input[name=bx-m]:checked') || {}).value === 'cortesia' ? 'cortesia' : 'perda';
+  pedirSenha('baixa', 'Baixa por perda ou cortesia', async () => { const v = get('vendas', el.dataset.id); if (!v || v.cancelada) return; const valor = r2(num(v.saldoAberto)); if (!(valor > 0.004)) return;
+    const ok = await save('vendas', v.id, { ...v, saldoAberto: 0, saldoVenc: null, baixas: [...(v.baixas || []), { tipo: m, valor, obs, at: Date.now(), por: OPID(), autorizadoPor: AUT || OPID() }] });
+    if (ok) { closeAll(); toastOk(`Baixa registrada: ${brl(valor)} (${m}).`); } }); };
+setTimeout(() => { try { AJUDA['venda-baixa-abrir'] = 'Dá baixa no saldo em aberto por perda ou cortesia. Sai de Contas a receber, fica no histórico do cliente com o motivo e quem autorizou. Só o superior faz direto; os outros pedem o nome e a senha dele.'; AJUDA['venda-baixa-ok'] = 'Confirma a baixa por perda ou cortesia.'; } catch { } }, 0);
+ACT['terc-avisa'] = el => { const o = get('os', el.dataset.id); if (o && envDe(o)) showDoc('tercaviso', o); };
 setTimeout(() => { try { ACT_PERM['terc-avisa'] = 'os'; AJUDA['terc-avisa'] = 'Mostra o aviso para a empresa parceira (autorizado ou não autorizado, conforme a resposta do cliente), para imprimir ou enviar pelo WhatsApp. Não leva dados do cliente final.'; Object.assign(ACT_PERM, { 'terc-pend': 'os', 'terc-recebido': 'os', 'terc-recebido-ok': 'os' }); Object.assign(AJUDA, { 'terc-pend': 'Confirma o recebimento do equipamento devolvido pela empresa parceira e avisa quem vai buscar.', 'terc-recebido': 'Confirma o recebimento da parceira e pede quem vai buscar o equipamento.' }); } catch { } }, 0);
-ACT['os-doc-terc'] = el => { const o = get('os', el.dataset.id); if (o && tercDe(o)) showDoc('tercaviso', o); };
-ACT['os-doc-terc-rec'] = el => { const o = get('os', el.dataset.id); if (o && tercDe(o) && o.tercRecEm) showDoc('tercrec', o); };
+ACT['os-doc-terc'] = el => { const o = get('os', el.dataset.id); if (o && envDe(o)) showDoc('tercaviso', o); };
+ACT['os-doc-terc-rec'] = el => { const o = get('os', el.dataset.id); if (o && envDe(o) && o.tercRecEm) showDoc('tercrec', o); };
 setTimeout(() => { try { Object.assign(ACT_PERM, { 'terc-pend': 'os', 'terc-recebido': 'os', 'terc-recebido-ok': 'os', 'os-doc-terc': 'os', 'os-doc-terc-rec': 'os' }); Object.assign(AJUDA, { 'terc-pend': 'Confirma o recebimento do equipamento devolvido pela empresa parceira e avisa quem vai buscar.', 'terc-recebido': 'Confirma o recebimento da parceira e pede quem vai buscar o equipamento.' }); } catch { } }, 0);
 setTimeout(() => { try { ACT_PERM['terc-avisa'] = 'os'; AJUDA['terc-avisa'] = 'Mostra o aviso para a empresa parceira (autorizado ou não autorizado, conforme a resposta do cliente), para imprimir ou enviar pelo WhatsApp. Não leva dados do cliente final.'; } catch { } }, 0);
 </script>
