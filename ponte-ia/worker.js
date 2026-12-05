@@ -1,4 +1,6 @@
 // Ponte única da Bancada Sistemas (IA, senha mestre e agenda Google das empresas).
+// Versão 7.12: junta a 7.11 com as mudanças feitas só na cópia 7.8 (resposta “parcpronto” da devolução pela parceira e pergunta do motivo quando o cliente não aprova).
+// Versão 7.11: cópia de segurança diária no Google Drive (rota /backup), pedido do acesso ao Drive na ligação do Google, e mensagem que explica a recusa do Drive ao criar a pasta.
 // Atende todos os sistemas e todas as empresas: cada empresa tem a sua chave
 // guardada como segredo KEY_<CODIGO> (ex.: KEY_RKINFORMATICA).
 // A senha mestre do desenvolvedor fica no segredo MESTRE (vale para todas as empresas).
@@ -20,7 +22,11 @@
 // bloqueia mais quem já entrou antes: confere a assinatura do login (chaves públicas do Google) e se esse usuário já
 // foi aprovado pelo Firebase nos últimos 30 dias (anotado no KV AGENDA). Assim o link do PDF e a agenda continuam funcionando.
 const ORIGENS = ['https://bancada-sistemas.github.io'];
-const PONTE_VERSAO = '7.8';
+const PONTE_VERSAO = '7.12';
+/* v7.9 (27/11/2026): NAVEGADOR DA EQUIPE. Um usuário logado no aplicativo pode marcar o navegador dele como “da equipe”
+   (/eq/codigo → abre /eq/m/<código> nesse navegador; a ponte grava um cookie assinado só desta ponte, por 1 ano).
+   Quando um link de resposta (/r/…) é aberto nesse navegador, a página avisa “Você é da equipe — está respondendo em nome do cliente?”
+   e a resposta vai com o nome de quem respondeu (porEquipe / navEquipe). A chave da assinatura fica guardada no KV AGENDA (eqkey). */
 /* v7.8 (20/11/2026): pesquisa em segundo plano. O aplicativo manda ?job=<código> (resumo do pedido). Mesmo que o celular feche o
    aplicativo no meio da pesquisa, a ponte termina a pergunta à IA e guarda a resposta por 1 hora no KV AGENDA ('job:EMPRESA:código').
    Ao refazer a mesma pesquisa, o aplicativo pergunta antes em /job/ver e usa a resposta guardada, sem gastar a IA de novo.
@@ -233,6 +239,16 @@ async function banco(env, cod, acao, d, origem) {
   throw new Error('Ação desconhecida: ' + acao);
 }
 
+/* 7.10: backup diário no Google Drive — data de hoje no horário de Recife */
+const diaBR = () => new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
+/* 7.11: explica a recusa do Google ao criar a pasta da cópia (antes a mensagem não dizia o motivo) */
+function explicaDrive(j, status) {
+  const e = (j && j.error) || {}, motivo = JSON.stringify(e.errors || []) + ' ' + (e.message || '') + ' ' + (e.status || '');
+  if (/accessNotConfigured|has not been used|is disabled/i.test(motivo)) return 'O Google Drive não está ligado no projeto do Google desta empresa. Ligue a “Google Drive API” nesse projeto e tente de novo.';
+  if (/storageQuotaExceeded|quotaExceeded|rateLimitExceeded|userRateLimitExceeded/i.test(motivo)) return 'O Google Drive da empresa está sem espaço ou com o limite de uso estourado. Libere espaço no Drive ou tente mais tarde.';
+  if (/insufficientPermissions|insufficient authentication scopes|PERMISSION_DENIED/i.test(motivo) || status === 401 || status === 403) return 'Falta permissão para o Drive. Toque em Ligar agenda do Google e marque também o Drive.';
+  return 'Não consegui criar a pasta no Drive.';
+}
 export default {
   async fetch(req, env, ctx) {
     ENV_ATUAL = env;
@@ -273,6 +289,44 @@ export default {
     }
 
     // Documentos por link (PDF do WhatsApp): guarda 90 dias no KV AGENDA
+    /* 7.10: cópia de segurança do sistema no Google Drive (uma por dia, pasta da empresa, últimas 30) */
+    if (rota === '/backup' && req.method === 'POST' && liberada) {
+      let b = {}; try { b = await req.json(); } catch { }
+      if (!empresa || !/^[a-z0-9-]{2,30}$/.test(b.sistema || '') || !(await usuarioOk(empresa, b.sistema, b.idToken))) return json({ bkp: true, erro: 'Sem permissão: entre no sistema da empresa.', detalhe: MOTIVO_USU }, 403);
+      if (!env.AGENDA) return json({ bkp: true, erro: 'Falta ligar o KV AGENDA nesta ponte.' }, 500);
+      const hoje = diaBR();
+      const autorizado = !!((JSON.parse((await env.AGENDA.get('rt:' + empresa)) || 'null') || {}).drive);
+      if (b.apenasVer) return json({ bkp: true, ja: (await env.AGENDA.get('bkp:dia:' + empresa)) === hoje, autorizado, dia: hoje });
+      if ((await env.AGENDA.get('bkp:dia:' + empresa)) === hoje) return json({ bkp: true, ok: true, ja: true, dia: hoje });
+      const rec = JSON.parse((await env.AGENDA.get('rt:' + empresa)) || 'null');
+      if (!rec || !rec.drive) return json({ bkp: true, erro: 'O Google Drive ainda não foi autorizado. Toque em Ligar agenda do Google e autorize também o Drive.' }, 412);
+      const tok = await tokenGoogle(env, empresa);
+      if (!tok) return json({ bkp: true, erro: 'Não consegui acessar o Google. Ligue a agenda do Google de novo.' }, 412);
+      const txt = String(b.dados || ''); if (!txt || txt.length > 60e6) return json({ bkp: true, erro: 'Cópia vazia ou grande demais.' }, 400);
+      const G = (u, o = {}) => fetch('https://www.googleapis.com/drive/v3/' + u, { ...o, headers: { Authorization: 'Bearer ' + tok, ...(o.headers || {}) } });
+      let pasta = await env.AGENDA.get('bkp:pasta:' + empresa);
+      if (pasta) { const r = await G('files/' + pasta + '?fields=id,trashed'); const j = r.ok ? await r.json() : null; /* só recria se a pasta sumiu (404) ou foi para a lixeira; erro passageiro não cria pasta nova */ if (r.status === 404 || (j && j.trashed)) pasta = null; }
+      if (!pasta) {
+        const r = await G('files', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'Backup Bancada - ' + empresa, mimeType: 'application/vnd.google-apps.folder' }) });
+        const j = await r.json().catch(() => null); if (!j || !j.id) return json({ bkp: true, erro: explicaDrive(j, r.status), detalhe: ((j && j.error && j.error.message) || '') }, 502);
+        pasta = j.id; await env.AGENDA.put('bkp:pasta:' + empresa, pasta);
+      }
+      const sup = String(b.supervisor || '').trim().toLowerCase();
+      if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(sup) && (await env.AGENDA.get('bkp:sup:' + empresa + ':' + sup)) !== '1') {
+        const r = await G('files/' + pasta + '/permissions?sendNotificationEmail=false', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'user', role: 'reader', emailAddress: sup }) });
+        if (r.ok) await env.AGENDA.put('bkp:sup:' + empresa + ':' + sup, '1');
+      }
+      const nome = 'bancada-' + empresa.toLowerCase() + '-' + hoje + '.json';
+      const fr = 'bkp' + b64u(crypto.getRandomValues(new Uint8Array(12)));
+      const corpo = '--' + fr + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' + JSON.stringify({ name: nome, parents: [pasta] }) + '\r\n--' + fr + '\r\nContent-Type: application/json\r\n\r\n' + txt + '\r\n--' + fr + '--';
+      const up = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id', { method: 'POST', headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'multipart/related; boundary=' + fr }, body: corpo });
+      const uj = await up.json().catch(() => null);
+      if (!uj || !uj.id) return json({ bkp: true, erro: 'O Drive não aceitou o arquivo.', detalhe: (uj && uj.error && uj.error.message) || '' }, 502);
+      await env.AGENDA.put('bkp:dia:' + empresa, hoje);
+      const L = await (await G('files?q=' + encodeURIComponent("'" + pasta + "' in parents and trashed = false") + '&orderBy=createdTime%20desc&fields=files(id,name)&pageSize=200')).json().catch(() => ({ files: [] }));
+      for (const f of (L.files || []).slice(30)) await G('files/' + f.id, { method: 'DELETE' });
+      return json({ bkp: true, ok: true, dia: hoje, arquivo: nome });
+    }
     if (rota === '/doc/ping') return json({ doc: true, kv: !!env.AGENDA, versao: 6 });
     if (rota === '/doc') {
       if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
@@ -411,13 +465,36 @@ export default {
       }
       if (rota === '/resp/lidas') { for (const k of (b.chaves || []).slice(0, 100)) if (String(k).startsWith('rspn:' + empresa + ':')) await env.AGENDA.delete(String(k)); return json({ ok: true }); }
     }
+    /* v7.9: navegador da equipe */
+    const eqChave = async () => { let k = await env.AGENDA.get('eqkey'); if (!k) { k = b64u(crypto.getRandomValues(new Uint8Array(32))); await env.AGENDA.put('eqkey', k); } return crypto.subtle.importKey('raw', new TextEncoder().encode(k), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']); };
+    const eqAssina = async t => b64u(await crypto.subtle.sign('HMAC', await eqChave(), new TextEncoder().encode(t)));
+    const eqLer = async (emp) => { try { const ck = req.headers.get('Cookie') || '', m = ck.match(new RegExp('(?:^|;\\s*)beq_' + emp + '=([^;]+)')); if (!m) return ''; const [p, sg] = m[1].split('.'); if (!p || !sg || (await eqAssina(p)) !== sg) return ''; const o = JSON.parse(new TextDecoder().decode(b64uDec(p))); return o && o.e === emp && o.x > Date.now() ? String(o.n || 'Equipe') : ''; } catch { return ''; } };
+    if (rota === '/eq/codigo') {
+      if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
+      if (req.method !== 'POST' || !liberada) return json({ erro: 'acesso negado' }, 403);
+      if (!env.AGENDA) return json({ erro: 'Falta ligar o KV AGENDA nesta ponte.' }, 500);
+      let b = {}; try { b = await req.json(); } catch { }
+      if (!empresa || !/^[a-z0-9-]{2,30}$/.test(b.sistema || '') || !(await usuarioOk(empresa, b.sistema, b.idToken))) return json({ erro: 'Sem permissão: entre no sistema da empresa.', detalhe: MOTIVO_USU }, 403);
+      const cod = b64u(crypto.getRandomValues(new Uint8Array(15))); await env.AGENDA.put('eqc:' + cod, JSON.stringify({ e: empresa, n: String(b.nome || 'Equipe').slice(0, 60), emp: String(b.empNome || '').slice(0, 80) }), { expirationTtl: 300 });
+      return json({ url: url.origin + '/eq/m/' + cod });
+    }
+    if (rota === '/eq/ping') return json({ eq: true, versao: 1 });
+    if (rota.startsWith('/eq/m/')) {
+      const cod = rota.split('/')[3] || '', H = (t, s = 200, ex = {}) => new Response(t, { status: s, headers: { 'Content-Type': 'text/html; charset=utf-8', 'X-Robots-Tag': 'noindex', 'Cache-Control': 'no-store', ...ex } });
+      const pg = c => `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Navegador da equipe</title><style>body{font-family:system-ui,sans-serif;background:#f4f5f7;color:#16181d;margin:0;padding:16px}main{max-width:460px;margin:0 auto;background:#fff;border-radius:14px;padding:20px;box-shadow:0 2px 10px rgba(0,0,0,.06)}.ok{background:#e8f6ee;border:1px solid #9fd8b5;border-radius:10px;padding:12px}</style></head><body><main>${c}</main></body></html>`;
+      const v = /^[A-Za-z0-9_-]{15,30}$/.test(cod) && env.AGENDA ? await env.AGENDA.get('eqc:' + cod) : null;
+      if (!v) return H(pg('<h1>Código vencido</h1><p>Volte ao aplicativo e toque de novo em “Marcar este navegador”.</p>'), 404);
+      await env.AGENDA.delete('eqc:' + cod); const o = JSON.parse(v), p = b64u(new TextEncoder().encode(JSON.stringify({ e: o.e, n: o.n, x: Date.now() + 365 * 864e5 }))), sg = await eqAssina(p);
+      const es = t => String(t || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+      return H(pg(`<h1>Pronto!</h1><div class="ok">Este navegador ficou marcado como da equipe${o.emp ? ' de <b>' + es(o.emp) + '</b>' : ''} (<b>${es(o.n)}</b>).</div><p>Quando um link de resposta (aprovação, retirada…) for aberto <b>neste navegador</b>, a página vai perguntar se você está respondendo em nome do cliente, e o aplicativo registra o seu nome.</p><p style="color:#666;font-size:.9em">Pode fechar esta aba.</p>`), 200, { 'Set-Cookie': `beq_${o.e}=${p}.${sg}; Path=/; Max-Age=${365 * 86400}; Secure; HttpOnly; SameSite=Lax` });
+    }
     if (rota.startsWith('/r/')) {
       const id = rota.split('/')[2] || '', H = (t, s = 200) => new Response(t, { status: s, headers: { 'Content-Type': 'text/html; charset=utf-8', 'X-Robots-Tag': 'noindex', 'Cache-Control': 'no-store' } });
       const v = /^[A-Za-z0-9_-]{20,40}$/.test(id) && env.AGENDA ? await env.AGENDA.get('rsp:' + id) : null;
       const esc = t => String(t || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
       const pagina = (emp, corpo) => `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(emp || 'Resposta')}</title><style>body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#f4f5f7;color:#16181d;margin:0;padding:16px}main{max-width:460px;margin:0 auto;background:#fff;border-radius:14px;padding:20px;box-shadow:0 2px 10px rgba(0,0,0,.08)}h1{font-size:1.15rem;margin:0 0 4px}p{line-height:1.5}.m{color:#5b6270;font-size:.92rem}label{display:flex;gap:10px;align-items:center;border:1px solid #d7dbe2;border-radius:10px;padding:12px;margin:8px 0;font-size:1rem;cursor:pointer}input[type=date],textarea{width:100%;box-sizing:border-box;font:inherit;padding:10px;border:1px solid #d7dbe2;border-radius:10px;margin-top:6px}button{width:100%;margin-top:14px;padding:14px;border:0;border-radius:10px;background:#1d4ed8;color:#fff;font-size:1rem;font-weight:600}.ok{background:#e8f6ee;border-radius:10px;padding:14px}</style></head><body><main>${corpo}</main></body></html>`;
       if (!v) return H(pagina('', '<h1>Link expirado</h1><p>Este link de resposta não vale mais. Responda pelo WhatsApp da empresa, por favor.</p>'), 404);
-      const r = JSON.parse(v);
+      const r = JSON.parse(v), eqNome = await eqLer(r.empresa);
       const OPC = { retirada: [['data', 'Vou buscar no dia:'], ['ja', 'Já busquei'], ['falar', 'Preciso falar com vocês']], aprovacao: [['aprova', 'Aprovo o serviço'], ['nao', 'Não aprovo'], ['duvida', 'Tenho uma dúvida']], preventiva: [['data', 'Quero agendar para o dia:'], ['nao', 'Agora não'], ['falar', 'Quero falar com vocês']], parcpronto: [['pronto', 'Equipamento pronto para devolução'], ['duvida', 'Tenho uma dúvida']] }[r.tipo] || [];
       const PERG = { retirada: 'Quando você vem buscar o seu equipamento?', aprovacao: 'Você aprova o serviço?', preventiva: 'Vamos agendar a manutenção preventiva?', parcpronto: 'O equipamento já está pronto para devolução?' }[r.tipo] || 'Sua resposta';
       if (req.method === 'POST') {
@@ -425,14 +502,15 @@ export default {
         const esc1 = String(f.get('escolha') || ''), data = String(f.get('data') || ''), texto = String(f.get('texto') || '').slice(0, 600);
         if (!OPC.some(o => o[0] === esc1)) return H(pagina(r.empNome, '<h1>Escolha uma opção</h1><p><a href="">Voltar</a></p>'), 400);
         if (esc1 === 'data' && !/^\d{4}-\d{2}-\d{2}$/.test(data)) return H(pagina(r.empNome, '<h1>Escolha a data</h1><p>Toque em voltar e escolha o dia no calendário.</p>'), 400);
-        r.resposta = { escolha: esc1, data: esc1 === 'data' ? data : '', texto, em: Date.now() };
+        r.resposta = { escolha: esc1, data: esc1 === 'data' ? data : '', texto, em: Date.now(), ...(eqNome ? { navEquipe: eqNome, ...(f.get('emnome') === '1' ? { porEquipe: eqNome } : {}) } : {}) };
         await env.AGENDA.put('rsp:' + id, JSON.stringify(r), { expirationTtl: Math.max(60, Math.round((r.expira - Date.now()) / 1000)) });
         await env.AGENDA.put('rspn:' + r.empresa + ':' + Date.now() + ':' + id, '1', { expirationTtl: 60 * 60 * 24 * 30 });
         const txt = OPC.find(o => o[0] === esc1)[1].replace(/:$/, '') + (esc1 === 'data' ? ' ' + data.split('-').reverse().join('/') : '');
+        if (r.resposta.porEquipe) return H(pagina(r.empNome, `<h1>Registrado</h1><div class="ok">Resposta <b>${esc(txt)}</b> registrada em nome do cliente por <b>${esc(eqNome)}</b>.</div>`));
         return H(pagina(r.empNome, `<h1>Obrigado${r.cliente ? ', ' + esc(r.cliente.split(' ')[0]) : ''}!</h1><div class="ok"><b>${esc(r.empNome || 'A empresa')}</b> recebeu a sua resposta: <b>${esc(txt)}</b>.</div><p class="m">Se mudar de ideia, abra este link de novo e responda outra vez.</p>`));
       }
       const hoje = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10), ja = r.resposta;
-      return H(pagina(r.empNome, `<h1>${esc(r.empNome || 'Resposta')}</h1><p class="m">${esc(r.titulo)}</p><p><b>${esc(PERG)}</b></p>${ja ? '<p class="m">Você já respondeu. Pode mudar a resposta abaixo.</p>' : ''}<form method="post">${OPC.map(([k, t], i) => `<label><input type="radio" name="escolha" value="${k}"${i === 0 ? ' checked' : ''}> ${esc(t)}</label>${k === 'data' ? `<input type="date" name="data" min="${hoje}">` : ''}`).join('')}<p class="m" id="rot" style="margin-bottom:0">Quer deixar um recado? (opcional)</p><textarea id="txt" name="texto" rows="3" maxlength="600"></textarea><button type="submit">Enviar resposta</button></form><script>(function(){var t=document.getElementById("txt"),p=document.getElementById("rot");function f(){var n=document.querySelector("input[name=escolha]:checked");var c=!!n&&n.value==="nao";p.textContent=c?"Por que você vai cancelar? Conte o motivo para nós.":"Quer deixar um recado? (opcional)";t.required=c;}document.querySelectorAll("input[name=escolha]").forEach(function(x){x.addEventListener("change",f)});f();})();</script>${r.empTel ? `<p class="m">Dúvidas: ${esc(r.empTel)}</p>` : ''}`));
+      return H(pagina(r.empNome, `<h1>${esc(r.empNome || 'Resposta')}</h1><p class="m">${esc(r.titulo)}</p><p><b>${esc(PERG)}</b></p>${ja ? '<p class="m">Você já respondeu. Pode mudar a resposta abaixo.</p>' : ''}<form method="post">${eqNome ? `<div style="background:#fff7e0;border:1px solid #f0c96a;border-radius:10px;padding:10px 12px;margin:0 0 12px">🔒 Este navegador é da <b>equipe</b> (${esc(eqNome)}).<br><label style="margin-top:6px"><input type="checkbox" name="emnome" value="1" checked> Estou respondendo <b>em nome do cliente</b> (fica registrado o meu nome)</label></div>` : ''}${OPC.map(([k, t], i) => `<label><input type="radio" name="escolha" value="${k}"${i === 0 ? ' checked' : ''}> ${esc(t)}</label>${k === 'data' ? `<input type="date" name="data" min="${hoje}">` : ''}`).join('')}<p class="m" id="rot" style="margin-bottom:0">Quer deixar um recado? (opcional)</p><textarea id="txt" name="texto" rows="3" maxlength="600"></textarea><button type="submit">Enviar resposta</button></form><script>(function(){var t=document.getElementById("txt"),p=document.getElementById("rot");function f(){var n=document.querySelector("input[name=escolha]:checked");var c=!!n&&n.value==="nao";p.textContent=c?"Por que você vai cancelar? Conte o motivo para nós.":"Quer deixar um recado? (opcional)";t.required=c;}document.querySelectorAll("input[name=escolha]").forEach(function(x){x.addEventListener("change",f)});f();})();</script>${r.empTel ? `<p class="m">Dúvidas: ${esc(r.empTel)}</p>` : ''}`));
     }
 
     // Agenda Google da empresa
@@ -446,7 +524,7 @@ export default {
         const volta = String(b.volta || ''); if (!volta.startsWith(ORIGENS[0] + '/')) return json({ erro: 'endereço de volta inválido' }, 400);
         const est = b64u(new TextEncoder().encode(JSON.stringify({ e: empresa, s: b.sistema, v: volta, t: Date.now() })));
         const state = est + '.' + await assinar(est, env.GOOGLE_SECRET);
-        const p = new URLSearchParams({ client_id: env.GOOGLE_ID, redirect_uri: url.origin + '/google/retorno', response_type: 'code', scope: 'https://www.googleapis.com/auth/contacts openid email', access_type: 'offline', prompt: 'consent', include_granted_scopes: 'true', state });
+        const p = new URLSearchParams({ client_id: env.GOOGLE_ID, redirect_uri: url.origin + '/google/retorno', response_type: 'code', scope: 'https://www.googleapis.com/auth/contacts https://www.googleapis.com/auth/drive.file openid email', access_type: 'offline', prompt: 'consent', include_granted_scopes: 'true', state });
         const e = await empresaCfg(empresa, b.sistema); if (e.login) p.set('login_hint', e.login);
         return json({ url: 'https://accounts.google.com/o/oauth2/v2/auth?' + p });
       }
@@ -461,7 +539,7 @@ export default {
         let email = ''; try { email = JSON.parse(new TextDecoder().decode(de64u(j.id_token.split('.')[1]))).email || ''; } catch { }
         const e = await empresaCfg(st.e, st.s);
         if (e.login && email && email.toLowerCase() !== String(e.login).toLowerCase()) return volta(false, 'entre com o Gmail da empresa (' + e.login + '), não com ' + email);
-        await env.AGENDA.put('rt:' + st.e, JSON.stringify({ rt: await cifrar(j.refresh_token, env.GOOGLE_SECRET), email, em: Date.now() }));
+        await env.AGENDA.put('rt:' + st.e, JSON.stringify({ rt: await cifrar(j.refresh_token, env.GOOGLE_SECRET), email, em: Date.now(), drive: /drive\.file/.test(j.scope || '') }));
         CACHE_TOK.delete(st.e); return volta(true);
       }
       if (rota === '/google/api' && req.method === 'POST' && liberada) {
@@ -504,7 +582,7 @@ export default {
           : 'FALTA o segredo KEY_' + empresa + ' nesta ponte.')
         + '\n' + await (async () => { const p = String(env.MODELO || MODELO_PADRAO); let a = null; try { a = empresa && env.AGENDA ? JSON.parse((await env.AGENDA.get('modelo:' + empresa)) || 'null') : null; } catch { } return 'Modelo da IA: ' + p + (env.MODELO ? '' : ' (automático: sempre o Flash mais novo)') + (a && a.de === p ? ' — trocado sozinho para ' + a.nome + ' em ' + new Date(a.em).toLocaleDateString('pt-BR') : '') + await (async () => { let t = null; try { t = empresa && env.AGENDA ? JSON.parse((await env.AGENDA.get('modelo-tmp:' + empresa)) || 'null') : null; } catch { } return t && t.de === p ? ' — por 1 hora usando ' + t.nome + ' (o principal estava sobrecarregado ou sem limite)' : ''; })() + ' · ponte versão ' + PONTE_VERSAO + '.'; })()
         + '\n' + (env.MESTRE ? 'Senha mestre: configurada.' : 'Senha mestre: FALTA o segredo MESTRE.')
-        + '\n' + (env.AGENDA ? 'Pesquisa em segundo plano: ok (versão 7.8).' : 'Pesquisa em segundo plano: FALTA o KV AGENDA.')
+        + '\n' + (env.AGENDA ? 'Pesquisa em segundo plano: ok (versão 7.12).' : 'Pesquisa em segundo plano: FALTA o KV AGENDA.')
         + '\n' + (env.AGENDA ? 'Documentos por link (PDF no WhatsApp): ok.' : 'Documentos por link: FALTA o KV AGENDA.')
         + '\n' + (env.AGENDA && (env.BANCO_SEGREDO || env.MESTRE) ? 'Boleto bancário: pronto para guardar as chaves dos bancos (versão 6).' : 'Boleto bancário: FALTA o KV AGENDA ou o segredo BANCO_SEGREDO/MESTRE.')
         + '\n' + (env.GOOGLE_ID && env.GOOGLE_SECRET && env.AGENDA ? 'Agenda Google: configurada.' : 'Agenda Google: FALTA ' + [!env.GOOGLE_ID && 'GOOGLE_ID', !env.GOOGLE_SECRET && 'GOOGLE_SECRET', !env.AGENDA && 'o KV AGENDA'].filter(Boolean).join(', ') + '.');
