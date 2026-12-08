@@ -884,7 +884,7 @@ body #modals .ov:has(>.sheet.ftc-sheet),body:not(.sem-op) #modals .ov:has(>.shee
 .steps span.done{background:var(--accent-soft);color:var(--accent);border-color:transparent}
 .steps span.now{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 /* 41.2: em celular estreito (360 px) "Aguardando" quebrava no meio na situação do orçamento: letra e margem menores, quebra só como último recurso */
-.fp-box{margin:6px 0 8px;padding:8px 10px;border:1px solid var(--accent);border-radius:10px;background:var(--accent-soft);font-size:.9rem}.fp-vazio{color:var(--muted)}.fp-l{display:flex;gap:8px;align-items:center;margin:4px 0}.fp-l .grow{flex:1;min-width:0;overflow-wrap:break-word}.fp-d{color:var(--muted);font-size:.85rem}.fp-t{margin-bottom:2px}.fp-a{margin-top:6px}.fp-o summary{cursor:pointer;color:var(--muted);font-size:.85rem;margin-top:4px}
+.fav-pag{margin:6px 0 8px;padding:8px 10px;border:1px solid var(--accent);border-radius:10px;background:var(--accent-soft);font-size:.9rem}.fav-pag:empty{display:none}.fav-vazio{color:var(--muted)}.fav-l{display:flex;gap:8px;align-items:center;margin:4px 0}.fav-l .grow{flex:1;min-width:0;overflow-wrap:break-word}.fav-d{color:var(--muted);font-size:.85rem}.fav-t{margin-bottom:2px}.fav-a{margin-top:6px}.fav-o summary{cursor:pointer;color:var(--muted);font-size:.85rem;margin-top:4px}.fav-pag button{padding:6px 10px}
 @media (max-width:420px){.osv-steps button{font-size:.76rem;padding:7px 3px;overflow-wrap:break-word}}
 .tests{display:flex;flex-direction:column;gap:6px}
 .trow{display:grid;grid-template-columns:minmax(0,1.2fr) 130px minmax(0,1fr);gap:6px;align-items:center}
@@ -2827,10 +2827,10 @@ function avisoSemNuvem() {
 /* Versão: APP_VER é o número que aparece para as pessoas (uma versão por dia de atualizações: 15/10 = 1 … 01/11 = 12).
    APP_BUILD sobe a cada publicação e é o que os aparelhos comparam para baixar a versão nova.
    Compatibilidade com aparelhos que ainda estão nas versões antigas (que procuram o texto "const APP_VER = número;"): const APP_VER = 99999; */
-const APP_VER = 41, APP_BUILD = 622;
+const APP_VER = 42, APP_BUILD = 623;
 /* v415: número que as pessoas veem = versão do DIA + ponto + nº da atualização do dia (ex.: 18.1, 18.2…; no dia seguinte 19.1).
    APP_BUILD continua só por dentro (os aparelhos comparam por ele para baixar a versão nova). */
-const APP_SUB = 3, APP_ROT = APP_VER + '.' + APP_SUB;
+const APP_SUB = 1, APP_ROT = APP_VER + '.' + APP_SUB;
 /* 39.15: regra do aplicativo — ao entrar num campo de texto ou número, o cursor vai para o FIM do que já está escrito (depois do último caractere), e não no começo nem selecionando tudo */
 document.addEventListener('focusin', e => { const t = e.target; if (!t || !t.matches || !t.matches('input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=button]):not([type=submit]):not([type=date]):not([type=hidden]):not([type=range]):not([type=color]):not([type=time]), textarea')) return;
   setTimeout(() => { if (document.activeElement !== t) return; try { const n = (t.value || '').length; t.setSelectionRange(n, n); } catch { } }, 0); }, true);
@@ -11337,27 +11337,29 @@ const favFormas = (f, u) => { const o = favDono(f, u); if (!o) return null; cons
 const favCopia = r => r.tipo === 'PIX' ? (r.chave || '') : [r.banco, r.agencia ? 'ag. ' + r.agencia : '', r.conta ? 'conta ' + r.conta : '', r.titular].filter(Boolean).join(' · ');
 const favRotulo = r => r.tipo === 'PIX' ? 'PIX' + (r.tipoChave ? ' (' + r.tipoChave + ')' : '') : r.tipo + (r.banco ? ' · ' + r.banco : '');
 const favDet = r => [r.tipo === 'PIX' ? (r.chave || '') : [r.agencia ? 'ag. ' + r.agencia : '', r.conta ? 'conta ' + r.conta : ''].filter(Boolean).join(' · '), r.titular ? 'titular: ' + r.titular : '', r.obs || ''].filter(Boolean).join(' · ');
-const favLinha = (r, pr) => `<div class="fp-l"><span class="grow"><b>${esc(favRotulo(r))}</b>${pr ? ' <span class="chip ok">principal</span>' : ''}<br><span class="fp-d">${esc(favDet(r))}</span></span>${favCopia(r) ? `<button type="button" class="btn sm" data-act="copiar-txt" data-v="${esc(favCopia(r))}">Copiar</button>` : ''}</div>`;
+const favLinha = (r, pr) => `<div class="fav-l"><span class="grow"><b>${esc(favRotulo(r))}</b>${pr ? ' <span class="chip ok">principal</span>' : ''}<br><span class="fav-d">${esc(favDet(r))}</span></span>${favCopia(r) ? `<button type="button" class="btn sm" data-act="copiar-txt" data-v="${esc(favCopia(r))}">Copiar</button>` : ''}</div>`;
 function favPagInner(f, u, id, modo) {
-  const F = favFormas(f, u); if (!F) return '';
+  const F = favFormas(f, u); if (!F) return modo === 'view' ? '<span class="muted">Escolha um fornecedor ou parceiro cadastrado para ver os dados.</span>' : '';
   const nome = u ? funcNome(u) : fnN(F.o);
-  if (!F.L.length) return `<div class="fp-vazio">Sem forma de pagamento cadastrada para ${esc(nome)} <small class="muted">(cadastro → Formas de pagamento)</small></div>`;
+  if (!F.L.length) return `<div class="fav-vazio">Sem forma de pagamento cadastrada para ${esc(nome)} <small class="muted">(cadastro → Formas de pagamento)</small></div>`;
   if (modo === 'card') return `<b>Pagar por: ${esc(favRotulo(F.P))}</b> <span class="muted">${esc(favDet(F.P))}</span>${F.outras.length ? ` <span class="chip">+ ${F.outras.length} outra${F.outras.length > 1 ? 's' : ''}</span>` : ''}`;
   const ordem = id ? `<button type="button" class="btn sm" data-act="desp-ordem" data-id="${esc(id)}">${ic('print')}Imprimir ordem de pagamento</button>` : '';
-  if (modo === 'pagar') return `<div class="fp-t">Pagar ${esc(nome)} por <b>${esc(favRotulo(F.P))}</b> <small class="muted">(forma principal)</small></div>${favLinha(F.P, false)}${F.outras.length ? `<details class="fp-o"><summary>Outras formas cadastradas (${F.outras.length})</summary>${F.outras.map(r => favLinha(r, false)).join('')}</details>` : ''}${ordem ? `<div class="fp-a">${ordem}</div>` : ''}`;
-  return `<div class="fp-t">Formas de pagamento de ${esc(nome)}</div>${F.L.map(r => favLinha(r, r === F.P)).join('')}${ordem ? `<div class="fp-a">${ordem}</div>` : ''}`;
+  if (modo === 'pagar') return `<div class="fav-t">Pagar ${esc(nome)} por <b>${esc(favRotulo(F.P))}</b> <small class="muted">(forma principal)</small></div>${favLinha(F.P, false)}${F.outras.length ? `<details class="fav-o"><summary>Outras formas cadastradas (${F.outras.length})</summary>${F.outras.map(r => favLinha(r, false)).join('')}</details>` : ''}${ordem ? `<div class="fav-a">${ordem}</div>` : ''}`;
+  return `<div class="fav-t">Formas de pagamento de ${esc(nome)}</div>${F.L.map(r => favLinha(r, r === F.P)).join('')}${ordem ? `<div class="fav-a">${ordem}</div>` : ''}`;
 }
-const favPagBox = (d, modo) => { if (!d || !(d.fornecedorId || d.funcionarioId) || !favFormas(d.fornecedorId, d.funcionarioId)) return ''; return `<div class="fp-box fp-${modo}" data-f="${esc(d.fornecedorId || '')}" data-u="${esc(d.funcionarioId || '')}" data-id="${esc(d.id || '')}" data-modo="${modo}">${favPagInner(d.fornecedorId, d.funcionarioId, d.id, modo)}</div>`; };
+const favPagBox = (d, modo) => { if (!d || !(d.fornecedorId || d.funcionarioId) || !favFormas(d.fornecedorId, d.funcionarioId)) return ''; return `<div class="fav-pag fav-${modo}" data-f="${esc(d.fornecedorId || '')}" data-u="${esc(d.funcionarioId || '')}" data-id="${esc(d.id || '')}" data-modo="${modo}">${favPagInner(d.fornecedorId, d.funcionarioId, d.id, modo)}</div>`; };
 /* regra de atualização: ao salvar o cadastro (neste ou em outro aparelho), tudo que mostra a forma de pagamento se refaz na hora, inclusive janelas abertas */
-function favPagRefresh() { document.querySelectorAll('.fp-box').forEach(el => { try { el.innerHTML = favPagInner(el.dataset.f, el.dataset.u, el.dataset.id, el.dataset.modo); } catch { } }); }
+function favPagRefresh() { document.querySelectorAll('.fav-pag').forEach(el => { try { el.innerHTML = favPagInner(el.dataset.f, el.dataset.u, el.dataset.id, el.dataset.modo); } catch { } }); }
 const obsSemRecebe = t => String(t || '').replace(/\n?Recebe por:[^\n]*/g, '').trim();
-document.addEventListener('change', e => { const t = e.target; if (t && t.id === 'dp-forn') { const b = document.querySelector('#modals .fp-box[data-modo="view"]'); if (b) { b.dataset.f = t.value; b.dataset.u = ''; favPagRefresh(); } } });
+document.addEventListener('change', e => { const t = e.target; if (t && t.id === 'dp-forn') { const b = document.querySelector('#modals .fav-pag[data-modo="view"]'); if (b) { b.dataset.f = t.value; b.dataset.u = ''; b.dataset.id = ''; favPagRefresh(); } } });
 const favTabela = F => !F || !F.L.length ? '<p class="cl">Nenhuma forma de pagamento cadastrada.</p>' : `<table><thead><tr><th></th><th>Forma</th><th>Dados</th></tr></thead><tbody>${F.L.map(r => `<tr><td>${r === F.P ? '<b>PRINCIPAL</b>' : ''}</td><td>${esc(favRotulo(r))}</td><td>${esc(favDet(r))}</td></tr>`).join('')}</tbody></table>`;
+const favDoc = d => { const F = favFormas(d.fornecedorId, d.funcionarioId), o = F && F.o, dc = o && String(o.doc || o.cpf || o.cnpj || '').trim(); return dc ? ` — CPF/CNPJ ${esc(dc)}` : ''; };
 function favOrdemHtml(L) {
   const e = S.empresa, d0 = L[0], tot = r2(sum(L, d => d.valor)), fav = favorecido(d0) || '________________', F = favFormas(d0.fornecedorId, d0.funcionarioId);
   return `<div class="doc">${docHead('Ordem de pagamento', L.length === 1 && d0.docNum ? 'Doc. ' + d0.docNum : '', tsBR(Date.now()))}
-    <p class="cl" style="font-size:14px;margin-top:10px">Pagar a <b>${esc(fav)}</b> a importância de <b>${brl(tot)}</b> (${extenso(tot)}) em nome de <b>${esc(e.razao || e.fantasia || 'a empresa')}</b>.</p>
+    <p class="cl" style="font-size:14px;margin-top:10px"><b>Pagador:</b> ${esc(e.razao || e.fantasia || 'a empresa')}<br><b>Favorecido:</b> ${esc(fav)}${favDoc(d0)}<br><b>Valor a pagar:</b> ${brl(tot)} (${extenso(tot)})</p>
     <table><thead><tr><th>Vencimento</th><th>Descrição</th><th class="r">Valor</th></tr></thead><tbody>${L.map(d => `<tr><td>${dBR(d.vencimento)}</td><td>${esc(d.descricao)}${d.parcela ? ` (${d.parcela.n}/${d.parcela.total})` : ''}</td><td class="r m">${brl(d.valor)}</td></tr>`).join('')}</tbody></table>
+    ${L.map(comOrdemDocs).join('')}
     <h3>Dados para o pagamento</h3>${favTabela(F)}
     <p class="cl" style="margin-top:14px">${cidadeData()}</p>${docFoot()}</div>`;
 }
@@ -11367,11 +11369,39 @@ const favFormaPag = L => { const k = new Set(L.map(x => (x.fornecedorId || '') +
 /* 41.3: comissão de parceiro — cada documento (OS, orçamento, aluguel) e a venda dele abrem com um clique */
 function comParcDocsHTML(d) {
   if (!d.comFech || !d.fornecedorId) return '';
-  const f = (((get('ajustes', PCOM_FECH) || {})[d.comFech] || {})[d.fornecedorId]) || {}, docs = f.docs || []; if (!docs.length) return '';
+  const R = comDocsDaConta(d); if (!R.length) return '';
   const D = new Map(pcomDocs().map(x => [pcomDocK(x), x])), ACTV = { os: 'os-view', orcamentos: 'orc-open', alugueis: 'alug-view' };
-  const lin = docs.map(x => { const o = D.get(x.k); if (!o) return ''; const vs = o.col === 'os' ? osVendasDe(o.x) : o.col === 'orcamentos' ? (S.vendas || []).filter(v => !v.cancelada && (v.id === o.x.vendaId || v.orcamentoId === o.x.id)) : [];
-    return `<div class="row"><span class="grow"><button type="button" class="lnk" data-act="${ACTV[o.col]}" data-id="${esc(o.x.id)}" title="Abrir ${esc(o.ref)}">${esc(o.ref)}</button> · ${esc(cliNome(o.cli))}${o.desc ? ' · ' + esc(o.desc) : ''}${vs.map(v => ` · <button type="button" class="lnk" data-act="venda-view" data-id="${esc(v.id)}" title="Abrir a venda">Venda ${pad(v.numero)}</button>`).join('')}</span><span class="mono">${brl(x.v)}</span></div>`; }).filter(Boolean).join('');
-  return lin ? `<h3 style="margin:10px 0 4px">Documentos desta comissão <small class="muted">(clique para abrir)</small></h3>${lin}` : '';
+  const lin = R.map(x => { const o = D.get(x.k), l = x.s, vs = !o ? [] : o.col === 'os' ? osVendasDe(o.x) : o.col === 'orcamentos' ? (S.vendas || []).filter(v => !v.cancelada && (v.id === o.x.vendaId || v.orcamentoId === o.x.id)) : [];
+    const nome = o ? `<button type="button" class="lnk" data-act="${ACTV[o.col]}" data-id="${esc(o.x.id)}" title="Abrir ${esc(l.ref)}">${esc(l.ref)}</button>` : `<b>${esc(l.ref)}</b>`;
+    return `<div class="row"><span class="grow">${nome} · ${esc(l.cli)}${l.desc ? ' · ' + esc(l.desc) : ''}${vs.map(v => ` · <button type="button" class="lnk" data-act="venda-view" data-id="${esc(v.id)}" title="Abrir a venda">Venda ${pad(v.numero)}</button>`).join('')}${comItensHTML(l.it, l.com)}</span><span class="mono">${brl(x.v)}</span></div>`; }).join('');
+  return `<h3 style="margin:10px 0 4px">Documentos desta comissão <small class="muted">(clique para abrir)</small></h3>${lin}`;
+}
+/* 41.4: a mensagem do WhatsApp da ordem de pagamento / recibo vai para o telefone do favorecido (parceiro, fornecedor ou funcionário), lido do cadastro na hora */
+function favDocTel(d) { try { if (!M.doc) return; let t = ''; if (d.funcionarioId) { const e = get('equipe', d.funcionarioId) || {}; t = String(e.whatsapp || e.telefone || e.celular || '').replace(/\D/g, ''); } else if (d.fornecedorId) { t = parcTel(d.fornecedorId) || ''; if (String(t).length < 8) { const h = parcTelHistInfo(d.fornecedorId); t = h ? h.tel : ''; } } if (String(t).replace(/\D/g, '').length >= 8) { M.doc.tel = t; M.doc.dest = d.funcionarioId ? { t: 'func', id: d.funcionarioId } : { t: 'parc', id: d.fornecedorId }; } } catch { } }
+/* 41.4: extrato da comissão — cada serviço/produto do documento, quanto vale e quanto da comissão vem dele (regra em %: comissão do documento repartida na proporção da base; valor fixo: só por documento) */
+function comItensDoc(o) {
+  try { const vs = o.col === 'os' ? osVendasDe(o.x) : o.col === 'orcamentos' ? (S.vendas || []).filter(v => !v.cancelada && (v.id === o.x.vendaId || v.orcamentoId === o.x.id)) : [], it0 = vs.flatMap(v => v.itens || []), it = (it0.length ? it0 : (o.x.itens || [])).filter(i => String(i.nome || '').trim());
+    const t = tercDe(o.x), R = t ? pcomRegra(t) : null, pct = R && R.tipo !== 'valor', soSv = R && R.base === 'servicos';
+    const L = it.map(i => ({ n: String(i.nome), q: num(i.qtd) || 1, t: r2((num(i.qtd) || 1) * num(i.preco)), b: !pct ? false : (soSv ? pcomEhServ(i) : true) }));
+    const bs = r2(sum(L.filter(x => x.b), x => x.t)); let acc = 0; const B = L.filter(x => x.b);
+    L.forEach(x => { if (!pct || !x.b || !(bs > 0)) { x.c = null; return; } x.c = x === B[B.length - 1] ? r2(num(o.com) - acc) : r2(num(o.com) * x.t / bs); acc = r2(acc + x.c); });
+    return L.map(x => ({ n: x.n, q: x.q, t: x.t, c: x.c })); } catch { return []; }
+}
+const comItensHTML = (it, com) => !it || !it.length ? '' : `<div class="com-it" style="font-size:.88em;margin-top:2px">${it.map(x => `• ${esc(x.n)}${x.q !== 1 ? ' ×' + fmtQ(x.q) : ''} — ${brl(x.t)}${x.c != null ? ` → comissão <b>${brl(x.c)}</b>` : ''}`).join('<br>')}</div>`;
+/* 41.4: documentos de UMA conta de comissão (o mês pode ter vários fechamentos/complementos; cada item guarda a conta de origem e uma cópia dos valores da hora do fechamento) */
+function comDocsDaConta(d) {
+  const f = (((get('ajustes', PCOM_FECH) || {})[d.comFech] || {})[d.fornecedorId]) || {}, A = f.docs || [], unico = ((f.despIds || (f.despId ? [f.despId] : [])).length <= 1);
+  const R = A.filter(x => x.d ? x.d === d.id : unico); if (!R.length) return [];
+  const G = pcomMes(d.comFech, d.fornecedorId).find(x => x.pid === d.fornecedorId), V = G ? [...G.L, ...G.A] : [], DD = new Map(pcomDocs().map(z => [pcomDocK(z), z]));
+  return R.map(x => { const l = V.find(z => z.k === x.k); let sn = x.s || (l ? { ref: l.ref, desc: l.desc, cli: l.cli, data: l.data, mes: l.mes, C: l.C, total: l.total, regra: l.regra, com: l.com } : null); const o = DD.get(x.k); if (!sn && o) sn = { ref: o.ref, desc: o.desc, cli: cliNome(o.cli), data: o.at, mes: dayISO(o.at).slice(0, 7), C: o.C, total: o.tot, regra: pcomTxt(o.x), com: o.com }; if (!sn) return null; const it = sn.it || (o ? comItensDoc({ ...o, com: sn.com }) : []); return { k: x.k, v: num(x.v), s: { ...sn, it } }; }).filter(Boolean);
+}
+/* 41.4: a ordem de pagamento de comissão mostra cada OS/venda que gerou a comissão: data, valores (itens, frete, desconto, total), regra e o valor da comissão */
+function comOrdemDocs(d) {
+  if (!d.comFech || !d.fornecedorId) return '';
+  const R = comDocsDaConta(d); if (!R.length) return '';
+  const tr = x => { const l = x.s, parcial = num(l.com) > x.v + 0.004; return `<tr><td><b>${esc(l.ref)}</b>${l.desc ? ' · ' + esc(l.desc) : ''}<br><span style="font-size:.9em">${esc(l.cli)} · ${dBR(dayISO(l.data))}${l.mes !== d.comFech ? ' · <b>de ' + pcomMesBR(l.mes) + '</b>' : ''}</span>${comItensHTML(l.it, l.com)}</td><td class="r m" style="white-space:nowrap">Itens ${brl(l.C.sub)}${l.C.frete > 0.004 ? `<br>+ frete ${brl(l.C.frete)}` : ''}${l.C.acresc > 0.004 ? `<br>+ acréscimo ${brl(l.C.acresc)}` : ''}${l.C.juros > 0.004 ? `<br>+ juros ${brl(l.C.juros)}` : ''}${l.C.desc > 0.004 ? `<br>− desconto ${brl(l.C.desc)}` : ''}<br><b>Total ${brl(l.total)}</b></td><td class="r"><span style="font-size:.88em">${esc(l.regra)}</span>${parcial ? `<br><span style="font-size:.85em">comissão do documento ${brl(l.com)}; esta conta paga ${brl(x.v)} (diferença/complemento)</span>` : ''}<br><b class="m">${brl(x.v)}</b></td></tr>`; };
+  const soma = r2(sum(R, x => x.v)), dif = Math.abs(soma - num(d.valor)) > 0.01;
+  return `<h3>Vendas e serviços que geraram a comissão</h3><table class="rt pcom-rt"><thead><tr><th>OS / venda e cliente</th><th class="r">Valores</th><th class="r">Comissão</th></tr></thead><tbody>${R.map(tr).join('')}<tr><td><b>Total</b> (${R.length} documento${R.length === 1 ? '' : 's'})</td><td class="r m"><b>${brl(r2(sum(R, x => x.s.total)))}</b></td><td class="r m"><b>${brl(soma)}</b></td></tr></tbody></table>${dif ? `<p class="cl" style="font-size:12px">Atenção: a soma das comissões listadas (${brl(soma)}) difere do valor da conta (${brl(num(d.valor))}); a conta foi editada depois do fechamento.</p>` : ''}`;
 }
 /* --- formulários --- */
 /* Nova despesa: ler a conta ou o boleto no mesmo jeito da nova compra (foto, código de barras, linha digitável, QR ou texto). Usa o mesmo motor (Parar, etapas, Continuar). */
@@ -11448,7 +11478,7 @@ function despForm(id) {
     ${field('Descrição *', inp('dp-desc', 'descricao', d.descricao || '', 'placeholder="Ex.: Conta de luz de outubro"'), 'w2')}
     ${field('Categoria', `<select id="dp-cat" name="categoria" data-ant="${esc(d.categoria || despCats()[0] || '')}">${catOptions(d.categoria || '')}</select>`)}
     ${field('Fornecedor / favorecido (empresa ou pessoa)', `<div class="withbtn"><select id="dp-forn" name="fornecedorId"><option value="">Sem cadastro (digitar abaixo)</option>${fs.map(x => `<option value="${esc(x.id)}"${x.id === d.fornecedorId ? ' selected' : ''}>${esc(fnN(x))}</option>`).join('')}</select><button type="button" class="btn" data-act="forn-rapido" data-alvo="dp-forn" title="Cadastrar fornecedor, empresa ou pessoa favorecida" aria-label="Cadastrar favorecido">${ic('plus')}</button></div>`)}
-    ${field('Dados de pagamento do favorecido', favPagBox(d, 'view') || '<span class="muted">Escolha um fornecedor ou parceiro cadastrado para ver os dados.</span>', 'full fp-campo')}
+    ${field('Dados de pagamento do favorecido', `<div class="fav-pag fav-view" data-f="${esc(d.fornecedorId || '')}" data-u="${esc(d.funcionarioId || '')}" data-id="${esc(d.id || '')}" data-modo="view">${favPagInner(d.fornecedorId, d.funcionarioId, d.id, 'view')}</div>`, 'full')}
     ${field('Favorecido sem cadastro', inp('dp-fav', 'favorecido', d.favorecido || '', 'placeholder="Ex.: Companhia de energia"'))}
     ${field(id ? 'Valor (R$) *' : 'Valor (R$) * — de cada mês ou parcela', money('dp-val', 'valor', d.valor ?? ''))}
     ${field(id ? 'Vencimento' : 'Vencimento (primeiro)', `<input type="date" id="dp-venc" name="vencimento" value="${esc(d.vencimento || today())}" data-venc-retro="1" data-antes="${esc(d.vencimento || today())}">`)}
@@ -11552,8 +11582,8 @@ Object.assign(ACT, {
       `<button type="button" class="btn danger" data-act="desp-del" data-id="${d.id}" style="margin-right:auto">Excluir</button>${d.pago ? `<button type="button" class="btn" data-act="desp-estornar" data-id="${d.id}">Estornar pagamento</button><button type="button" class="btn primary" data-act="desp-recibo" data-id="${d.id}">${ic('print')}Recibo</button>` : `${serieEncBtn('despesas', d)}<button type="button" class="btn" data-act="desp-edit" data-id="${d.id}">Editar</button><button type="button" class="btn primary" data-act="desp-pagar" data-id="${d.id}">Pagar</button>`}`, { wide: true });
   },
   'desp-pagar': el => pagarForm([el.dataset.id]),
-  'desp-ordem': el => { const d = get('despesas', el.dataset.id); if (!d) return; previewRel('Ordem de pagamento', favOrdemHtml([d]), RT_CSS, `Ordem-de-pagamento-${semAcento(d.descricao).replace(/\W+/g, '-').slice(0, 40)}.pdf`); },
-  'desp-recibo': el => { const d = get('despesas', el.dataset.id); if (!d || !d.pago) { toast('O recibo só existe depois do pagamento.'); return; } closeAll(); previewRel(d.funcionarioId ? 'Recibo de pagamento' : 'Comprovante de pagamento', reciboDespHtml(d), RT_CSS, `Recibo-${semAcento(d.descricao).replace(/\W+/g, '-').slice(0, 40)}.pdf`); },
+  'desp-ordem': el => { const LD = String(el.dataset.id || '').split(',').map(i => get('despesas', i)).filter(Boolean), d = LD[0]; if (!d) return; previewRel('Ordem de pagamento', favOrdemHtml(LD), RT_CSS, `Ordem-de-pagamento-${semAcento(d.descricao).replace(/\W+/g, '-').slice(0, 40)}.pdf`); favDocTel(d); },
+  'desp-recibo': el => { const d = get('despesas', el.dataset.id); if (!d || !d.pago) { toast('O recibo só existe depois do pagamento.'); return; } closeAll(); previewRel(d.funcionarioId ? 'Recibo de pagamento' : 'Comprovante de pagamento', reciboDespHtml(d), RT_CSS, `Recibo-${semAcento(d.descricao).replace(/\W+/g, '-').slice(0, 40)}.pdf`); favDocTel(d); },
   'desp-estornar': el => {
     const d = get('despesas', el.dataset.id); if (!d || !d.pago) return;
     openModal('Estornar pagamento', `<p>O pagamento de <b>${brl(d.pago.valor)}</b> em ${dBR(d.pago.data)} é desfeito e a conta volta a ficar a pagar.${d.pago.doCaixa ? ' A sangria lançada no caixa também é retirada, se o caixa ainda estiver aberto.' : ''}</p>${field('Motivo *', '<textarea name="motivo"></textarea>')}`,
@@ -12441,7 +12471,7 @@ function contasPagOpen(col, ids, titulo) {
   const base = r2(sum(L, x => x.valor)), unico = L.length === 1, cx = caixaAberto();
   const encL = !pagar ? L.map(cpEnc) : [], encTot = r2(sum(encL, e => e.tot)); /* v447: várias parcelas de carnê atrasadas: soma os encargos de cada uma */
   const clis = [...new Set(L.map(x => x.clienteId).filter(Boolean))];
-  const fpBox = pagar ? (() => { const v = new Set(); return L.filter(x => { const k = (x.fornecedorId || '') + '|' + (x.funcionarioId || ''); if (!(x.fornecedorId || x.funcionarioId) || v.has(k)) return false; v.add(k); return true; }).map(x => favPagBox(x, 'pagar')).join(''); })() : '';
+  const fpBox = pagar ? (() => { const v = new Set(), kk = x => (x.fornecedorId || '') + '|' + (x.funcionarioId || ''); return L.filter(x => { if (!(x.fornecedorId || x.funcionarioId) || v.has(kk(x))) return false; v.add(kk(x)); return true; }).map(x => favPagBox({ ...x, id: L.filter(z => kk(z) === kk(x)).map(z => z.id).join(',') }, 'pagar')).join(''); })() : '';
   const topo = `${fpBox}<div class="cp-topo"><div class="dl cp-lista">${L.map((x, i) => `<div><span class="k">${esc(x.descricao)}${x.parcela ? ` (${x.parcela.n}/${x.parcela.total})` : ''} <small class="muted">· vence ${dBR(x.vencimento)}${!pagar && x.clienteId ? ' · ' + esc(cliNome(x.clienteId)) : ''}</small>${x.saldoJ ? `<br><small class="muted">valor real ${brl(x.saldoPrinc)} + juros do saldo ${brl(x.saldoJ)}</small>` : ''}${!pagar && encL[i] && encL[i].tot > 0 ? `<br><small class="cp-atr-l">${encL[i].dias} dia${encL[i].dias === 1 ? '' : 's'} de atraso · multa ${brl(encL[i].multa)} + juros ${brl(encL[i].mora)}</small>` : ''}</span><span class="v mono">${brl(x.valor)}</span></div>`).join('')}</div>
     <div class="fg cp-fg">${field(pagar ? 'Data do pagamento' : 'Data do recebimento', `<input type="date" id="cp-data" data-retro="1" value="${today()}" max="${today()}">`)}</div>${cpAjusteHTML(encL, encTot, pagar)}
     <label class="cp-cx"><input type="checkbox" id="cp-cx"${cx ? ' checked' : ' disabled'}> ${pagar ? 'O que for pago em dinheiro sai do caixa aberto (sangria)' : 'Entrar no caixa aberto'}${cx ? '' : ' — o caixa está fechado'}</label></div>`;
@@ -19427,7 +19457,8 @@ ACT['com-exp'] = el => { const on = !!el.dataset.v, box = el.closest('#pcom-l, #
 ACT['pcom-cad'] = el => { if (typeof fornForm === 'function') fornForm(el.dataset.id); };
 const pcomSelOk = pid => Array.isArray(M.pcomPids) ? M.pcomPids.includes(pid) : M.pcomPid ? M.pcomPid === pid : true;
 ACT['pcom-print'] = () => { const ym = M.pcomYm || today().slice(0, 7), G = pcomMes(ym, '').filter(g => pcomSelOk(g.pid)), [y, m] = ym.split('-'), fech = G.length && G.every(g => g.fech && !(g.pend > 0.004)), tit = `${fech ? 'Fechamento' : 'Prévia do fechamento'} das comissões das parceiras — ${m}/${y}`;
-  const lin = (l, ant) => `<tr><td><b>${esc(l.ref)}</b>${l.desc ? ' · ' + esc(l.desc) : ''}<br><span style="font-size:.9em">${esc(l.cli)} · ${dBR(dayISO(l.data))}${ant ? ' · <b>de ' + pcomMesBR(l.mes) + ' (não fechado)</b>' : ''}${l.emFech ? ' · lançada no fechamento de ' + pcomMesBR(l.emFech) : ''}</span></td><td class="r m" style="white-space:nowrap">Itens ${brl(l.C.sub)}${l.C.frete > 0.004 ? `<br>+ frete ${brl(l.C.frete)}` : ''}${l.C.acresc > 0.004 ? `<br>+ acréscimo ${brl(l.C.acresc)}` : ''}${l.C.juros > 0.004 ? `<br>+ juros ${brl(l.C.juros)}` : ''}${l.C.desc > 0.004 ? `<br>− desconto ${brl(l.C.desc)}` : ''}<br><b>Total ${brl(l.total)}</b></td><td class="r"><span style="font-size:.88em">${esc(l.regra)}</span><br><b class="m">${brl(l.parte)}</b></td></tr>`;
+  const DKR = new Map(pcomDocs().map(x => [pcomDocK(x), x]));
+  const lin = (l, ant) => `<tr><td><b>${esc(l.ref)}</b>${l.desc ? ' · ' + esc(l.desc) : ''}<br><span style="font-size:.9em">${esc(l.cli)} · ${dBR(dayISO(l.data))}${ant ? ' · <b>de ' + pcomMesBR(l.mes) + ' (não fechado)</b>' : ''}${l.emFech ? ' · lançada no fechamento de ' + pcomMesBR(l.emFech) : ''}</span>${comItensHTML(comItensDoc({ ...(DKR.get(l.k) || { x: {} }), com: l.com }), l.com)}</td><td class="r m" style="white-space:nowrap">Itens ${brl(l.C.sub)}${l.C.frete > 0.004 ? `<br>+ frete ${brl(l.C.frete)}` : ''}${l.C.acresc > 0.004 ? `<br>+ acréscimo ${brl(l.C.acresc)}` : ''}${l.C.juros > 0.004 ? `<br>+ juros ${brl(l.C.juros)}` : ''}${l.C.desc > 0.004 ? `<br>− desconto ${brl(l.C.desc)}` : ''}<br><b>Total ${brl(l.total)}</b></td><td class="r"><span style="font-size:.88em">${esc(l.regra)}</span><br><b class="m">${brl(l.parte)}</b></td></tr>`;
   const corpo = G.map(g => `<h3 class="rl-sec">${esc(parcNome(g.pid))}<small>${brl(g.totFech)}</small></h3><p class="cl" style="margin:2px 0 6px">Forma de recebimento: <b>${esc(pcomFormaRec(g.pid))}</b>${g.fech ? ` · mês fechado em ${tsBR(g.fech.em)} (conta a pagar de ${brl(g.fech.valor)} lançada)` : ' · ainda não fechado'}${g.pend > 0.004 ? ` · <b>a lançar: ${brl(g.pend)}</b>` : ''}</p>
     <table class="rt pcom-rt"><thead><tr><th>OS / venda e cliente</th><th class="r">Valores</th><th class="r">Comissão</th></tr></thead><tbody>${g.L.map(l => lin(l)).join('')}${g.A.map(l => lin(l, true)).join('')}
     <tr><td><b>Total ${esc(parcNome(g.pid))}</b> (${g.L.length + g.A.length} documento${g.L.length + g.A.length === 1 ? '' : 's'}${g.A.length ? ', ' + g.A.length + ' de meses anteriores' : ''})</td><td class="r m" style="white-space:nowrap">Itens ${brl(r2(sum(g.L, l => l.C.sub)))}${r2(sum(g.L, l => l.C.frete + l.C.acresc + l.C.juros)) > 0.004 ? `<br>+ frete/acréscimo ${brl(r2(sum(g.L, l => l.C.frete + l.C.acresc + l.C.juros)))}` : ''}${r2(sum(g.L, l => l.C.desc)) > 0.004 ? `<br>− descontos ${brl(r2(sum(g.L, l => l.C.desc)))}` : ''}<br><b>Total do mês ${brl(g.totDoc)}</b></td><td class="r m"><b>${brl(g.totFech)}</b>${g.antVal > 0.004 ? `<br><span style="font-size:.85em">(mês ${brl(g.tot)} + anteriores ${brl(g.antVal)})</span>` : ''}</td></tr></tbody></table>`).join('');
@@ -19437,9 +19468,10 @@ ACT['pcom-print'] = () => { const ym = M.pcomYm || today().slice(0, 7), G = pcom
 /* fecha o mês: uma conta a pagar por parceira com o que falta lançar (do mês e dos meses anteriores não fechados) */
 async function pcomFecharExec(ym, pid, auto) { if (M.pcomFechando) return 0; M.pcomFechando = true; let n = 0;
   try { const G = pcomMes(ym, typeof pid === 'string' ? pid : '').filter(g => g.pend > 0.004 && (!Array.isArray(pid) || pid.includes(g.pid))), [y, m] = ym.split('-');
+    const DK = new Map(pcomDocs().map(x => [pcomDocK(x), x]));
     for (const g of G) { const P = [...g.L, ...g.A].filter(l => l.pend > 0.004), id = uid(), comp = !!g.fech, temAnt = g.A.some(l => l.pend > 0.004); const fe = { ...(get('ajustes', PCOM_FECH) || {}) }, mes = { ...(fe[ym] || {}) }, f0 = mes[g.pid] || null;
       if (await save('despesas', id, { descricao: `Comissão de parceria — ${m}/${y}${comp ? ' (complemento)' : ''}${temAnt ? ' + meses anteriores' : ''} (${P.length} documento${P.length === 1 ? '' : 's'})`, categoria: PCOM_CAT, valor: g.pend, vencimento: pcomVenc(ym), fornecedorId: g.pid, obs: P.map(l => `${l.ref} · ${l.cli}${l.mes !== ym ? ' (de ' + pcomMesBR(l.mes) + ')' : ''}: ${brl(l.pend)}${l.pend < l.com - 0.004 ? ' (diferença; comissão ' + brl(l.com) + ')' : ''}`).join('\n') + (auto ? '\nFechado automaticamente.' : ''), comFech: ym, at: Date.now(), por: auto ? 'auto' : OPID() })) {
-        mes[g.pid] = { despId: id, despIds: [...((f0 && f0.despIds) || (f0 && f0.despId ? [f0.despId] : [])), id], em: Date.now(), por: OPID(), auto: !!auto, valor: r2(num(f0 && f0.valor) + g.pend), docs: [...((f0 && f0.docs) || []), ...P.map(l => ({ k: l.k, v: l.pend }))] }; fe[ym] = mes; await save('ajustes', PCOM_FECH, fe); n++; } } }
+        mes[g.pid] = { despId: id, despIds: [...((f0 && f0.despIds) || (f0 && f0.despId ? [f0.despId] : [])), id], em: Date.now(), por: OPID(), auto: !!auto, valor: r2(num(f0 && f0.valor) + g.pend), docs: [...((f0 && f0.docs) || []), ...P.map(l => ({ k: l.k, v: l.pend, d: id, s: { ref: l.ref, desc: l.desc, cli: l.cli, data: l.data, mes: l.mes, C: l.C, total: l.total, regra: l.regra, com: l.com, it: comItensDoc({ ...(DK.get(l.k) || { x: {} }), com: l.com }) } }))] }; fe[ym] = mes; await save('ajustes', PCOM_FECH, fe); n++; } } }
   finally { M.pcomFechando = false; } return n; }
 ACT['pcom-fechar'] = el => { if (M.pcomFechando) return; const ym = M.pcomYm || today().slice(0, 7), G0 = pcomMes(ym, '').filter(g => g.pend > 0.004 && pcomSelOk(g.pid)); if (!G0.length) { toast('Nada para fechar neste mês (ou já foi fechado).'); return; }
   const cedo = today() < pcomUltDia(ym), tot = brl(r2(sum(G0, g => g.pend)));
