@@ -2836,10 +2836,10 @@ function avisoSemNuvem() {
 /* Versão: APP_VER é o número que aparece para as pessoas (uma versão por dia de atualizações: 15/10 = 1 … 01/11 = 12).
    APP_BUILD sobe a cada publicação e é o que os aparelhos comparam para baixar a versão nova.
    Compatibilidade com aparelhos que ainda estão nas versões antigas (que procuram o texto "const APP_VER = número;"): const APP_VER = 99999; */
-const APP_VER = 43, APP_BUILD = 635;
+const APP_VER = 43, APP_BUILD = 636;
 /* v415: número que as pessoas veem = versão do DIA + ponto + nº da atualização do dia (ex.: 18.1, 18.2…; no dia seguinte 19.1).
    APP_BUILD continua só por dentro (os aparelhos comparam por ele para baixar a versão nova). */
-const APP_SUB = 4, APP_ROT = APP_VER + '.' + APP_SUB;
+const APP_SUB = 5, APP_ROT = APP_VER + '.' + APP_SUB;
 /* 39.15: regra do aplicativo — ao entrar num campo de texto ou número, o cursor vai para o FIM do que já está escrito (depois do último caractere), e não no começo nem selecionando tudo */
 document.addEventListener('focusin', e => { const t = e.target; if (!t || !t.matches || !t.matches('input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=button]):not([type=submit]):not([type=date]):not([type=hidden]):not([type=range]):not([type=color]):not([type=time]), textarea')) return;
   setTimeout(() => { if (document.activeElement !== t) return; try { const n = (t.value || '').length; t.setSelectionRange(n, n); } catch { } }, 0); }, true);
@@ -20766,13 +20766,13 @@ const pfeNoCadastro = c => !!c.d && ((($('#fo-val') || {}).value === c.d) || PF_
 const pfeLivres = () => (($('#fo-val') || {}).value ? 0 : 1) + Math.max(0, PF_MAX - PF_FOTOS.length);
 const pfeProntas = () => PFE ? PFE.c.filter(c => c.ok && !c.nao) : [];
 function pfeBarra() {
-  const b = $('#p-busca'); if (!b || !PFE || PFE.box !== b) return; let bar = $('#pfe-bar'); const n = pfeProntas().length;
+  const b = $('#p-busca'); if (!b || !PFE || PFE.box !== b) return; let bar = $('#pfe-bar'); const n = pfeProntas().filter(c => !pfeNoCadastro(c)).length;
   if (!n) { if (bar) bar.hidden = true; return; }
   if (!bar) { b.insertAdjacentHTML('afterend', '<div id="pfe-bar" class="pfe-bar" style="grid-column:1/-1"></div>'); bar = $('#pfe-bar'); }
   const html = `<button type="button" class="btn sm primary" data-act="pfe-direto" title="Inclui neste produto as fotos da pesquisa que ainda não estão no cadastro">📥 Incluir neste produto (${n})</button><button type="button" class="btn sm" data-act="pfe-abrir">🖼 Escolher fotos para o cadastro (${n})</button>`; if (bar.innerHTML !== html) bar.innerHTML = html; bar.hidden = false;
 }
 function pfeAutoAbrir() {
-  const P = PFE; if (!P || P.aberto || P.auto || !$('#p-busca')) return;
+  const P = PFE; if (!P || P.aberto || P.auto || P.fechado || !$('#p-busca')) return;
   if (!pfeProntas().some(c => c.url && !pfeNoCadastro(c))) return;
   P.auto = setTimeout(() => { P.auto = 0; if (PFE === P && !P.aberto && $('#p-busca') && !P.c.some(c => c.ok == null)) pfeAbrir(); else if (PFE === P && !P.aberto) setTimeout(() => { if (PFE === P && !P.aberto && $('#p-busca')) pfeAbrir(); }, 4000); }, 1200);
 }
@@ -20800,16 +20800,21 @@ ACT['pfe-nao'] = el => { const P = PFE; if (!P) return; const c = P.c[+el.datase
   const nm = c.nomeRes || ''; pfeNaoGuardar(c.url, nm); let n = 1; if (nm) P.c.forEach(x => { if (!x.nao && !x.file && x.nomeRes === nm) { x.nao = true; pfeNaoGuardar(x.url, ''); n++; } });
   P.sel = P.sel.filter(i => !P.c[i].nao); pfePintar(); pfeBarra();
   const resta = pfeProntas().filter(x => !x.file && !pfeNoCadastro(x)).length;
-  toast(`${n === 1 ? 'Foto descartada' : n + ' fotos descartadas'}${nm ? ` (“${nm.slice(0, 40)}” não é o produto)` : ''}. ${resta ? 'Ela não volta nas próximas pesquisas.' : 'Continuando a pesquisa na próxima etapa…'}`, 5000);
-  if (!resta && !(P.op && P.op.vivo)) { const prox = Math.min(3, (P.nivel || 0) + 1); setTimeout(() => { try { ACT['pfe-mais']({ dataset: { nivel: String(prox) } }); } catch { } }, 400); } };
+  toast(`${n === 1 ? 'Foto descartada' : n + ' fotos descartadas'}${nm ? ` (“${nm.slice(0, 40)}” não é o produto)` : ''}. ${resta ? 'Ela não volta nas próximas pesquisas.' : 'Se quiser, toque em “Procurar mais fotos”.'}`, 5000); };
 setTimeout(() => { try { ACT_PERM['pfe-nao'] = ''; AJUDA['pfe-nao'] = 'Não é este produto: a foto (e as outras do mesmo produto errado) sai da lista, não entra no cadastro e não volta nas próximas pesquisas.'; } catch { } }, 0);
 function pfeAbrir() {
   const P = pfeSessao(); if (!P) return; P.aberto = true; P.sel = [];
   /* v412: mesmo padrão da pesquisa da OS — “de onde procurar”: junte nome, código/QR e foto (a foto passa pelo editor) e toque em Pesquisar */
-  openModal('🖼 Fotos do produto', `<details class="pfe-fonte"${P.c.length ? '' : ' open'}><summary>De onde procurar as fotos (nome, código, foto)</summary>${junBlocoHTML('pfe', 'Foto', true)}</details><div id="pfe-c">${pfeCorpo()}</div>`, `<button type="button" class="btn" data-act="close">Fechar</button><button type="button" class="btn primary" data-act="pfe-ok" disabled>Adicionar fotos</button>`);
-  P.ov = $('#modals').lastElementChild; pfeJunPreenche(); pfePintar();
+  /* 43.4 CORREÇÃO: as fotos achadas aparecem DENTRO do cadastro do produto (logo abaixo do resultado da pesquisa), e não numa segunda janela
+     por cima. Antes: a janela reabria sozinha depois de fechada e, ao fechar, podia levar junto o cadastro (perdendo o que não estava salvo). */
+  const bx = P.box; let pn = document.getElementById('pfe-in'); if (pn && pn.closest('.ov') !== bx.closest('.ov')) { pn.remove(); pn = null; }
+  if (!pn) { (document.getElementById('pfe-bar') || bx).insertAdjacentHTML('afterend', `<div id="pfe-in" class="banner pfe-in" style="grid-column:1/-1;display:block"><div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><b class="grow">🖼 Fotos achadas para este produto</b><button type="button" class="btn sm" data-act="pfe-fechar" title="Esconder as fotos (o cadastro continua aberto)" aria-label="Esconder as fotos">✕</button></div><details class="pfe-fonte"><summary>De onde procurar as fotos (nome, código, foto)</summary>${junBlocoHTML('pfe', 'Foto', true)}</details><div id="pfe-c"></div><div class="actions" style="justify-content:flex-start;margin-top:8px"><button type="button" class="btn primary" data-act="pfe-ok" disabled>Adicionar fotos</button><button type="button" class="btn" data-act="pfe-fechar">Fechar as fotos</button></div></div>`); pn = document.getElementById('pfe-in'); }
+  pn.hidden = false; P.ov = pn; if (!P.c.length) { const d = pn.querySelector('.pfe-fonte'); if (d) d.open = true; } pfeJunPreenche(); pfePintar();
 }
-ACT['pfe-abrir'] = () => pfeAbrir();
+ACT['pfe-abrir'] = () => { pfeAbrir(); const pn = document.getElementById('pfe-in'); if (pn) pn.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); };
+/* esconder as fotos: só some o quadro; o cadastro e o que já foi digitado continuam; a pesquisa de fotos em andamento para (não reabre nada sozinha) */
+ACT['pfe-fechar'] = () => { const P = PFE; if (!P) return; try { if (P.op && P.op.vivo) { P.op.superada = true; iaParar(true, P.op); } } catch { } P.aberto = false; P.fechado = true; P.sel = []; const pn = document.getElementById('pfe-in'); if (pn) pn.remove(); P.ov = null; pfeBarra(); };
+setTimeout(() => { try { ACT_PERM['pfe-fechar'] = ''; } catch { } }, 0);
 /* junta o que o cadastro já tem (nome/marca/modelo, código e a foto principal) */
 function pfeJunPreenche() { const v = id => (($('#' + id) || {}).value || '').trim(), J = JUN.pfe || (JUN.pfe = {});
   const t = [v('p-nome'), v('p-marca'), v('p-modelo')].filter(Boolean).join(' '); if (t) J.texto = t; const c = v('p-cod'); if (c) J.codigo = c;
@@ -21015,7 +21020,7 @@ ACT['pfe-ok'] = () => {
   for (const i of PFE.sel) { const c = PFE.c[i]; if (!c || !c.d || pfeNoCadastro(c)) continue; const v = $('#fo-val');
     if (v && !v.value) { v.value = c.d; $('#fo-prev').innerHTML = `<img src="${c.d}" alt="">`; foBotoes(); n++; }
     else if (PF_FOTOS.length < PF_MAX) { PF_FOTOS.push(c.d); n++; } }
-  PFE.sel = []; pfRe(); closeModal(); pfeBarra(); if (n) toastOk(`${n} foto${n > 1 ? 's' : ''} no cadastro. Salve o produto para gravar.`);
+  PFE.sel = []; pfRe(); ACT['pfe-fechar'](); if (n) toastOk(`${n} foto${n > 1 ? 's' : ''} no cadastro. Salve o produto para gravar.`);
 };
 /* chamada depois que a pesquisa identifica o produto */
 async function prodFotosOferecer(r, file) {
@@ -21107,7 +21112,7 @@ ACT['pfe-buscar'] = async (el, novo) => {
 };
 /* pesquisa das fotos: etapas 1-2-3, com Parar (igual à pesquisa da OS) */
 async function pfeBuscar(o, nivel, novo) {
-  const P = pfeSessao(); if (!P) return; if (!(P.ov && P.ov.isConnected)) pfeAbrir();
+  const P = pfeSessao(); if (!P) return; P.fechado = false; if (!(P.ov && P.ov.isConnected)) pfeAbrir();
   if (!(await iaSample()) && !buscaOk()) { P.busca = ''; P.erro = 'A pesquisa na internet precisa da ponte de busca ou da IA ligada (Configurações → Produtos e serviços / Integrações).'; pfePintar(); return; }
   P.ultO = o; P.fontesOk = false; P.erro = ''; P.nivel = nivel; P.busca = `${NIVEL_NOME[nivel][0].toUpperCase() + NIVEL_NOME[nivel].slice(1)} (${nivel} de 3): procurando fotos de ${junDesc(o)} no fabricante e nas lojas…`;
   const op = P.op = iaOpIni('pfe'); pfePintar(); const d = P.ov && P.ov.querySelector('.pfe-fonte'); if (d) d.open = false;
