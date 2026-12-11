@@ -2836,10 +2836,10 @@ function avisoSemNuvem() {
 /* Versão: APP_VER é o número que aparece para as pessoas (uma versão por dia de atualizações: 15/10 = 1 … 01/11 = 12).
    APP_BUILD sobe a cada publicação e é o que os aparelhos comparam para baixar a versão nova.
    Compatibilidade com aparelhos que ainda estão nas versões antigas (que procuram o texto "const APP_VER = número;"): const APP_VER = 99999; */
-const APP_VER = 43, APP_BUILD = 637;
+const APP_VER = 43, APP_BUILD = 638;
 /* v415: número que as pessoas veem = versão do DIA + ponto + nº da atualização do dia (ex.: 18.1, 18.2…; no dia seguinte 19.1).
    APP_BUILD continua só por dentro (os aparelhos comparam por ele para baixar a versão nova). */
-const APP_SUB = 6, APP_ROT = APP_VER + '.' + APP_SUB;
+const APP_SUB = 7, APP_ROT = APP_VER + '.' + APP_SUB;
 /* 39.15: regra do aplicativo — ao entrar num campo de texto ou número, o cursor vai para o FIM do que já está escrito (depois do último caractere), e não no começo nem selecionando tudo */
 document.addEventListener('focusin', e => { const t = e.target; if (!t || !t.matches || !t.matches('input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=button]):not([type=submit]):not([type=date]):not([type=hidden]):not([type=range]):not([type=color]):not([type=time]), textarea')) return;
   setTimeout(() => { if (document.activeElement !== t) return; try { const n = (t.value || '').length; t.setSelectionRange(n, n); } catch { } }, 0); }, true);
@@ -14634,7 +14634,7 @@ function prodCfg() { return {
   guardar: (o, r, extra) => bkGuardar(o, normIA(r), { origem: 'pesquisado no cadastro de produto' }),
   aplicar: (r) => { const n = normIA(r); PROD_IA_ULT = n; const f = prodAplicarIA(n, false); return { f, nomeR: n.nome || '' }; },
   sucesso: (r, f, nomeR, fonte, t0, ctx) => { const b = $('#p-busca'); if (!b) return; const n = PROD_IA_ULT || normIA(r); try { prodFotosOferecer(n, ctx && ctx.o && ctx.o.file); } catch { } b.className = 'banner info';
-    b.innerHTML = prodIAResumo(n, f) + (fonte ? `<p class="muted" style="margin:6px 0 0;font-size:.82rem">✅ ${fonte}</p>` : '') + `<div style="width:100%;margin-top:6px"><small class="muted">Não é este? Toque em outra etapa:</small>${etapasHTML('p-busca', 0)}</div>`; },
+    b.innerHTML = prodIAResumo(n, f) + (fonte ? `<p class="muted" style="margin:6px 0 0;font-size:.82rem">✅ ${fonte}</p>` : '') + `${document.getElementById(JUN_ID('prod')) ? '<div style="width:100%;margin-top:6px"><small class="muted">Não é este? Toque em outra etapa (1, 2 ou 3) logo acima, onde estão a foto e o código.</small></div>' : `<div style="width:100%;margin-top:6px"><small class="muted">Não é este? Toque em outra etapa:</small>${etapasHTML('p-busca', 0)}</div>`}`; },
   erro: (msg, o, e) => { const b = $('#p-busca'); if (!b) return; b.className = 'banner'; b.innerHTML = `<span class="grow">${esc(msg)} Tente outra etapa, a foto da caixa ou digite o que está escrito (marca, modelo, nome):</span><span class="actions">${fotoIdBtn()}<button type="button" class="btn sm" data-act="p-desc-abrir">${ic('edit')}Digitar</button>${(e && e.code !== 'nada' && e.code !== 'ia_parado') ? `<button type="button" class="btn sm" data-act="ia-testar">${ic('search')}Testar a IA</button>` : ''}</span>${etapasHTML('p-busca', 0)}`; },
   acoes: () => `${fotoIdBtn()}<button type="button" class="btn sm" data-act="p-desc-abrir">${ic('edit')}Digitar</button>`,
 }; }
@@ -14801,8 +14801,11 @@ async function buscaNucleo(cfg, o, nivel, op, aviso) {
     aviso('Procurando na base da empresa…');
     const loc = (o.codigo && bkPorCodigo(o.codigo)) || (o.texto && bkPorTexto(o.texto)) || null;
     const fl = !loc && o.file ? await bkPorFoto(o.file, aviso) : null;
-    const R = loc || (fl && fl.r);
+    let R = loc || (fl && fl.r);
     if (op.superada) return null;
+    /* 43.7 CORREÇÃO: a base da empresa achava pelo código/foto um produto que não tem nada a ver com o que a pessoa escreveu
+       (ex.: “capa de chuva” → “mini projetor dinossauro” ou “alicate”). Se a pessoa escreveu o nome e o achado não tem nenhuma palavra em comum, é ignorado. */
+    if (R && o.texto && !bkConfere(R, o.texto)) { aviso(`A base da empresa tinha “${String(R.nome || R.modelo || '').slice(0, 60)}” para este código/foto, mas não combina com “${String(o.texto).slice(0, 40)}”: ignorado. Procurando fora…`); R = null; }
     if (R) return { r: R, extra: { serie: (fl && fl.serie) || R._serie || (o.codigo && !/^\d{8,14}$/.test(o.codigo) ? o.codigo : '') }, fonte: ` <small class="muted">· da base da empresa (${esc(R._base || 'catálogo')}), sem usar a internet</small>` };
     aviso('Não está na base da empresa. Procurando fora, ainda sem IA…');
   }
@@ -14810,7 +14813,8 @@ async function buscaNucleo(cfg, o, nivel, op, aviso) {
     aviso('Procurando nas bases públicas de códigos de barras…');
     const r = await comPrazo(buscarProdutoNet(o.codigo), 20000, 'ia_lenta').catch(e => { if (e && e.code === 'ia_parado') throw e; return null; });
     if (op.superada) return null;
-    if (r && r.nome) return { r, extra: {} };
+    if (r && r.nome && o.texto && !bkConfere(r, o.texto)) aviso(`O código de barras aponta para “${String(r.nome).slice(0, 60)}”, que não combina com “${String(o.texto).slice(0, 40)}”: ignorado.`);
+    else if (r && r.nome) return { r, extra: {} };
   }
   /* Equipamento: o Lens não encerra a pesquisa; o nome que ele achou vira uma pista para a leitura da foto pela IA (sem perder os detalhes) */
   let lensTxt = '';
@@ -17853,6 +17857,9 @@ async function bkSalvar() { const DP = BK_DET_PEND; BK_DET_PEND = {};
   const ks = Object.keys(itens); if (ks.length > 3500) { ks.sort((a, b) => (itens[a].at || 0) - (itens[b].at || 0)).slice(0, ks.length - 3500).forEach(k => delete itens[k]); }
   try { await save('ajustes', BK_K, { ...doc, itens, alteradoEm: Date.now() }); } catch { } }
 /* procura na base: catálogo da IA, produtos cadastrados e OS antigas */
+/* o achado combina com o texto digitado? (alguma palavra de 4+ letras em comum, ignorando palavras genéricas; singular/plural) */
+const BK_GEN = new Set(['para', 'com', 'sem', 'produto', 'item', 'novo', 'nova', 'kit', 'unidade', 'peca', 'pecas', 'tipo', 'modelo', 'marca', 'original', 'cor', 'cores', 'grande', 'pequeno', 'pequena', 'preto', 'preta', 'branco', 'branca', 'azul']);
+function bkConfere(R, texto) { const pal = s => new Set(norm(s || '').replace(/[^a-z0-9]+/g, ' ').split(' ').filter(w => w.length >= 4 && !BK_GEN.has(w)).map(w => w.replace(/(oes|aes|es|s)$/, ''))); const T = pal(texto); if (!T.size) return true; const A = pal([R.nome, R.marca, R.modelo, R.categoria, R.subcategoria, R.tipo].filter(Boolean).join(' ')); for (const w of T) if (A.has(w)) return true; return false; }
 function bkPorCodigo(code) {
   const c = String(code || '').trim(); if (!c) return null; const C = bkDoc(), u = c.toUpperCase();
   if (C['c:' + u]) return { ...bkComDet(C['c:' + u]), _base: 'catálogo' };
@@ -17882,9 +17889,9 @@ async function bkPorFoto(file, aviso) {
 /* produto (cadastro, PDV, testes): a base vem antes da internet e da IA; o que a internet e a IA acharem entra na base */
 const _prodBuscarIA0 = prodBuscarIA;
 prodBuscarIA = async function (o) {
-  const loc = o.semBase ? null : (o.codigo && bkPorCodigo(o.codigo)) || (o.texto && bkPorTexto(o.texto)) || null;
+  let loc = o.semBase ? null : (o.codigo && bkPorCodigo(o.codigo)) || (o.texto && bkPorTexto(o.texto)) || null; if (loc && o.texto && !bkConfere(loc, o.texto)) loc = null;
   if (loc && (o.nivel || 1) === 1) { o.aviso && o.aviso('Encontrado na base da empresa' + (loc.origem ? ' — ' + loc.origem + (loc.at ? ' em ' + dBR(dayISO(loc.at)) : '') : '') + ' — sem usar a internet nem créditos.'); return loc; }
-  if (o.file && !o.semBase && (o.nivel || 1) === 1) { const f = await bkPorFoto(o.file, o.aviso); if (f) { o.aviso && o.aviso('Encontrado na base da empresa (sem usar a internet).'); return f.r; } }
+  if (o.file && !o.semBase && (o.nivel || 1) === 1) { const f = await bkPorFoto(o.file, o.aviso); if (f && !(o.texto && !bkConfere(f.r, o.texto))) { o.aviso && o.aviso('Encontrado na base da empresa (sem usar a internet).'); return f.r; } }
   const r = await _prodBuscarIA0(o); try { bkGuardar(o, normIA(r), { origem: o.semBase ? 'pesquisado na entrada de OS' : 'pesquisado no cadastro de produto' }); } catch { } return r;
 };
 const _buscarProdutoNet0 = buscarProdutoNet;
@@ -17976,7 +17983,9 @@ Object.assign(ACT, {
   'jun-limpar': el => { const k = el.dataset.k, J = JUN[k] || {}; try { (J.fotos || []).forEach(f => URL.revokeObjectURL(f.url)); if (J.url) URL.revokeObjectURL(J.url); } catch { } JUN[k] = {}; junPinta(k); const n = junLimparCampos(k); toast(n ? 'Limpo. Os campos preenchidos pela pesquisa foram apagados.' : 'Limpo.'); },
   'jun-ir': el => { const k = el.dataset.k, o = junObj(k); if (!Object.keys(o).length) { toast('Junte pelo menos uma informação.'); return; } const f = JUN_FN[String(k).split(':')[0]];
     /* v423: tocar de novo em Pesquisar enquanto a leitura anda não cancela nem recomeça (antes aparecia “Leitura cancelada” e a nova ficava escondida) */
-    if (JUN_RODA[k] && Date.now() - JUN_RODA[k] < 150000) { toast('Já estou pesquisando. Aguarde o resultado ou toque em Parar.'); return; }
+    if (JUN_RODA[k] && Date.now() - JUN_RODA[k] < 150000) { if (!(el.dataset && el.dataset.n)) { toast('Já estou pesquisando. Aguarde o resultado ou toque em Parar.'); return; }
+      /* 43.7: tocar numa etapa (1, 2 ou 3) com uma pesquisa em andamento para a atual e começa a escolhida — antes ficava “travado” até 2,5 min */
+      try { BUSCA_SEQ++; } catch { } try { if (IA_OP && IA_OP.vivo) { IA_OP.superada = true; iaParar(true, IA_OP); } } catch { } delete JUN_RODA[k]; }
     try { junLimparCampos(k, true); } catch { } /* regra: pesquisa nova não mistura com a anterior — apaga o que a anterior preencheu (o que a pessoa digitou fica) */ if (!f) return; JUN_RODA[k] = Date.now();
     const n = +(el.dataset && el.dataset.n) || 1; /* 24.5: começar pela etapa escolhida */
     const g = n > 1 && String(k).startsWith('eq:') ? () => eqBusca(k.slice(3), o, n) : n > 1 && k === 'prod' ? () => prodIAExecutar({ ...o, nivel: n }) : () => f(k, o);
