@@ -2836,10 +2836,10 @@ function avisoSemNuvem() {
 /* Versão: APP_VER é o número que aparece para as pessoas (uma versão por dia de atualizações: 15/10 = 1 … 01/11 = 12).
    APP_BUILD sobe a cada publicação e é o que os aparelhos comparam para baixar a versão nova.
    Compatibilidade com aparelhos que ainda estão nas versões antigas (que procuram o texto "const APP_VER = número;"): const APP_VER = 99999; */
-const APP_VER = 43, APP_BUILD = 632;
+const APP_VER = 43, APP_BUILD = 633;
 /* v415: número que as pessoas veem = versão do DIA + ponto + nº da atualização do dia (ex.: 18.1, 18.2…; no dia seguinte 19.1).
    APP_BUILD continua só por dentro (os aparelhos comparam por ele para baixar a versão nova). */
-const APP_SUB = 1, APP_ROT = APP_VER + '.' + APP_SUB;
+const APP_SUB = 2, APP_ROT = APP_VER + '.' + APP_SUB;
 /* 39.15: regra do aplicativo — ao entrar num campo de texto ou número, o cursor vai para o FIM do que já está escrito (depois do último caractere), e não no começo nem selecionando tudo */
 document.addEventListener('focusin', e => { const t = e.target; if (!t || !t.matches || !t.matches('input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=button]):not([type=submit]):not([type=date]):not([type=hidden]):not([type=range]):not([type=color]):not([type=time]), textarea')) return;
   setTimeout(() => { if (document.activeElement !== t) return; try { const n = (t.value || '').length; t.setSelectionRange(n, n); } catch { } }, 0); }, true);
@@ -4386,6 +4386,8 @@ const FE_ACT = {
   'fe-reset': () => { feGuardar(); Object.assign(FE, { rot: 0, flip: false, crop: null, br: 100, ct: 100, strokes: [], zoom: 1 }); feCropMax(); const b = $('#fe-br'), c = $('#fe-ct'); if (b) b.value = 100; if (c) c.value = 100; feDraw(); },
   'fe-save': async el => {
     const o = FE.opts || {}; el.disabled = true;
+    /* 43.2: foto para PESQUISA: a janela fecha na hora e a foto é preparada por trás (antes a tela ficava parada 6–7 s no celular) */
+    if (o.rapido) { closeModal(); const sn = { ...FE }; setTimeout(async () => { const bk = { ...FE }; Object.assign(FE, sn); try { const cv = feResult(o.max || 480); Object.assign(FE, bk); await o.onSave(cv); } catch { Object.assign(FE, bk); toast('Não foi possível usar a foto.'); } }, 40); return; }
     try { const cv = feResult(o.max || 480); const ok = await o.onSave(cv); if (ok !== false) { closeModal(); toast('Foto salva.'); } }
     catch { toast('Não foi possível salvar a foto.'); }
     el.disabled = false;
@@ -5025,7 +5027,7 @@ function docOrc(o) {
   const c = cliente(o.clienteId);
   return `<div class="doc">${docHead('Orçamento', 'Nº ' + pad(o.numero) + orcRef(o), 'Emitido em ' + dBR(dayISO(o.at)))}
     ${docCli(c)}
-    ${o.equipamento || o.problema ? `<h3>Equipamento e serviço</h3><div class="box">${o.equipamento ? `<div><b>Equipamento:</b> ${esc(o.equipamento)}</div>` : ''}${Object.entries(o.eqFicha || {}).filter(([k, v]) => v && k !== 'Nível de tinta').map(([k, v]) => `<div><b>${esc(k)}:</b> ${esc(v)}</div>`).join('')}${o.problema ? `<div><b>Defeito relatado / solicitação:</b> ${esc(o.problema)}</div>` : ''}</div>` : ''}
+    ${o.equipamento || o.problema ? `<h3>Equipamento e serviço</h3><div class="box">${o.equipamento ? `<div><b>Equipamento:</b> ${esc(o.equipamento)}</div>` : ''}${docEqRes() ? `${o.serie && docEqSerie() ? `<div><b>Nº de série:</b> ${esc(o.serie)}</div>` : ''}${Object.entries(fichaDoc(o.eqFicha || {}, o.tipoEquip || tipoDoTexto(o.equipamento || ''))).map(([k, v]) => `<div><b>${esc(k)}:</b> ${esc(k === 'Nível de tinta' ? fichaLinhas({ 'Nível de tinta': v }).replace(/<[^>]+>/g, ' ').replace(/^\s*Nível de tinta\s*/, '').trim() : v)}</div>`).join('')}` : `${o.serie ? `<div><b>Nº de série:</b> ${esc(o.serie)}</div>` : ''}${Object.entries(o.eqFicha || {}).filter(([k, v]) => v && k !== 'Nível de tinta').map(([k, v]) => `<div><b>${esc(k)}:</b> ${esc(v)}</div>`).join('')}${(o.eqFicha || {})['Nível de tinta'] ? `<div><b>Nível de tinta:</b> ${esc(fichaLinhas({ 'Nível de tinta': o.eqFicha['Nível de tinta'] }).replace(/<[^>]+>/g, ' ').replace(/^\s*Nível de tinta\s*/, '').trim())}</div>` : ''}`}${o.problema ? `<div><b>Defeito relatado / solicitação:</b> ${esc(o.problema)}</div>` : ''}</div>` : ''}
     <h3>Itens</h3><table><thead><tr><th>Descrição</th><th class="r">Qtd</th><th class="r opt">Valor unit.</th><th class="r">Subtotal</th></tr></thead><tbody>
     ${(o.itens || []).map(i => `<tr><td>${esc(i.nome)}</td><td class="r m">${fmtQ(i.qtd)}</td><td class="r m opt">${brl(i.preco)}</td><td class="r m">${brl(i.qtd * i.preco)}</td></tr>`).join('')}</tbody></table>
     <div class="tot"><div><span>Subtotal</span><span class="m">${brl(o.subtotal)}</span></div>${num(o.desconto) ? `<div><span>${descLabel(o.descTipo, o.descIn)}</span><span class="m">− ${brl(o.desconto)}</span></div>` : ''}${num(o.frete) ? `<div><span>Frete</span><span class="m">+ ${brl(o.frete)}</span></div>` : ''}${num(o.acrescimo) ? `<div><span>Acréscimo</span><span class="m">+ ${brl(o.acrescimo)}</span></div>` : ''}<div class="g"><span>Total</span><span class="m">${brl(o.total)}</span></div></div>
@@ -5182,7 +5184,7 @@ function showDoc(kind, x) {
   const waTxt = txt || title + (S.empresa.fantasia ? ' — ' + S.empresa.fantasia : '');
   const wa = waUrl(tel, waTxt);
   D.wa = wa;
-  openModal(title, `${fmtSeg()}${docCompSeg(kind)}${tercAvisoDoc(kind, x)}<p class="prev-hint">Escolha a impressora acima. A prévia mostra como o documento vai sair.</p><div ${paperAttr()}>${html}</div>${!S.empresa.fantasia ? `<p class="banner" style="font-size:.85rem">Cadastre os dados da empresa para o cabeçalho sair completo.</p>` : ''}`,
+  openModal(title, `${fmtSeg()}${docCompSeg(kind)}${docEqSeg(kind)}${tercAvisoDoc(kind, x)}<p class="prev-hint">Escolha a impressora acima. A prévia mostra como o documento vai sair.</p><div ${paperAttr()}>${html}</div>${!S.empresa.fantasia ? `<p class="banner" style="font-size:.85rem">Cadastre os dados da empresa para o cabeçalho sair completo.</p>` : ''}`,
     `${SIG_DOC[kind] && x.id ? sigDocBtns(kind, x) : ''}${txt ? `<button type="button" class="btn" data-act="doc-copy">${ic('copy')}Copiar texto</button>` : ''}<button type="button" class="btn" data-act="doc-wa" data-url="${esc(wa)}">${ic('chat')}<span class="wa-l">WhatsApp</span></button><button type="button" class="btn" data-act="doc-share" title="Abre a janela de compartilhar do aparelho com o PDF: WhatsApp, e-mail, Outlook, Bluetooth, Compartilhamento por proximidade, Meu Telefone…">${ic('share')}Compartilhar</button>${DL ? `<button type="button" class="btn" data-act="doc-dl-html" title="Arquivo para abrir no navegador">${ic('down')}HTML</button><button type="button" class="btn" data-act="doc-xlsx">${ic('down')}Excel</button><button type="button" class="btn" data-act="doc-dl">${ic('down')}PDF</button>` : ''}<button type="button" class="btn primary" data-act="prev-print">${ic('print')}Imprimir</button>`, { full: true });
   docPrewarm(D);
   prepararImpressao(M.job);
@@ -5363,7 +5365,21 @@ function docTxtDe(title, html) { try { const t = document.createElement('div'); 
 function docBtnsPadrao(o = {}) {
   return `<button type="button" class="btn" data-act="doc-copy">${ic('copy')}Copiar texto</button><button type="button" class="btn" data-act="doc-wa" data-url="${esc(o.wa || '')}">${ic('chat')}<span class="wa-l">WhatsApp</span></button><button type="button" class="btn" data-act="${o.share || 'prev-share'}" title="Abre a janela de compartilhar do aparelho com o PDF: WhatsApp, e-mail, Bluetooth, proximidade…">${ic('share')}Compartilhar</button>${DL ? `<button type="button" class="btn" data-act="doc-dl-html" title="Arquivo para abrir no navegador">${ic('down')}HTML</button><button type="button" class="btn" data-act="${o.xlsx || 'doc-xlsx'}" title="Exportar em planilha do Excel">${ic('down')}Excel</button><button type="button" class="btn" data-act="${o.pdf || 'prev-pdf'}" title="Exportar em PDF">${ic('down')}PDF</button>` : ''}<button type="button" class="btn primary" data-act="prev-print">${ic('print')}${o.imprimir || 'Imprimir'}</button>`;
 }
+/* 43.2 REGRA: relação interna (agenda, atrasados, listas de contas e de OS) NÃO vai para cliente nem para empresa parceira:
+   o WhatsApp dela só manda para um colaborador da empresa (funcionário com telefone em Funcionários) */
+function previewRelInterno(...a) { previewRel(...a); try { if (M.doc) M.doc.interno = true; if (M.prev && M.prev.D) M.prev.D.interno = true; } catch { } }
+/* 43.2: se TODOS os itens da relação são da mesma empresa parceira (ou do mesmo cliente) — ex.: a agenda filtrada por uma parceira —, ela pode ir para essa parceira/cliente. Misturou outros, só colaboradores. */
+function docDonoDe(docs) { try { let k = null, dono = null; for (const d of docs) { if (!d) return null; const t = tercDe(d), c = d.clienteId && get('clientes', d.clienteId); const kk = t && t.id ? 'p:' + t.id : c && !telGenerico(c.nome) ? 'c:' + c.id : null; if (!kk) return null; if (k && kk !== k) return null; k = kk; dono = t && t.id ? { parc: t.id, nome: parcNome(t.id), tel: parcTel(t.id) } : { cli: c.id, nome: c.nome, tel: cliTelWa(c) }; } return dono; } catch { return null; } }
+function relDono(dono) { try { if (dono && M.doc) M.doc.dono = dono; } catch { } }
+setTimeout(() => { ACT['doc-wa-dono'] = () => { const D = M.doc; if (!D || !D.dono) return; closeModal(); const o = D.dono; if (!o.tel) { toast('Sem telefone no cadastro de ' + o.nome + '.'); return; } M.waqCliHint = o.parc ? { parc: o.parc, at: Date.now(), k: '' } : { id: o.cli, at: Date.now(), k: '' }; waEnviarDoc({ ...D, tel: zapDig(o.tel), kind: '', ref: {} }, '', null); }; try { ACT_PERM['doc-wa-dono'] = ''; AJUDA['doc-wa-dono'] = 'Envia esta relação para a parceira/cliente: todos os itens dela são dela.'; } catch { } }, 0);
+function equipeComTel() { return (S.equipe || []).filter(e => !e.desligado && (e.whatsapp || e.telefone)).sort(byNome); }
+setTimeout(() => { ACT['doc-wa-equipe'] = el => { const D = M.doc; if (!D) return; closeModal(); waEnviarDoc({ ...D, tel: zapDig(el.dataset.tel), kind: '', ref: {} }, '', null); }; }, 0);
+function docWaInterno(D) { const L = equipeComTel(), dn = D.dono;
+  openModal(dn ? 'Enviar a relação' : 'Enviar para um colaborador', `${dn ? `<p style="margin-top:0">Todos os itens desta relação são ${dn.parc ? 'da empresa parceira' : 'do cliente'} <b>${esc(dn.nome)}</b>: pode enviar para ${dn.parc ? 'ela' : 'ele'}.</p><button type="button" class="btn primary" data-act="doc-wa-dono" style="width:100%;margin-bottom:10px">${ic('chat')}Enviar para ${esc(dn.nome)}${dn.tel ? ' · ' + esc(telFmt(dn.tel)) : ' (sem telefone)'}</button><p class="muted" style="margin:0 0 6px">Ou para um colaborador da empresa:</p>` : `<p style="margin-top:0"><b>${esc(D.title || 'Esta relação')}</b> mistura itens de clientes/parceiras diferentes: só pode ser enviada para colaboradores da empresa.</p>`}${L.length ? `<div class="wa-eq-l" style="display:flex;flex-direction:column;gap:6px">${L.map(e => `<button type="button" class="row click" data-act="doc-wa-equipe" data-tel="${esc(e.whatsapp || e.telefone)}" style="width:100%;text-align:left;gap:10px"><span class="grow"><b>${esc(e.nome)}</b>${e.cargo ? ` <span class="muted">· ${esc(e.cargo)}</span>` : ''}</span><span class="mono muted">${esc(telFmt(e.whatsapp || e.telefone))}</span></button>`).join('')}</div>` : '<p class="banner">Nenhum colaborador com telefone. Cadastre o telefone em Configurações › Funcionários.</p>'}`, '<button type="button" class="btn" data-act="close">Cancelar</button>'); }
+setTimeout(() => { try { ACT_PERM['doc-wa-equipe'] = ''; AJUDA['doc-wa-equipe'] = 'Envia esta relação interna para este colaborador pelo WhatsApp.'; } catch { } }, 0);
 function previewRel(title, html, css, fname, xlsxAct, extra = '') {
+  /* 43.2: relatório geral (agenda, listas, extratos de vários) não é de um cliente: esquece o documento/cliente aberto antes, senão o WhatsApp ia para ele (ex.: a Agenda inteira foi para a parceira da OS aberta antes) */
+  try { M.envDoc = null; M.envSig = null; M.waqCliHint = null; window.ENV_REF = null; } catch { }
   html = quebraLongas(html);
   if (!DOC_EXTERNO.test(title || '')) html = semRodapeEmp(html);
   M.prev = { css: DOC_PDF_CSS + css, html, fname, okMsg: 'PDF salvo.', title };
@@ -5976,7 +5992,7 @@ const ACT = {
   'prev-share': async el => { const P = M.prev; if (!P) return; if (!P.D) { P.D = { title: P.title || 'Documento', html: P.html, fname: (P.fname || 'documento.pdf').replace(/\.pdf$/, '.html'), css: P.css, txt: P.title }; docPrewarm(P.D); } compartilharDoc(P.D, '', { semAviso: true }); },
   'doc-dl': el => pedirFormato('Baixar PDF', el, () => ACT['_doc-dl'](el)),
   'prev-pdf': el => pedirFormato('Baixar PDF', el, () => ACT['_prev-pdf'](el)),
-  'doc-wa': el => waEscolher(M.doc, el.dataset.url || '', el),
+  'doc-wa': el => M.doc && M.doc.interno ? docWaInterno(M.doc) : waEscolher(M.doc, el.dataset.url || '', el),
   'doc-share': () => { const D = M.doc; if (!D) return; compartilharDoc(D, D.wa || '', { semAviso: true }); },
   'prev-print': el => { if (etiquetaNaFrente()) return ACT['_prev-print'](el); if (M.et && !M.doc && el.id === 'et-print') return ACT['et-full'](el); /* etiquetas: a previa vem antes do pedido de impressora */ if ((M.et && !M.doc) || !ehCelular) return ACT['_prev-print'](el); pedirFormato('Imprimir', el, () => ACT['_prev-print'](el)); },
   'fmt-ok': el => {
@@ -6075,7 +6091,7 @@ function agtDados() {
   else L = agEventos(h, addDays(h, +X.per));
   const q = norm(X.q || '').trim(), dq = q.replace(/\D/g, '');
   L = L.filter(e => (!X.tipo || e.tipo === X.tipo) && (!X.sit || (X.sit === 'late' ? e.late && !e.feito : X.sit === 'feito' ? e.feito : !e.feito))
-    && (!q || norm([e.t, e.s, e.cli, AG_TIPO_NOME[e.tipo]].join(' ')).includes(q) || (dq.length >= 2 && [e.t, e.s, e.v != null ? brl(e.v) : ''].join(' ').replace(/\D/g, '').includes(dq))));
+    && (!q || norm([e.t, e.s, e.cli, AG_TIPO_NOME[e.tipo], (() => { try { return agtCliHTML(e).replace(/<[^>]+>/g, ' '); } catch { return ''; } })()].join(' ')).includes(q) || (dq.length >= 2 && [e.t, e.s, e.v != null ? brl(e.v) : ''].join(' ').replace(/\D/g, '').includes(dq))));
   const k = X.ord || 'd', dir = X.dir || -1, val = e => k === 'v' ? (e.v || 0) : k === 'tipo' ? AG_TIPO_NOME[e.tipo] || '' : k === 'cli' ? e.cli || '' : k === 't' ? e.t : k === 'sit' ? agtSit(e) : e.d + (e.hora || '');
   return L.sort((a, b) => { const A = val(a), B = val(b); return (typeof A === 'number' ? A - B : String(A).localeCompare(String(B), 'pt-BR')) * dir; });
 }
@@ -6086,6 +6102,7 @@ const agtSit = e => e.feito ? 'Concluído' : e.late ? 'Atrasado' : e.d === today
 function agtCobK(e) { if (!e || e.tipo !== 'receber') return ''; const x = contasAbertas().find(c => c.id === e.id && (c.tipo !== 'aluguel' || c.venc === e.d)); return x ? cobKey(x) : ''; }
 function agtBarra(L) { const K = L.map(agtCobK).filter(Boolean); if (!K.length) return ''; const sel = M.agtSel || (M.agtSel = new Set()), ms = K.filter(k => sel.has(k)), tudo = ms.length === K.length, X = ms.map(cobItem).filter(Boolean), at = r2(sum(X, x => cobAtual(x).tot)), vl = r2(sum(X, x => x.saldo));
   return `<div class="agt-cob"><button type="button" class="btn sm" data-act="agt-cob-tudo">${tudo ? 'Desmarcar todas' : 'Marcar todas as contas a receber'}</button><span class="muted">${ms.length ? `${ms.length} marcada${ms.length === 1 ? '' : 's'} · ${brl(vl)}${at > vl + 0.004 ? ` · atualizado hoje <b>${brl(at)}</b>` : ''}` : 'Marque as contas para cobrar'}</span><span class="agt-cob-b"><button type="button" class="btn sm primary" data-act="agt-cob-wa"${ms.length ? '' : ' disabled'}>${ic('chat')}Cobrar pelo WhatsApp</button><button type="button" class="btn sm" data-act="agt-cob-ext"${ms.length ? '' : ' disabled'}>${ic('print')}Extrato</button><button type="button" class="btn sm" data-act="agt-cob-carta"${ms.length ? '' : ' disabled'}>${ic('print')}Carta de cobrança</button></span></div>`; }
+function agtDocDe(e) { const col = e.act === 'venda-view' ? 'vendas' : e.act === 'os-view' ? 'os' : e.act === 'alug-view' ? 'alugueis' : e.act === 'orc-open' ? 'orcamentos' : e.act === 'rec-view' ? 'receber' : ''; return col ? get(col, e.id) : null; }
 function agtCliHTML(e) { try { const col = e.act === 'venda-view' ? 'vendas' : e.act === 'os-view' ? 'os' : e.act === 'alug-view' ? 'alugueis' : e.act === 'orc-open' ? 'orcamentos' : e.act === 'rec-view' ? 'receber' : '', d = col && get(col, e.id); if (d && (d.clienteId || tercDe(d))) return respCurto(d); } catch { } return esc(e.cli || '—'); }
 function agtCorpo() {
   const L = agtDados(), tot = sum(L.filter(e => e.v != null), e => e.v), X = M.agt, sel = M.agtSel || (M.agtSel = new Set()), temCk = L.some(e => agtCobK(e));
@@ -6126,14 +6143,14 @@ ACT['agt-print'] = () => {
   const f = [X.per === 'per' ? perDtTxt(X.r) : AGT_PER.find(p => p[0] === X.per)[1], X.tipo ? AG_TIPO_NOME[X.tipo] : '', X.sit ? AGT_SIT.find(p => p[0] === X.sit)[1] : '', X.q ? 'busca: ' + X.q : ''].filter(Boolean).join(' · ');
   const tit = X.per === 'hoje' ? 'Agenda de hoje' : X.per === 'atras' ? 'Agenda — atrasados' : 'Agenda';
   const html = `<div class="doc">${docHead(tit, esc(f) + ' · ' + L.length + ' ite' + (L.length === 1 ? 'm' : 'ns'), 'Emitido em ' + tsBR(Date.now()))}${L.length ? `<table class="rt"><thead><tr><th>Data</th><th>Tipo</th><th>Descrição</th><th>Cliente / resp.</th><th>Situação</th><th class="r">Valor</th></tr></thead><tbody>${L.map(e => `<tr><td>${dBR(e.d)}${e.hora ? ' ' + esc(e.hora) : ''}</td><td>${esc(AG_TIPO_NOME[e.tipo] || 'Aniversário')}</td><td><b>${esc(e.t)}</b>${e.s ? `<br><span style="font-size:11px">${esc(e.s)}</span>` : ''}</td><td>${agtCliHTML(e).replace(/<[^>]+>/g, '')}</td><td>${agtSit(e)}</td><td class="r">${e.v != null ? brl(e.v) : '—'}</td></tr>`).join('')}</tbody></table>${L.some(e => e.v != null) ? `<div class="tot"><div class="g"><span>Total</span><span class="m">${brl(tot)}</span></div></div>` : ''}` : '<p class="cl">Nenhum item com estes filtros.</p>'}${docFoot()}</div>`;
-  previewRel(tit, html, RT_CSS, semAcento(tit).replace(/\W+/g, '-') + '_' + today() + '.pdf');
+  previewRelInterno(tit, html, RT_CSS, semAcento(tit).replace(/\W+/g, '-') + '_' + today() + '.pdf'); relDono(docDonoDe(L.map(agtDocDe)));
 };
 { const stOrig2 = ACT['st-lista']; ACT['st-lista'] = el => /^ag-/.test(el.dataset.k || '') ? agTab(el.dataset.k) : stOrig2(el); }
 setTimeout(() => { try { Object.assign(ACT_PERM, { 'agt-print': 'agenda', 'agt-ord': 'agenda', 'ag-tab-pr': 'agenda' }); } catch { } }, 0);
 ACT['st-print'] = el => {
   const R = stLista(el.dataset.id); if (!R) return; const [tit, L] = R, temV = L.some(x => x.v != null), tot = sum(L.filter(x => x.v != null), x => num(x.v));
   const html = `<div class="doc">${docHead(tit, L.length + ' ite' + (L.length === 1 ? 'm' : 'ns'), 'Emitido em ' + tsBR(Date.now()))}${L.length ? `<table class="rt"><thead><tr><th>Item</th><th>Detalhes</th>${temV ? '<th class="r">Valor</th>' : ''}</tr></thead><tbody>${L.map(x => `<tr><td>${esc(x.t)}${x.late ? ' <b>(vencida)</b>' : ''}</td><td>${esc(x.s || '—')}</td>${temV ? `<td class="r">${x.v != null ? brl(x.v) : '—'}</td>` : ''}</tr>`).join('')}</tbody></table>${temV ? `<div class="tot"><div class="g"><span>Total</span><span class="m">${brl(tot)}</span></div></div>` : ''}` : '<p class="cl">Nenhum item.</p>'}${docFoot()}</div>`;
-  previewRel(tit, html, RT_CSS, semAcento(tit).replace(/\W+/g, '-') + '_' + today() + '.pdf');
+  previewRelInterno(tit, html, RT_CSS, semAcento(tit).replace(/\W+/g, '-') + '_' + today() + '.pdf');
 };
 /* caixas de Contas a pagar / a receber: lista em tabela com filtros (mesmo modelo da lista de vendas do Faturamento) */
 const ST_SIT0 = { 'desp-aberto': 'atehoje', 'desp-hoje': 'hoje', 'desp-venc': 'vencida', 'desp-7': '7', 'desp-mes': 'pagasmes', 'rec-aberto': 'atehoje', 'rec-venc': 'vencida', 'rec-mes': 'recmes', 'ctr-ativos': 'ativo', 'ctr-fat': 'pend', 'ctr-atd': 'mes', 'ctr-extras': 'extrasmes' };
@@ -8320,8 +8337,28 @@ async function inlineBlobs(html) {
 const figs = fs => fs.map(f => `<figure><img src="${esc(fotoSrc(f))}" alt=""><figcaption>${esc(ETAPAS[f.etapa] || 'Foto')}${f.legenda ? ' · ' + esc(f.legenda) : ''}</figcaption></figure>`).join('');
 /* 40.8: a ficha técnica do equipamento sai na OS (impressa e na tela) */
 function fichaLinhas(f) { if (!f || typeof f !== 'object') return ''; const niv = f['Nível de tinta'] ? String(f['Nível de tinta']).split(',').sort((a, b) => Object.keys(FI_TINTA_COR).indexOf(a.split(':')[0]) - Object.keys(FI_TINTA_COR).indexOf(b.split(':')[0])).map(x => { const [c, n] = x.split(':'); return ((FI_TINTA_COR[c] || [c])[0]) + ' ' + n + '%'; }).join(' · ') : ''; return Object.entries(f).filter(([k, v]) => v && k !== 'Nível de tinta').map(([k, v]) => `<div><span>${esc(k)}</span>${esc(v)}</div>`).join('') + (niv ? `<div><span>Nível de tinta</span>${esc(niv)}</div>` : ''); }
+/* 43.2: informações do equipamento no documento (entrada, laudo, orçamento, entrega): Completas (toda a ficha técnica) ou Resumidas (nome/modelo, nº de série e, na impressora, o nível de tinta). A escolha fica salva no usuário. */
+/* Configurações › Modelos de documentos: o padrão (perguntar, sempre resumido, sempre completo) e o que entra no resumido, por tipo de equipamento */
+const DEQ_PAD = { modo: 'perguntar', serie: true, campos: { impressora: ['Nível de tinta'] } };
+const deqCfg = () => { const d = get('ajustes', 'doc-eq') || {}; return { ...DEQ_PAD, ...d, campos: { ...DEQ_PAD.campos, ...(d.campos || {}) } }; };
+const deqTipos = () => [...new Set(Object.values(FI_EQ_TIPO))].filter(t => FICHA_TIPO[t]);
+const deqCamposDe = t => [...new Set([...(FICHA_TIPO[t] || []).map(x => x.k), 'Tensão', 'Consumo de energia', ...(t === 'impressora' ? ['Nível de tinta'] : [])])];
+const DEQ_NOME = { notebook: 'Notebook', desktop: 'Computador', impressora: 'Impressora', monitor: 'Monitor', celular: 'Celular / tablet', videogame: 'Videogame', fonte: 'Nobreak / fonte', roteador: 'Roteador / rede' };
+const docEqRes = () => { const m = deqCfg().modo; if (m === 'resumido') return true; if (m === 'completo') return false; try { return lsGet('bancada-doc-eqres') === '1'; } catch { return false; } };
+const fichaDoc = (f, tipoEq) => { if (!f || typeof f !== 'object' || !docEqRes()) return f; const ks = deqCfg().campos[FI_EQ_TIPO[tipoEq] || ''] || []; const o = {}; ks.forEach(k => { if (f[k]) o[k] = f[k]; }); return o; };
+const docEqSerie = () => !docEqRes() || deqCfg().serie !== false;
+function cfgDocEqHTML() { const C = deqCfg();
+  return `<section class="panel" id="deq-cfg"><div class="panel-head"><div><h2>Informações do equipamento nos documentos</h2><p class="muted" style="font-size:.85rem">Vale para a entrada da OS, o laudo, o orçamento e o comprovante de entrega (impressão, PDF e WhatsApp). O nome e o modelo do equipamento sempre aparecem.</p></div></div>
+    <div class="fg"><label class="f"><span>Padrão</span><select id="deq-modo"><option value="perguntar"${C.modo === 'perguntar' ? ' selected' : ''}>Perguntar a cada documento (mostra o botão Completo / Resumido)</option><option value="resumido"${C.modo === 'resumido' ? ' selected' : ''}>Sempre resumido (não pergunta)</option><option value="completo"${C.modo === 'completo' ? ' selected' : ''}>Sempre completo (não pergunta)</option></select></label></div>
+    <h3 style="margin:12px 0 4px">O que entra no resumido</h3><div class="chks"><label><input type="checkbox" id="deq-serie"${C.serie !== false ? ' checked' : ''}> Nº de série (todos os equipamentos)</label></div>
+    ${deqTipos().map(t => `<div style="margin-top:8px"><b>${esc(DEQ_NOME[t] || t)}</b><div class="chks">${deqCamposDe(t).map(k => `<label><input type="checkbox" class="deq-ck" data-t="${t}" data-k="${esc(k)}"${(C.campos[t] || []).includes(k) ? ' checked' : ''}> ${esc(k)}</label>`).join('')}</div></div>`).join('')}</section>`; }
+document.addEventListener('change', async e => { const t = e.target; if (!t || !(t.id === 'deq-modo' || t.id === 'deq-serie' || (t.classList && t.classList.contains('deq-ck')))) return; if (!pode('config')) { toast('Seu nível de acesso não permite alterar as configurações.'); return; }
+  const C = deqCfg(), campos = {}; document.querySelectorAll('#deq-cfg .deq-ck').forEach(c => { if (c.checked) (campos[c.dataset.t] = campos[c.dataset.t] || []).push(c.dataset.k); }); deqTipos().forEach(x => { if (!campos[x]) campos[x] = []; });
+  if (await save('ajustes', 'doc-eq', { modo: ($('#deq-modo') || {}).value || C.modo, serie: !!($('#deq-serie') || {}).checked, campos, alteradoEm: Date.now() })) toast('Salvo.'); });
+const docEqSeg = kind => deqCfg().modo === 'perguntar' && ['laudo', 'entrada', 'orc', 'entrega'].includes(kind) ? `<div class="seg doc-eqres" role="group" title="Completas: toda a ficha técnica do equipamento. Resumidas: só o nome/modelo, o nº de série e, na impressora, o nível de tinta."><span class="muted" style="align-self:center;padding:0 6px;font-size:.85rem">Equipamento:</span><button type="button" data-act="doc-eqres" data-v="0" class="${docEqRes() ? '' : 'on'}">Completo</button><button type="button" data-act="doc-eqres" data-v="1" class="${docEqRes() ? 'on' : ''}">Resumido</button></div>` : '';
+setTimeout(() => { ACT['doc-eqres'] = el => { try { lsSet('bancada-doc-eqres', el.dataset.v); } catch { } const D = M.doc; if (!D || !D.kind || !D.ref) return; closeModal(); showDoc(D.kind, D.ref); }; try { ACT_PERM['doc-eqres'] = ''; AJUDA['doc-eqres'] = 'Escolhe se o documento leva todas as informações do equipamento ou só o nome/modelo, o nº de série e o nível de tinta.'; } catch { } }, 0);
 function docEquip(o) {
-  return `<h3>Equipamento</h3><div class="box grid"><div><span>Equipamento</span>${esc(osEquip(o))}</div><div><span>Nº de série</span>${esc(o.serie || '—')}</div>${fichaLinhas(o.eqFicha)}
+  return `<h3>Equipamento</h3><div class="box grid"><div><span>Equipamento</span>${esc(osEquip(o))}</div>${docEqSerie() ? `<div><span>Nº de série</span>${esc(o.serie || '—')}</div>` : ''}${fichaLinhas(fichaDoc(o.eqFicha, o.tipoEquip))}
     <div style="grid-column:1/-1"><span>Acessórios deixados</span>${esc(o.acessorios || 'Nenhum')}</div>
     <div style="grid-column:1/-1"><span>Estado na entrada (checklist)</span>${(() => { const L = (o.estadoChk || []).filter(Boolean); if (!docCompacto()) return esc([...L, o.estado].filter(Boolean).join(' · ') || '—'); return L.length ? `<div class="chk-g">${L.map(x => `<div>• ${esc(x)}</div>`).join('')}</div>${o.estado ? `<div style="font-size:10.5px;margin-top:2px">${esc(o.estado)}</div>` : ''}` : esc(o.estado || '—'); })()}</div></div>
     <h3>Defeito relatado pelo cliente</h3><div class="box">${esc(o.defeito || '—')}</div>`;
@@ -10051,7 +10088,7 @@ V.config = () => {
   const t = S.cfgTab, tabs = [['pagamentos', 'Formas de pagamento'], ['fornecedores', 'Fornecedores e favorecidos'], ['itens', 'Produtos e serviços'], ['checklists', 'Checklists de entrada'], ['prazos', 'Prazos e lembretes'], ['testes', 'Laudo técnico'], ['mensagens', 'Mensagens do WhatsApp'], ['modelos', 'Modelos de documentos'], ['aparencia', 'Aparência e atalhos'], ['impressoras', 'Impressoras'], ['agenda', 'Agenda Google'], ...(podeRota('funcionarios') ? [['funcionarios', `${ic('funcionarios')}Funcionários ›`]] : []), ['dados', 'Dados: importar, exportar e excluir']];
   return `<div class="page-head"><div><p class="eyebrow">Ajustes do sistema</p><h1>Configurações</h1></div><div class="actions"><button class="btn" data-act="lixeira" title="Itens excluídos nos últimos 90 dias: ver e restaurar (com senha)">${ic('trash')}Lixeira${(S.lixeira || []).length ? ` (${(S.lixeira || []).length})` : ''}</button><button class="btn" data-act="cfg-print">${ic('print')}Imprimir relatório</button></div></div>
   <div class="seg cfg-tabs" role="tablist">${tabs.map(([k, l]) => `<button data-act="cfg-tab" data-t="${k}" class="${t === k ? 'on' : ''}">${l}</button>`).join('')}</div>
-  ${t === 'fornecedores' ? cfgFornecedores() + parcComCfgHTML() : t === 'itens' ? cfgItens() + buscaCfgHTML() : t === 'checklists' ? cfgChecklists() : t === 'prazos' ? cfgPrazos() + cfgLembretes() : t === 'testes' ? cfgTestes() : t === 'mensagens' ? waqCfgHTML() + stAvisoCfgHTML() + cfgMensagens() : t === 'modelos' ? cfgModelos() + etiqCliCfgHTML() : t === 'aparencia' ? valOcioHTML() + alrCfgHTML() + cfgAparencia() : t === 'impressoras' ? cfgImpressoras() : t === 'agenda' ? cfgAgenda() : t === 'importar' || t === 'dados' ? cfgDados() : cfgPagamentos()}`;
+  ${t === 'fornecedores' ? cfgFornecedores() + parcComCfgHTML() : t === 'itens' ? cfgItens() + buscaCfgHTML() : t === 'checklists' ? cfgChecklists() : t === 'prazos' ? cfgPrazos() + cfgLembretes() : t === 'testes' ? cfgTestes() : t === 'mensagens' ? waqCfgHTML() + stAvisoCfgHTML() + cfgMensagens() : t === 'modelos' ? cfgModelos() + cfgDocEqHTML() + etiqCliCfgHTML() : t === 'aparencia' ? valOcioHTML() + alrCfgHTML() + cfgAparencia() : t === 'impressoras' ? cfgImpressoras() : t === 'agenda' ? cfgAgenda() : t === 'importar' || t === 'dados' ? cfgDados() : cfgPagamentos()}`;
 };
 function cfgPagamentos() {
   const c = cfgPag();
@@ -14500,6 +14537,10 @@ ${extras ? PROD_IA_JSON.replace(/, "confianca"/, PROD_IA_EXTRAS + ', "confianca"
 }
 const normIA = r => { const n = normJ(r); for (const k of ['subcategoria', 'cor', 'voltagem', 'tamanho', 'peso', 'material', 'garantia', 'compativel', 'codigo_barras', 'fonte', 'fonte_url']) if (r && r[k] != null && n[k] == null) n[k] = String(r[k]); if (r && r._fontes) n._fontes = r._fontes; if (r && Array.isArray(r.imagens)) n.imagens = r.imagens.map(String); if (r && Array.isArray(r.precos)) n.precos = r.precos; if (r && typeof r.caracteristicas === 'string') n.caracteristicas = r.caracteristicas; return n; };
 /* preenche o cadastro com tudo o que veio (só os campos vazios, a não ser que "forcar") */
+/* 43.2: no cadastro do produto, digitar ou escolher o modelo (ou o nome) preenche o resto da base da empresa, sem internet */
+document.addEventListener('change', e => { const t = e.target; if (!t || (t.id !== 'p-modelo' && t.id !== 'p-nome') || (t.dataset.auto != null && t.value === t.dataset.auto)) return;
+  const mo = ($('#p-modelo') || {}).value || '', ma = ($('#p-marca') || {}).value || '', nm = ($('#p-nome') || {}).value || ''; const R = (mo.trim() && bkAchaModelo(ma, mo)) || (t.id === 'p-nome' && nm.trim().length >= 6 && bkPorTexto(nm)) || null; if (!R) return;
+  const f = prodAplicarIA(normIA(R), false), b = $('#p-busca'); if (b && f.length) { b.hidden = false; b.className = 'banner info'; b.innerHTML = `<span class="grow">✅ <b>Da base da empresa</b> (${esc(R._base || 'catálogo')}). Preenchido: ${esc(f.join(', '))}. Sem usar a internet nem créditos. Confira.</span>`; } });
 function prodAplicarIA(r, forcar) {
   const feitos = [];
   const set = (id, v, rot) => { const el = $('#' + id); v = String(v == null ? '' : v).trim(); if (!el || !v || /^(n\/?a|nao (informado|encontrado)|desconhecid[oa]|-)$/i.test(norm(v))) return; if (el.value.trim() && !forcar && el.value !== el.dataset.auto) return; el.value = v; el.dataset.auto = el.value; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); feitos.push(rot); };
@@ -14594,7 +14635,7 @@ function eqChkCarac(p, c, feitos) { const box = document.getElementById(p === 'o
   /* 40.1: EcoTank (tanque de tinta) não usa cartucho: o campo de cartuchos vai como “Não se aplica” */
   if (c.tec === 'tanque') marca(/cartucho|toner/i, /n[aã]o se aplica/i, 'cartuchos', !!c.force);
   if (c.mf != null) marca(/fun[cç][oõ]es/i, c.mf ? /multifun/i : /s[oó] (impressora|imprime)/i, 'funções'); }
-async function eqCaracIA(p, marca, modelo, falta) { try { if (!marca || !modelo || !falta.length) return null; const s = await iaSample(); if (!s) return null;
+async function eqCaracIA(p, marca, modelo, falta) { try { if (EQ_SEM_IA || !marca || !modelo || !falta.length) return null; const s = await iaSample(); if (!s) return null;
   const j = normJ(await comPrazo(s.json(`Impressora ${marca} ${modelo}. Responda SOMENTE um JSON {"tecnologia": um destes: "tanque" (tanque de tinta / EcoTank / Ink Tank / Smart Tank / MegaTank: tem reservatórios de tinta de garrafa, em vez de cartucho; a Epson L-série com tanques é tanque), "laser", "jato" (jato de tinta com cartucho), "termica", "matricial" ou "" se não souber, "multifuncional": true (imprime, copia e digitaliza), false (só imprime) ou null se não souber}. Responda só se tiver certeza sobre este modelo.`), 30000, 'ia_lenta'));
   const c = {}; if (CARAC_OP[j.tecnologia]) c.tec = j.tecnologia; if (j.multifuncional === true || j.multifuncional === false) c.mf = j.multifuncional; return c; } catch { return null; } }
 function eqStatus(p, html, ruim) { const st = document.querySelector(`#eq-ler-${p} .eq-st`); if (!st) return; st.hidden = false; st.style.color = ruim ? 'var(--red)' : ''; st.innerHTML = html; }
@@ -14665,6 +14706,13 @@ function eqAplicarAchado(p, r, extra, ctx) {
   return { f, nomeR };
 }
 async function eqBusca(p, o, nivel, ret) { return buscaUnica(eqCfg(p), o, nivel, ret); }
+/* 43.2: ao digitar ou escolher o MODELO (sem usar a pesquisa), o resto vem da base da empresa — sem internet e sem crédito. O nº de série nunca é copiado. */
+let EQ_SEM_IA = false;
+function eqModeloBase(p) { const I = EQ_IDS[p]; if (!I) return; const mo = ($('#' + I.mo) || {}).value || '', ma = ($('#' + I.m) || {}).value || ''; if (!mo.trim()) return; const R = bkAchaModelo(ma, mo); if (!R) return;
+  if (EQ_MB[p] === norm(ma + '|' + mo)) return; EQ_MB[p] = norm(ma + '|' + mo); EQ_SEM_IA = true;
+  try { const { f } = eqAplicarAchado(p, { ...R, modelo: mo.trim() }, {}, { o: {}, nivel: 0 }); eqAviso(p, `<span class="grow">✅ <b>Da base da empresa</b> (${esc(R._base || 'catálogo')}): ${esc(R.nome || [R.marca, mo].filter(Boolean).join(' '))}. ${f && f.length ? 'Preenchido: ' + f.join(', ') + '.' : 'Os campos já estavam preenchidos.'} Sem usar a internet nem créditos. O nº de série é de cada aparelho: preencha.</span>`, 1); } catch (e) { console.warn('modelo base', e); } finally { setTimeout(() => { EQ_SEM_IA = false; }, 1500); } }
+const EQ_MB = {};
+document.addEventListener('change', e => { const t = e.target; if (!t || !t.id) return; for (const p of Object.keys(EQ_IDS)) { const I = EQ_IDS[p]; if (t.id === I.mo || (t.id === I.m && (($('#' + I.mo) || {}).value || '').trim())) { if (t.dataset.auto != null && t.value === t.dataset.auto) return; setTimeout(() => eqModeloBase(p), 60); } } });
 
 async function eqPorCodigo(p, code) { code = String(code || '').trim(); if (!code) return; return eqBusca(p, /\s/.test(code) && !/^\d[\d\s]*$/.test(code) ? { texto: code } : { codigo: code }); }
 function eqDigPor(p, code) { const box = $('#eq-dig-' + p), i = $('#eq-dig-in-' + p); if (!box || !i) return false; box.hidden = false; const b = document.querySelector(`[data-act="eq-dig"][data-p="${p}"]`); if (b) b.classList.add('on'); i.value = code; i.dispatchEvent(new Event('input', { bubbles: true })); try { i.focus(); i.select(); } catch { } return true; }
@@ -14693,6 +14741,7 @@ async function buscaNucleo(cfg, o, nivel, op, aviso) {
     const R = loc || (fl && fl.r);
     if (op.superada) return null;
     if (R) return { r: R, extra: { serie: (fl && fl.serie) || R._serie || (o.codigo && !/^\d{8,14}$/.test(o.codigo) ? o.codigo : '') }, fonte: ` <small class="muted">· da base da empresa (${esc(R._base || 'catálogo')}), sem usar a internet</small>` };
+    aviso('Não está na base da empresa. Procurando fora, ainda sem IA…');
   }
   if (o.codigo && /^\d{8,14}$/.test(o.codigo)) {
     aviso('Procurando nas bases públicas de códigos de barras…');
@@ -14836,7 +14885,7 @@ const pularBtn = (tela, n) => `<button type="button" class="btn sm" data-act="ia
 let PULAR_O = {};
 /* 24.5: as 3 etapas da pesquisa lado a lado. Toque em qualquer uma para começar por ela; se outra estiver andando, ela para e a escolhida começa.
    1 = rápida (base da empresa, internet sem IA e leitura da etiqueta); 2 = a IA analisa com mais atenção; 3 = a IA com a pesquisa na internet. */
-const ETAPA_TXT = { 1: ['Rápida', 'sem IA primeiro'], 2: ['Aprofundada', 'IA com mais atenção'], 3: ['Mais aprofundada', 'IA + internet'] };
+const ETAPA_TXT = { 1: ['Base da empresa', 'e rápida, sem IA'], 2: ['Aprofundada', 'IA com mais atenção'], 3: ['Mais aprofundada', 'IA + internet'] };
 function etapasHTML(tela, atual, extra = '', rodando) { return `<div class="etapas" role="group" aria-label="Etapas da pesquisa">${[1, 2, 3].map(n => `<button type="button" class="btn sm etapa${n === atual ? ' on' : ''}" data-act="etapa-ir" data-tela="${tela}" data-n="${n}"${extra} title="${n === atual && rodando ? 'Etapa em andamento' : 'Pesquisar pela etapa ' + n + ': ' + ETAPA_TXT[n][1]}"${n === atual ? ' aria-current="step"' : ''}><b>${n === atual && rodando ? '<span class="spin" aria-hidden="true"></span> ' : ''}${n} · ${ETAPA_TXT[n][0]}</b><small>${ETAPA_TXT[n][1]}</small></button>`).join('')}</div>`; }
 ACT['etapa-ir'] = el => { const tela = el.dataset.tela, n = Math.max(1, Math.min(3, +el.dataset.n || 1)); try { BUSCA_SEQ++; } catch { }
   if (tela.startsWith('eq-ler-')) { const p = tela.slice(7), u = window.EQ_ULT, j = junObj('eq:' + p), o = Object.keys(j).length ? j : (u && u.p === p && u.o) || PULAR_O[tela] || j; if (!o || !Object.keys(o).length) { toast('Junte pelo menos uma informação (código, foto ou nome).'); return; } if (el.dataset.errado) eqDesfazer(p); return eqBusca(p, o, n); }
@@ -17690,11 +17739,14 @@ let BK_PEND = {}, BK_T = 0;
 /* 27.8: além do básico (índice acima), a base guarda o RESULTADO COMPLETO de cada pesquisa (características, cor, voltagem, compatível,
    garantia, fotos, fonte…) em partes separadas na nuvem (8 documentos, cada um com limite de tamanho). Assim o cadastro do produto
    usa tudo o que já foi pesquisado na entrada da OS, sem gastar crédito de novo. */
-const BK_DET_N = 8, BK_DET_C = ['nome', 'marca', 'modelo', 'tipo', 'categoria', 'subcategoria', 'cor', 'voltagem', 'tamanho', 'peso', 'material', 'garantia', 'compativel', 'caracteristicas', 'descricao', 'codigo_barras', 'fonte', 'fonte_url', 'imagens'];
+const BK_DET_N = 8, BK_DET_C = ['nome', 'marca', 'modelo', 'tipo', 'categoria', 'subcategoria', 'cor', 'voltagem', 'tamanho', 'peso', 'material', 'garantia', 'compativel', 'caracteristicas', 'descricao', 'codigo_barras', 'fonte', 'fonte_url', 'imagens', 'ficha'];
+/* 43.2 REGRA: o que é de CADA aparelho nunca vai para a base do modelo (nº de série, MAC, IMEI, nível de tinta, contador, senha, estado, acessórios, defeito) */
+const BK_UNIDADE = /s[eé]rie|serial|\bmac\b|imei|n[ií]vel de tinta|contador|p[aá]ginas|senha|padr[aã]o de desbloq|estado|acess[oó]rio|defeito|observa|etiqueta|patrim|lacre|garantia at[eé]|data de compra|nota fiscal|\bnf\b/i;
+const bkFichaModelo = f => { if (!f || typeof f !== 'object') return null; const o = {}; Object.entries(f).forEach(([k, v]) => { v = String(v == null ? '' : v).trim(); if (v && !BK_UNIDADE.test(k) && Object.keys(o).length < 40) o[String(k).slice(0, 60)] = v.slice(0, 200); }); return Object.keys(o).length ? o : null; };
 let BK_DET_PEND = {};
 const bkDetB = id => { let h = 0; for (const ch of String(id)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h % BK_DET_N; };
 const bkDetDoc = b => (get('ajustes', 'catalogo-det-' + b) || {}).itens || {};
-function bkDetMontar(r) { const x = {}; for (const k of BK_DET_C) { let v = r[k]; if (v == null || v === '') continue;
+function bkDetMontar(r) { const x = {}; for (const k of BK_DET_C) { let v = r[k]; if (v == null || v === '') continue; if (k === 'ficha') { const fm = bkFichaModelo(v); if (fm) x.ficha = fm; continue; }
     if (k === 'caracteristicas') v = Array.isArray(v) ? v.join('\n') : typeof v === 'object' ? Object.entries(v).map(([a, b]) => a + ': ' + b).join('\n') : String(v);
     if (k === 'imagens') { v = (Array.isArray(v) ? v : []).map(i => typeof i === 'string' ? i : (i && (i.url || i.src)) || '').filter(u => /^https?:\/\//.test(u)).slice(0, 4); if (!v.length) continue; }
     else v = String(v).slice(0, k === 'caracteristicas' ? 1500 : k === 'descricao' ? 600 : 300); x[k] = v; } return x; }
@@ -17757,8 +17809,14 @@ const _buscarProdutoNet0 = buscarProdutoNet;
 buscarProdutoNet = async function (code) { const loc = bkPorCodigo(String(code || '').replace(/\D/g, '')); if (loc) return { ...loc, fonte: 'base da empresa' }; const r = await _buscarProdutoNet0(code); if (r && r.nome) bkGuardar({ codigo: String(code).replace(/\D/g, '') }, r); return r; };
 /* o que a pessoa salva nos cadastros e nas OS também ensina a base */
 const _save0 = save;
-save = async function (col, id, data) { const ok = await _save0(col, id, data); try { if (ok && col === 'os' && data && data.marca && data.modelo) bkGuardar(null, { nome: [data.tipoEquip, data.marca, data.modelo].filter(Boolean).join(' '), tipo: data.tipoEquip, marca: data.marca, modelo: data.modelo });
-  if (ok && col === 'produtos' && data && data.nome && data.tipo !== 'aluguel') bkGuardar({ codigo: data.codigo || '' }, { nome: data.nome, marca: data.marca || '', modelo: data.modelo || '', categoria: data.categoria || '' }); } catch { } return ok; };
+save = async function (col, id, data) { const ok = await _save0(col, id, data); try { if (ok && (col === 'os' || col === 'orcamentos') && data && data.marca && data.modelo) bkGuardar(null, { nome: [data.tipoEquip, data.marca, data.modelo].filter(Boolean).join(' '), tipo: data.tipoEquip, marca: data.marca, modelo: data.modelo, ...(bkFichaModelo(data.eqFicha) ? { ficha: bkFichaModelo(data.eqFicha) } : {}) }, { origem: col === 'os' ? 'OS nº ' + pad(data.numero) : 'orçamento nº ' + pad(data.numero) });
+  if (ok && col === 'produtos' && data && data.nome && data.tipo !== 'aluguel') bkGuardar({ codigo: data.codigo || '' }, { nome: data.nome, marca: data.marca || '', modelo: data.modelo || '', categoria: data.categoria || '', subcategoria: data.subcategoria || '', cor: data.cor || '', voltagem: data.voltagem || '', garantia: data.garantia || '', compativel: data.compativel || '', caracteristicas: data.caracteristicas || data.det || '', ...(bkFichaModelo(data.ficha) ? { ficha: bkFichaModelo(data.ficha) } : {}) }, { origem: 'cadastro do produto' }); } catch { } return ok; };
+/* 43.2: procura um MODELO na base (digitado ou escolhido): catálogo (pesquisas anteriores), produtos e OS/orçamentos já feitos */
+function bkAchaModelo(marca, modelo) { try { const mo = norm(modelo || '').replace(/[^a-z0-9]+/g, ''); if (mo.length < 3) return null; const C = { ...bkDoc(), ...BK_PEND }, k = bkChaveM(marca, modelo);
+  if (k && C[k]) return { ...bkComDet(C[k]), _base: C[k].det ? 'pesquisa anterior' : 'catálogo' };
+  const cat = Object.entries(C).find(([kk, d]) => kk.startsWith('m:') && d && norm(d.modelo || '').replace(/[^a-z0-9]+/g, '') === mo && (!marca || !d.marca || norm(d.marca) === norm(marca))); if (cat) return { ...bkComDet(cat[1]), _base: 'pesquisa anterior' };
+  const p = (S.produtos || []).find(x => x.modelo && norm(x.modelo).replace(/[^a-z0-9]+/g, '') === mo && (!marca || !x.marca || norm(x.marca) === norm(marca))); if (p) return { nome: p.nome, marca: p.marca || '', modelo: p.modelo, categoria: p.categoria || '', subcategoria: p.subcategoria || '', cor: p.cor || '', voltagem: p.voltagem || '', caracteristicas: p.caracteristicas || p.det || '', ficha: bkFichaModelo(p.ficha), _base: 'produto ' + p.nome };
+  const o = [...(S.os || []), ...(S.orcamentos || [])].sort((a, b) => (b.at || 0) - (a.at || 0)).find(x => x.modelo && norm(x.modelo).replace(/[^a-z0-9]+/g, '') === mo && (!marca || !x.marca || norm(x.marca) === norm(marca))); if (o) return { nome: [o.tipoEquip, o.marca, o.modelo].filter(Boolean).join(' '), tipo: o.tipoEquip, marca: o.marca, modelo: o.modelo, ficha: bkFichaModelo(o.eqFicha), _base: 'atendimento anterior' }; } catch { } return null; }
 /* v17 b390: JUNTAR INFORMAÇÕES — a pessoa escolhe, desde a 1ª pesquisa, usar uma ou mais informações (código, foto, nome digitado).
    Ler código, Foto e Digitar só JUNTAM; o botão Pesquisar usa tudo o que estiver junto. Vale no cadastro de produto, no equipamento da OS/orçamento e no Testar a IA. */
 const JUN = {}, JUN_AUTO = {}, JUN_ID = k => 'jun-' + String(k).replace(/[^a-z0-9]/gi, '-');
@@ -19176,7 +19234,7 @@ function fxFavsGerir(k, troca) { M.fxG = k; const L = fxFavs(k), D = FX[k];
   openModal(`Favoritos · ${D.titulo}`, `<div id="fx-fg" class="sem-afp sem-filtro">${corpo}</div>`, `<button type="button" class="btn primary" data-act="close">Fechar</button>`); }
 /* 27.6 REGRA: imprimir/exportar a lista usa a MESMA janela de impressão do aplicativo (Imprimir, PDF, Compartilhar, WhatsApp, HTML, Excel, copiar…) */
 function fxExpAbrir(k) { const D = FX[k], T = fxTabela(k); if (!T.rows.length) { toast('A lista está vazia com esses filtros.'); return; } M.fxXk = k;
-  previewRel(D.titulo[0].toUpperCase() + D.titulo.slice(1), T.html, T.css, `${D.arq || k}_${today()}.pdf`, 'fx-xlsx'); }
+  (['desp', 'rec', 'receber', 'os'].includes(k) ? previewRelInterno : previewRel)(D.titulo[0].toUpperCase() + D.titulo.slice(1), T.html, T.css, `${D.arq || k}_${today()}.pdf`, 'fx-xlsx'); if (k === 'os') try { relDono(docDonoDe(FX.os.itens())); } catch { } }
 try { EXP_ACTS.push('fx-xlsx'); } catch { } /* Excel da lista: mesma regra de exportar (permissão ou senha) */
 ACT['fx-xlsx'] = async () => { const k = M.fxXk; if (!k || !FX[k]) return; const T = fxTabela(k); try { await salvarXlsx(`${FX[k].arq || k}_${today()}.xlsx`, [{ name: FX[k].titulo.slice(0, 30), rows: [T.cab, ...T.rows] }]); } catch { toast('Não consegui gerar o Excel agora.'); } };
 /* 37.43: TOTAL das listas financeiras — soma as colunas de valor (com qualquer filtro), na tela e na impressão/PDF/Excel; olho fechado = ***** */
@@ -20482,7 +20540,7 @@ function sigPedidoTxt(kind, y) { const c = cliente(y.clienteId), n = pad(y.numer
 setTimeout(() => { const _ab = abrirExterno; abrirExterno = function (u) {
   try { if (/wa\.me|whatsapp|api\.whatsapp/i.test(String(u))) { const r = waqLer(u) || {}, txt = r.txt || '', aprov = apTemLink(txt), D = M.envDoc, G = M.envSig;
     const fila = typeof waProprioOk === 'function' && !waProprioOk(), como = fila ? 'colocado na fila do WhatsApp da empresa' : 'enviado pelo WhatsApp (conversa aberta)';
-    if (D && Date.now() - D.t < 600e3) { M.envDoc = null; const nm = D.title || ENV_NOME_K(D.kind), oque = `${nm} (texto + PDF)${D.ass ? ' + pedido de assinatura' : ''}${aprov ? ' + link de aprovação' : ''}`;
+    if (D && Date.now() - D.t < 600e3 && (!D.title || String(txt).includes(D.title) || !(M.doc && M.doc.title && M.doc.title !== D.title))) { M.envDoc = null; const nm = D.title || ENV_NOME_K(D.kind), oque = `${nm} (texto + PDF)${D.ass ? ' + pedido de assinatura' : ''}${aprov ? ' + link de aprovação' : ''}`;
       window.ENV_REF = { kind: D.kind, id: D.ref.id, oque, pdf: true, aprov, ass: !!D.ass }; envRegistrar(D.kind, D.ref, { pdf: !fila, fila, aprov, ass: !!D.ass, tel: r.tel, txt, oque: `${oque} ${como}` }); }
     else if (G && Date.now() - G.t < 600e3) { M.envSig = null; const oque = `Pedido de assinatura${aprov ? ' e de aprovação (link)' : ''} ${String(SIG_NOME[G.kind] || 'o documento').replace(/^o /, 'do ').replace(/^a /, 'da ')} nº ${pad(G.y.numero)}`;
       window.ENV_REF = { kind: G.kind, id: G.y.id, oque, aprov, ass: true }; envRegistrar(G.kind, G.y, { fila, aprov, ass: true, tel: r.tel, txt, oque: `${oque} ${como}` }); } } } catch { }
@@ -20495,7 +20553,7 @@ function laudoImpresso(canal) { try { const D = M.doc; if (!D || D.kind !== 'lau
 setTimeout(() => { try { const _pp = ACT['_prev-print']; if (_pp) ACT['_prev-print'] = function (el) { const r = _pp.apply(this, arguments); laudoImpresso('papel'); return r; };
   const _bp = ACT['bt-print']; if (_bp) ACT['bt-print'] = function () { const r = _bp.apply(this, arguments); laudoImpresso('impressora Bluetooth'); return r; }; } catch { } }, 0);
 const ENV_NOME_K = k => ({ entrada: 'Ordem de serviço (entrada)', laudo: 'Laudo técnico', os: 'Ordem de serviço', osfim: 'OS finalizada', orc: 'Orçamento', venda: 'Comprovante de venda', contrato: 'Contrato de locação', devolucao: 'Termo de devolução', prorrog: 'Aditivo de prorrogação' })[k] || 'Documento';
-{ const _we = waEnviarDoc; waEnviarDoc = function (D) { if (D && D.kind && D.ref) M.envDoc = { kind: D.kind, ref: D.ref, title: D.title, ass: !!D.envAss, t: Date.now() }; return _we.apply(this, arguments); }; }
+{ const _we = waEnviarDoc; waEnviarDoc = function (D) { if (D && D.kind && D.ref) M.envDoc = { kind: D.kind, ref: D.ref, title: D.title, ass: !!D.envAss, t: Date.now() }; else { M.envDoc = null; M.envSig = null; window.ENV_REF = null; } /* 43.2: documento sem dono não herda o anterior */ return _we.apply(this, arguments); }; }
 { const _cd = compartilharDoc; compartilharDoc = async function (D) { let ok = false; const ns = navigator.share; if (ns) try { navigator.share = async function () { const x = await ns.apply(navigator, arguments); ok = true; return x; }; } catch { }
   let r; try { r = await _cd.apply(this, arguments); } finally { try { if (ns) delete navigator.share; if (ns && navigator.share !== ns) navigator.share = ns; } catch { } } /* só registra quando o aparelho confirma que compartilhou (cancelar não conta) */
   try { if (ok && D && D.kind && D.ref) envRegistrar(D.kind, D.ref, { canal: 'Compartilhar', pdf: true, aprov: apTemLink(D.txt), oque: `${D.title || ENV_NOME_K(D.kind)} compartilhado pelo aparelho (PDF)${apTemLink(D.txt) ? ' + link de aprovação' : ''}` }); } catch { } return r; }; }
@@ -21887,7 +21945,7 @@ ACT['fn-c-add'] = () => { fnContLer(); M.fnCont.push({ nome: '', tel: '' }); $('
 ACT['fn-c-main'] = el => { fnContLer(); const i = +el.dataset.i, c = M.fnCont.splice(i, 1)[0]; M.fnCont.unshift(c); $('#fn-cont').innerHTML = fnContHTML(); const a = $('#f-cont') || $('#c-contato'), b = $('#f-ctel') || $('#c-contel'); if (a) a.value = c.nome || ''; if (b) b.value = c.tel || ''; toast(`${c.nome || 'Esta pessoa'} agora é o contato principal. Salve o cadastro para gravar.`); };
 ACT['fn-c-del'] = el => { fnContLer(); M.fnCont.splice(+el.dataset.i, 1); $('#fn-cont').innerHTML = fnContHTML(); };
 /* abre o editor antes de usar a foto (recortar, girar, brilho...); "Usar esta foto" continua com a foto ajustada */
-function fotoAntes(file, titulo, fn) { try { fotoEditor(URL.createObjectURL(file), { titulo, max: 1600, descartar: true, salvarTxt: 'Usar esta foto', onSave: async cv => { let g = file; try { const b = await toBlob(cv, .9); g = new File([b], file.name || 'foto.jpg', { type: 'image/jpeg' }); } catch { } setTimeout(() => fn(g), 120); } }); } catch { fn(file); } }
+function fotoAntes(file, titulo, fn) { try { fotoEditor(URL.createObjectURL(file), { titulo, max: 1400, descartar: true, rapido: true, salvarTxt: 'Usar esta foto', onSave: async cv => { toast('Preparando a foto…', 1500); let g = file; try { const b = await toBlob(cv, .85); g = new File([b], file.name || 'foto.jpg', { type: 'image/jpeg' }); } catch { } fn(g); } }); } catch { fn(file); } }
 function fnFotoEditar(i, src) { const c = M.fnCont && M.fnCont[i]; if (!c) return; fotoEditor(src || c.foto, { titulo: 'Foto de ' + (c.nome || 'contato'), max: 320, prop: 1, saida: { w: 320, h: 320 }, salvarTxt: 'Usar esta foto', onSave: cv => { fnContLer(); M.fnCont[i].foto = cv.toDataURL('image/jpeg', .82); $('#fn-cont').innerHTML = fnContHTML(); } }); }
 ACT['fn-c-edfoto'] = el => fnFotoEditar(+el.dataset.i);
 ACT['fn-c-semfoto'] = el => { fnContLer(); delete M.fnCont[+el.dataset.i].foto; $('#fn-cont').innerHTML = fnContHTML(); };
@@ -28700,7 +28758,7 @@ ACT['os-tot-cob'] = el => { const K = [...(M.osTotSel || [])].map(k => 'venda:' 
 ACT['os-tot-pr'] = () => { const w = M.osTotW || 'todas'; let L = osFiltradas().filter(o => !osCancelada(o)); if (w === 'receber') L = L.filter(o => osAReceber(o) > 0.004);
   const lin = L.map(o => { const f = osAReceber(o), v = osVendasTodas(o).find(x => num(x.saldoAberto) > 0.004), x = v && cobItem('venda:' + v.id), a = x ? cobAtual(x) : null; return { o, f, at: a ? r2(f + a.enc) : f }; });
   const html = `<div class="doc">${docHead('Ordens de serviço — ' + (w === 'receber' ? 'não recebidas' : 'valor total'), L.length + ' OS', 'Emitido em ' + tsBR(Date.now()))}<table class="rt"><thead><tr><th>Nº</th><th>Entrada</th><th>Cliente</th><th class="opt">Equipamento</th><th class="r">Valor</th><th class="r">Falta</th><th class="r">Atualizado hoje</th></tr></thead><tbody>${lin.map(({ o, f, at }) => `<tr><td>${pad(o.numero)}</td><td>${dBR(dayISO(o.at))}</td><td>${osQuemHtml(o)}</td><td class="opt">${esc(osEquip(o))}</td><td class="r">${brl(osValor(o))}</td><td class="r">${f > 0.004 ? brl(f) : 'pago'}</td><td class="r">${f > 0.004 ? brl(at) : '—'}</td></tr>`).join('')}</tbody></table><div class="tot"><div class="g"><span>Falta receber</span><span class="m">${brl(r2(sum(lin, l => l.f)))}</span></div><div class="g"><span><b>Atualizado até hoje</b></span><span class="m"><b>${brl(r2(sum(lin, l => l.f > 0.004 ? l.at : 0)))}</b></span></div></div>${docFoot()}</div>`;
-  previewRel('Ordens de serviço — ' + (w === 'receber' ? 'não recebidas' : 'valor total'), html, RT_CSS, 'os-nao-recebidas_' + today() + '.pdf'); };
+  previewRelInterno('Ordens de serviço — ' + (w === 'receber' ? 'não recebidas' : 'valor total'), html, RT_CSS, 'os-nao-recebidas_' + today() + '.pdf'); relDono(docDonoDe(L)); };
 setTimeout(() => { try { Object.assign(ACT_PERM, { 'os-tot-cob': '', 'os-tot-pr': '' }); Object.assign(AJUDA, { 'os-tot-cob': 'Cobra as OS marcadas: WhatsApp (uma depois da outra), extrato ou carta de cobrança, com o valor atualizado até hoje.', 'os-tot-pr': 'Imprime a lista destas OS com o que falta receber e o valor atualizado até hoje.' }); } catch { } }, 0);
 function osTotInfoTxt() { const A = fxAtivos('os'); return A.length ? `<br><span style="font-size:.8rem">Filtros: ${esc(A.map(a => a.t).join(' · '))}</span>` : ''; }
 function osTotRefresh() { const el = document.getElementById('ostot-l'); if (el) el.innerHTML = osTotLista(); }
