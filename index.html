@@ -2836,10 +2836,10 @@ function avisoSemNuvem() {
 /* Versão: APP_VER é o número que aparece para as pessoas (uma versão por dia de atualizações: 15/10 = 1 … 01/11 = 12).
    APP_BUILD sobe a cada publicação e é o que os aparelhos comparam para baixar a versão nova.
    Compatibilidade com aparelhos que ainda estão nas versões antigas (que procuram o texto "const APP_VER = número;"): const APP_VER = 99999; */
-const APP_VER = 43, APP_BUILD = 640;
+const APP_VER = 43, APP_BUILD = 641;
 /* v415: número que as pessoas veem = versão do DIA + ponto + nº da atualização do dia (ex.: 18.1, 18.2…; no dia seguinte 19.1).
    APP_BUILD continua só por dentro (os aparelhos comparam por ele para baixar a versão nova). */
-const APP_SUB = 9, APP_ROT = APP_VER + '.' + APP_SUB;
+const APP_SUB = 10, APP_ROT = APP_VER + '.' + APP_SUB;
 /* 39.15: regra do aplicativo — ao entrar num campo de texto ou número, o cursor vai para o FIM do que já está escrito (depois do último caractere), e não no começo nem selecionando tudo */
 document.addEventListener('focusin', e => { const t = e.target; if (!t || !t.matches || !t.matches('input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=button]):not([type=submit]):not([type=date]):not([type=hidden]):not([type=range]):not([type=color]):not([type=time]), textarea')) return;
   setTimeout(() => { if (document.activeElement !== t) return; try { const n = (t.value || '').length; t.setSelectionRange(n, n); } catch { } }, 0); }, true);
@@ -14531,7 +14531,7 @@ async function prodPreencherPorCodigo(forcar, nomeRef) {
   const seq = ++BUSCA_SEQ; box.hidden = false; box.className = 'banner info'; PULAR_O['p-busca'] = { codigo: code }; box.innerHTML = `<span class="grow">Buscando os dados deste código na internet (bases públicas, sem IA)…</span>${pararBtn()}${iaSampleSinc() ? etapasHTML('p-busca', 1, '', true) : ''}`;
   const r = await buscarProdutoNet(code); if (seq !== BUSCA_SEQ || !$('#p-cod')) return;
   /* 43.8: o código aponta para outro produto (ex.: “dinossauro” num item que já é “Capa de chuva”): não troca nada, só avisa */
-  if (r && r.nome && nomeInvalido(r.nome)) { box.className = 'banner'; box.innerHTML = `<span class="grow">O código <b>${esc(code)}</b> trouxe só “${esc(r.nome)}”, que é o nome de uma loja/site. Use a pesquisa com a foto ou o nome escrito na embalagem.</span>`; return; }
+  if (r && r.nome && nomeInvalido(r.nome)) { const nm = nomeRef || ((($('#p-nome') || {}).value) || '').trim(); return prodIAExecutar({ codigo: code, ...(nm && !nomeInvalido(nm) ? { _nomeRef: nm } : {}) }); } /* só nome de loja/site: segue a pesquisa completa (sem parar) */
   if (r && r.nome && nomeRef && !bkConfere(r, nomeRef)) { box.className = 'banner'; box.innerHTML = `<span class="grow">O código <b>${esc(code)}</b> aponta para “${esc(String(r.nome).slice(0, 70))}”, que não combina com “${esc(String(nomeRef).slice(0, 50))}”. Nada foi trocado — o código ficou no cadastro e os outros dados continuam como estavam.</span>`; return; }
   if ((!r || !r.nome) && (await iaSample()) === IA_PONTE) { if (seq === BUSCA_SEQ) await prodIAExecutar({ codigo: code }); return; }
   if (!r || !r.nome) {
@@ -14885,11 +14885,13 @@ async function buscaNucleo(cfg, o, nivel, op, aviso) {
     if (R) return { r: R, extra: { serie: (fl && fl.serie) || R._serie || (o.codigo && !/^\d{8,14}$/.test(o.codigo) ? o.codigo : '') }, fonte: ` <small class="muted">· da base da empresa (${esc(R._base || 'catálogo')}), sem usar a internet</small>` };
     aviso('Não está na base da empresa. Procurando fora, ainda sem IA…');
   }
-  if (o.codigo && /^\d{8,14}$/.test(o.codigo)) {
+  /* 43.10 CORREÇÃO: as bases públicas de código de barras só na etapa 1 — nas etapas 2 e 3 elas devolviam na hora o mesmo achado (ex.: “Mercado Libre”)
+     e a IA nem chegava a ser chamada (as 3 etapas “rodavam” em segundos com o mesmo resultado) */
+  if (nivel === 1 && o.codigo && /^\d{8,14}$/.test(o.codigo)) {
     aviso('Procurando nas bases públicas de códigos de barras…');
     const r = await comPrazo(buscarProdutoNet(o.codigo), 20000, 'ia_lenta').catch(e => { if (e && e.code === 'ia_parado') throw e; return null; });
     if (op.superada) return null;
-    if (r && r.nome && (r.fonte === 'base da empresa' || buscaNaoTem(cfg.tela, r))) { /* a base já foi vista acima (com a escolha); descartado nesta pesquisa: segue */ }
+    if (r && r.nome && (r.fonte === 'base da empresa' || buscaNaoTem(cfg.tela, r) || nomeInvalido(r.nome))) { /* a base já foi vista acima (com a escolha); descartado nesta pesquisa: segue */ }
     else if (r && r.nome && (o.texto || o._nomeRef) && !bkConfere(r, o.texto || o._nomeRef)) aviso(`O código de barras aponta para “${String(r.nome).slice(0, 60)}”, que não combina com “${String(o.texto || o._nomeRef).slice(0, 40)}”: ignorado.`);
     else if (r && r.nome) return { r, extra: {} };
   }
@@ -15004,14 +15006,16 @@ async function buscaUnica(cfg, o, nivel, ret) {
   tarefa.catch(() => { });
   pinta();
   try {
-    const res = await iaEsperar(op, tarefa);
+    let res = await iaEsperar(op, tarefa);
     fim();
     if (op.superada || !res) return;
     if (res.escolher) { buscaEscolha(cfg, o, nivel, res, t0); return; }
     /* 43.8: o que a pessoa descartou NESTA pesquisa não volta (nem pela internet nem pela IA) */
     /* 43.9: achado descartado nesta pesquisa, ou “nome” que é só o nome de uma loja/site (ex.: “Mercado Libre”): não para — segue sozinha para a etapa seguinte */
+    /* nome de loja/site, mas o resto veio (marca, modelo, categoria): monta o nome com o que veio em vez de jogar fora */
+    if (res.r && res.r.nome && nomeInvalido(res.r.nome)) { const r0 = res.r, nm2 = [r0.subcategoria || r0.categoria || r0.tipo, r0.marca, r0.modelo].filter(x => x && !nomeInvalido(x)).join(' ').replace(/\s+/g, ' ').trim(); if (nm2.split(' ').length >= 2 && (r0.marca || r0.modelo)) res = { ...res, r: { ...r0, nome: nm2 } }; }
     if (res.r && (buscaNaoTem(tela, res.r) || nomeInvalido(res.r.nome))) { const nm = String(res.r.nome || '').slice(0, 60), loja = nomeInvalido(res.r.nome);
-      if (nivel < 3) { cfg.mostrar(`<span class="grow">A etapa ${nivel} achou “${esc(nm)}”${loja ? ', que é o nome de uma loja/site e não do produto' : ', que você descartou'}. Continuando na etapa ${nivel + 1}…</span>`, 'info'); setTimeout(() => buscaUnica(cfg, o, nivel + 1), 900); return; }
+      if (nivel < 3) { cfg.mostrar(`<span class="grow">A etapa ${nivel} achou “${esc(nm)}”${loja ? ', que é o nome de uma loja/site e não do produto' : ', que você descartou'}${res.fonte ? ` <small class="muted">${res.fonte}</small>` : ''}. Continuando na etapa ${nivel + 1}…</span>`, 'info'); setTimeout(() => buscaUnica(cfg, o, nivel + 1), 900); return; }
       buscaErro(cfg, o, nivel, { code: 'recusado', message: `As 3 etapas acharam só “${nm}”${loja ? ' (nome de loja/site, não do produto)' : ', que você descartou'}.` }); return; }
     buscaAplicar(cfg, o, nivel, res, t0); IA_PAUSA = { tipo: 'busca', cfg, o, nivel, novo: () => buscaUnica(cfg, o, nivel) };
   } catch (e) {
@@ -17983,8 +17987,8 @@ function bkCandidatos(code) { const c = String(code || '').trim().toUpperCase();
   return L.slice(0, 10); }
 function bkPorCodigo(code) {
   const c = String(code || '').trim(); if (!c) return null; const C = bkDoc(), u = c.toUpperCase();
-  if (C['c:' + u]) return { ...bkComDet(C['c:' + u]), _base: 'catálogo', _bkK: 'c:' + u };
-  const p = S.produtos.find(x => x.codigo && String(x.codigo).trim().toUpperCase() === u); if (p) return { nome: p.nome, marca: p.marca || '', modelo: p.modelo || '', categoria: p.categoria || '', _base: 'produtos', _prodId: p.id };
+  if (C['c:' + u] && !nomeInvalido(C['c:' + u].nome)) return { ...bkComDet(C['c:' + u]), _base: 'catálogo', _bkK: 'c:' + u };
+  const p = S.produtos.find(x => x.codigo && String(x.codigo).trim().toUpperCase() === u && !nomeInvalido(x.nome)); if (p) return { nome: p.nome, marca: p.marca || '', modelo: p.modelo || '', categoria: p.categoria || '', _base: 'produtos', _prodId: p.id };
   const os = [...S.os].reverse().find(x => x.serie && String(x.serie).trim().toUpperCase() === u); if (os) return { nome: [os.tipoEquip, os.marca, os.modelo].filter(Boolean).join(' '), tipo: os.tipoEquip, marca: os.marca, modelo: os.modelo, _base: 'OS anterior (mesmo nº de série)', _serie: os.serie };
   return null;
 }
