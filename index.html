@@ -2836,10 +2836,10 @@ function avisoSemNuvem() {
 /* Versão: APP_VER é o número que aparece para as pessoas (uma versão por dia de atualizações: 15/10 = 1 … 01/11 = 12).
    APP_BUILD sobe a cada publicação e é o que os aparelhos comparam para baixar a versão nova.
    Compatibilidade com aparelhos que ainda estão nas versões antigas (que procuram o texto "const APP_VER = número;"): const APP_VER = 99999; */
-const APP_VER = 43, APP_BUILD = 638;
+const APP_VER = 43, APP_BUILD = 639;
 /* v415: número que as pessoas veem = versão do DIA + ponto + nº da atualização do dia (ex.: 18.1, 18.2…; no dia seguinte 19.1).
    APP_BUILD continua só por dentro (os aparelhos comparam por ele para baixar a versão nova). */
-const APP_SUB = 7, APP_ROT = APP_VER + '.' + APP_SUB;
+const APP_SUB = 8, APP_ROT = APP_VER + '.' + APP_SUB;
 /* 39.15: regra do aplicativo — ao entrar num campo de texto ou número, o cursor vai para o FIM do que já está escrito (depois do último caractere), e não no começo nem selecionando tudo */
 document.addEventListener('focusin', e => { const t = e.target; if (!t || !t.matches || !t.matches('input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=button]):not([type=submit]):not([type=date]):not([type=hidden]):not([type=range]):not([type=color]):not([type=time]), textarea')) return;
   setTimeout(() => { if (document.activeElement !== t) return; try { const n = (t.value || '').length; t.setSelectionRange(n, n); } catch { } }, 0); }, true);
@@ -11737,7 +11737,7 @@ Object.assign(ACT, {
       ${comParcDocsHTML(d, !!el.dataset.det)}
       ${d.tipoFunc === 'comissao' ? (det.docs ? `<h3 style="margin:10px 0 4px">Comissão (${esc(det.regra || '')})</h3>${det.docs.map(v => `<div class="row"><span class="grow">${esc(v.ref || '')} · ${dBR(dayISO(v.at))}${v.mes && v.mes !== d.competencia ? ' · de ' + mesNome(v.mes) : ''} · total ${brl(v.total)}</span><span class="mono">${brl(v.v)}</span></div>`).join('') || '<p class="muted">—</p>'}` : `<h3 style="margin:10px 0 4px">Vendas da comissão (${fmtNum(det.pct || 0)}% de ${brl(det.base || 0)})</h3>${(det.vendas || []).map(v => `<div class="row"><span class="grow">Venda nº ${pad(v.numero)} · ${dBR(dayISO(v.at))}</span><span class="mono">${brl(v.total)}</span></div>`).join('') || '<p class="muted">—</p>'}`) : ''}
       ${d.tipoFunc === 'servicos' ? `<h3 style="margin:10px 0 4px">Serviços (${brl(det.valorUnit || 0)} cada)</h3>${(det.os || []).map(o => `<div class="row"><span class="grow">OS nº ${pad(o.numero)} · ${esc(o.equip || '')}</span><span class="muted">${dBR(dayISO(o.at))}</span></div>`).join('') || '<p class="muted">—</p>'}` : ''}
-      ${itens.length ? `<h3 style="margin:10px 0 4px">Itens da compra${d.estoqueLancado || grupo.some(x => x.estoqueLancado) ? ' (entrada no estoque feita)' : ''}</h3>${itens.map(i => `<div class="row"><span class="grow">${fmtQ(i.qtd)} × ${esc(i.nome)}</span><span class="mono">${brl(i.qtd * i.custo)}</span></div>`).join('')}` : ''}
+      ${itens.length ? (() => { const hid = d.itens ? d.id : (grupo.find(x => x.itens) || {}).id, nc = itens.filter(i => i.conf).length; return `<h3 style="margin:10px 0 4px">Itens da compra${d.estoqueLancado || grupo.some(x => x.estoqueLancado) ? ' (entrada no estoque feita)' : ''}</h3><div class="actions" style="justify-content:flex-start;margin:0 0 6px"><button type="button" class="btn sm${nc < itens.length ? ' primary' : ''}" data-act="conf-ir" data-id="${esc(hid || '')}" data-i="${Math.max(0, itens.findIndex(i => !i.conf))}" title="Abre produto por produto desta nota para conferir nome, código de barras e foto (com a pesquisa)">🔎 Conferir os produtos da nota (${nc} de ${itens.length} conferidos)</button></div>${itens.map((i, ix) => `<div class="row click" data-act="conf-ir" data-id="${esc(hid || '')}" data-i="${ix}" title="Conferir este produto"><span class="grow">${i.conf ? '✅ ' : ''}${fmtQ(i.qtd)} × ${esc(i.nome)}${i.notaNome && norm(i.notaNome) !== norm(i.nome) ? `<br><small class="muted">na nota: ${esc(i.notaNome)}</small>` : ''}</span><span class="mono">${brl(i.qtd * i.custo)}</span></div>`).join('')}`; })() : ''}
       ${grupo.length > 1 && !itens.length ? serieLista('despesas', grupo, d.id) : grupo.length > 1 ? `<h3 style="margin:10px 0 4px">Parcelas</h3>${grupo.map(x => `<div class="row click" data-act="desp-parc" data-id="${x.id}" title="${x.pago ? 'Ver' : 'Editar e pagar'}"><span class="grow">${x.parcela ? x.parcela.n + '/' + x.parcela.total : ''} · vence ${dBR(x.vencimento)}</span><span class="chip ${despSt(x).c}">${despSt(x).t}</span><span class="mono">${brl(x.valor)}</span></div>`).join('')}` : ''}
       ${(d.estornos || []).length ? `<h3 style="margin:10px 0 4px">Pagamentos estornados</h3>${d.estornos.map(x => `<div class="row"><span class="grow">${brl(x.valor)} de ${dBR(x.data)} · estornado em ${tsBR(x.em)} (${esc(x.motivo)})</span></div>`).join('')}` : ''}`,
       `<button type="button" class="btn danger" data-act="desp-del" data-id="${d.id}" style="margin-right:auto">Excluir</button>${d.pago ? `<button type="button" class="btn" data-act="desp-estornar" data-id="${d.id}">Estornar pagamento</button><button type="button" class="btn primary" data-act="desp-recibo" data-id="${d.id}">${ic('print')}Recibo</button>` : `${serieEncBtn('despesas', d)}<button type="button" class="btn" data-act="desp-edit" data-id="${d.id}">Editar</button><button type="button" class="btn primary" data-act="desp-pagar" data-id="${d.id}">Pagar</button>`}`, { wide: true });
@@ -11841,7 +11841,7 @@ Object.assign(FORMS, {
     closeAll(); S.filt.desp = 'abertas'; toast(sf ? `Conta mensal sem fim lançada: ${n} meses já aparecem e o Bancada vai acrescentando os próximos sozinho.` : n > 1 ? `${n} contas lançadas.` : 'Despesa lançada.', sf ? 6000 : undefined);
   },
   async compra(f, d) {
-    const itens = M.compra.itens.filter(i => i.nome.trim() && num(i.qtd) > 0).map(i => ({ produtoId: i.produtoId || null, nome: i.nome.trim(), qtd: num(i.qtd), custo: Math.round(num(i.custo) * 10000) / 10000 }));
+    const itens = M.compra.itens.filter(i => i.nome.trim() && num(i.qtd) > 0).map(i => ({ produtoId: i.produtoId || null, nome: i.nome.trim(), qtd: num(i.qtd), custo: Math.round(num(i.custo) * 10000) / 10000, ...(i.notaNome ? { notaNome: i.notaNome } : {}), ...(i.notaEan ? { notaEan: i.notaEan } : {}) }));
     if (d.saida && M.compra.edit) { toast('Para devolver itens desta compra, lance uma nota de saída separada (Nova compra → Nota de saída).', 7000); return; }
     if (d.saida) { /* v445: nota de saída — tira do estoque (fica no relatório de ajustes de estoque), sem conta a pagar */
       if (!itens.length) { toast('Adicione pelo menos um item.'); return; } const L = [], fora = [];
@@ -11858,9 +11858,10 @@ Object.assign(FORMS, {
     if (M.compra.edit) return compraEditarSalvar(d, itens, total);
     const forn = get('fornecedores', d.fornecedorId), n = Math.max(1, num(d.parcelas) || 1), grupo = uid(), vp = r2(total / n), inter = Math.max(1, num(d.intervalo) || 30);
     const desc = `Compra${d.docNum ? ' NF ' + d.docNum.trim() : ''} — ${forn ? forn.nome : 'fornecedor'}`;
+    let idItens = '';
     for (let k = 0; k < n; k++) {
       const val = k === n - 1 ? r2(total - vp * (n - 1)) : vp;
-      if (!(await save('despesas', uid(), { descricao: desc, categoria: 'Compra de mercadorias', fornecedorId: d.fornecedorId, docNum: d.docNum.trim(), valor: val, vencimento: addDays(d.venc || today(), k * inter), competencia: (d.data || today()).slice(0, 7), dataCompra: d.data || today(), grupo, parcela: n > 1 ? { n: k + 1, total: n } : null, ...(k === 0 ? { itens, frete: num(d.frete), impostos: num(d.impostos), outras: num(d.outras), desconto: num(d.desconto), totalCompra: total, estoqueLancado: !!d.estoque } : {}), at: Date.now(), por: OPID() }))) return;
+      if (!(await save('despesas', k === 0 ? (idItens = uid()) : uid(), { descricao: desc, categoria: 'Compra de mercadorias', fornecedorId: d.fornecedorId, docNum: d.docNum.trim(), valor: val, vencimento: addDays(d.venc || today(), k * inter), competencia: (d.data || today()).slice(0, 7), dataCompra: d.data || today(), grupo, parcela: n > 1 ? { n: k + 1, total: n } : null, ...(k === 0 ? { itens, frete: num(d.frete), impostos: num(d.impostos), outras: num(d.outras), desconto: num(d.desconto), totalCompra: total, estoqueLancado: !!d.estoque } : {}), at: Date.now(), por: OPID() }))) return;
     }
     let novos = 0; const fat = cpFator(itens, cpAcr(d), d.desconto); /* v447: rateio de frete/desconto no custo */
     if (d.estoque || d.custo) for (const i of itens) {
@@ -11870,6 +11871,7 @@ Object.assign(FORMS, {
       else novos++;
     }
     closeAll(); toast(`Compra lançada${n > 1 ? ' em ' + n + ' parcelas' : ''}.${novos ? ` ${novos} item(ns) não cadastrado(s) não entraram no estoque.` : ''}`);
+    try { if (idItens && itens.length) setTimeout(() => confOferecer(idItens), 400); } catch { }
     if (d.paga) setTimeout(() => { const ids = (S.despesas || []).filter(x => x.grupo === grupo && !x.pago).map(x => x.id); if (ids.length) pagarForm(ids, `Pagar a compra${d.docNum ? ' NF ' + d.docNum.trim() : ''}`); }, 300); /* v445: pagar no app — forma, saída do caixa (sangria) e comprovante */
   },
   async despPagar(f, d) {
@@ -14521,11 +14523,15 @@ async function fotoDeUrl(url) {
   try { const r = await tFetch(url, 10000); if (!r.ok) return ''; const b = await r.blob(); if (!/^image\//.test(b.type)) return ''; return await reduzFoto(new File([b], 'p.jpg', { type: b.type }), 480); } catch { return ''; }
 }
 let BUSCA_SEQ = 0;
-async function prodPreencherPorCodigo(forcar) {
+async function prodPreencherPorCodigo(forcar, nomeRef) {
   const cod = $('#p-cod'), box = $('#p-busca'); if (!cod || !box) return;
   const code = cod.value.replace(/\D/g, ''); if (code.length < 8) { if (forcar) toast('Leia ou digite um código de barras com 8 a 14 números.'); return; }
+  /* 43.8: código que a base da empresa conhece vai pela pesquisa completa (escolha entre os produtos do código, “Não é este”, descartados) */
+  if (bkCandidatos(code).length) { const nm = nomeRef || ((($('#p-nome') || {}).value) || '').trim(); return prodIAExecutar({ codigo: code, ...(nm ? { _nomeRef: nm } : {}) }); }
   const seq = ++BUSCA_SEQ; box.hidden = false; box.className = 'banner info'; PULAR_O['p-busca'] = { codigo: code }; box.innerHTML = `<span class="grow">Buscando os dados deste código na internet (bases públicas, sem IA)…</span>${pararBtn()}${iaSampleSinc() ? etapasHTML('p-busca', 1, '', true) : ''}`;
   const r = await buscarProdutoNet(code); if (seq !== BUSCA_SEQ || !$('#p-cod')) return;
+  /* 43.8: o código aponta para outro produto (ex.: “dinossauro” num item que já é “Capa de chuva”): não troca nada, só avisa */
+  if (r && r.nome && nomeRef && !bkConfere(r, nomeRef)) { box.className = 'banner'; box.innerHTML = `<span class="grow">O código <b>${esc(code)}</b> aponta para “${esc(String(r.nome).slice(0, 70))}”, que não combina com “${esc(String(nomeRef).slice(0, 50))}”. Nada foi trocado — o código ficou no cadastro e os outros dados continuam como estavam.</span>`; return; }
   if ((!r || !r.nome) && (await iaSample()) === IA_PONTE) { if (seq === BUSCA_SEQ) await prodIAExecutar({ codigo: code }); return; }
   if (!r || !r.nome) {
     const china = /^69[0-9]/.test(code);
@@ -14537,6 +14543,7 @@ async function prodPreencherPorCodigo(forcar) {
   }
   const set = (id, v, sempre) => { const el = $('#' + id); if (!el || !v) return false; if (el.value.trim() && !sempre && el.value !== el.dataset.auto) return false; el.value = v; el.dataset.auto = v; el.dispatchEvent(new Event('input', { bubbles: true })); return true; };
   const feitos = [];
+  try { confAtualizar(r); } catch { }
   if (set('p-nome', r.nome, forcar)) feitos.push('nome');
   if (set('p-marca', [r.marca, r.modelo].filter(Boolean).join(' '), forcar)) feitos.push('marca/modelo');
   if (set('p-cat', r.categoria, forcar)) feitos.push('categoria');
@@ -14624,6 +14631,62 @@ function prodIAResumo(r, feitos) {
 }
 let PROD_IA_ULT = null;
 ACT['p-ia-forcar'] = () => { if (!PROD_IA_ULT) return; const f = prodAplicarIA(PROD_IA_ULT, true), box = $('#p-busca'); if (box) box.innerHTML = prodIAResumo(PROD_IA_ULT, f); };
+/* ======== 43.8: CONFERÊNCIA DOS PRODUTOS DE UMA NOTA DE COMPRA ========
+   Depois de lançar a compra (ou depois, pela compra em Contas a pagar), abre produto por produto o cadastro completo com:
+   o nome e o código que vieram na nota × o que está no cadastro, avisos (código diferente, nome muito diferente, código também em outro produto),
+   a pesquisa já aberta (base da empresa, internet, IA, foto, código de barras/QR) e botões para escolher qual nome/código usar.
+   Salvar marca o produto como conferido nesta compra e abre o próximo. */
+/* o que a pesquisa achou aparece no quadro da conferência (nome e código), para escolher entre nota, cadastro, pesquisa ou outro */
+function confAtualizar(r) { try { if (!M.confV || !document.querySelector('.conf-bx') || !r) return; const n = String(r.nome || '').trim(), c = String(r.codigo_barras || r.codigo || '').replace(/\D/g, ''); const cc = c.length >= 8 && c.length <= 14 ? c : '';
+    if (n) { M.confV.nnet = n; const e = $('#conf-nnet'); if (e) e.textContent = n; } if (cc) { M.confV.cnet = cc; const e = $('#conf-cnet'); if (e) e.textContent = cc; } else { const e = $('#conf-cnet'); if (e && n) e.innerHTML = '<span class="muted" style="font-weight:400">a pesquisa não trouxe código</span>'; } } catch { } }
+function confItens(did) { const d = get('despesas', did); return d && Array.isArray(d.itens) ? d.itens : []; }
+function confOferecer(did) { const L = confItens(did); if (!L.length) return; const d = get('despesas', did);
+  openModal('Conferir os produtos da nota?', `<p>A compra${d && d.docNum ? ' da NF ' + esc(d.docNum) : ''} foi lançada com <b>${L.length}</b> produto${L.length > 1 ? 's' : ''}.</p><p class="muted" style="font-size:.9rem">Dá para conferir agora, produto por produto, o nome, o código de barras e a foto — com a pesquisa (base da empresa, internet e IA) e comparando com o que veio na nota. Também dá para fazer depois: abra esta compra em Contas a pagar e toque em “Conferir os produtos da nota”.</p>`, `<button type="button" class="btn" data-act="close">Depois</button><button type="button" class="btn primary" data-act="conf-ir" data-id="${esc(did)}" data-i="0">🔎 Conferir agora</button>`); }
+function confAbrir(did, i) { const L = confItens(did), d = get('despesas', did); if (!d || !L.length) return;
+  if (i < 0) i = 0; if (i >= L.length) { const nc = L.filter(x => x.conf).length; M.conf = null; toastOk(`Conferência da nota terminada: ${nc} de ${L.length} produto${L.length > 1 ? 's' : ''} conferido${nc > 1 ? 's' : ''}.`, 6000); return; }
+  const it = L[i], p = it.produtoId && get('produtos', it.produtoId), tok = uid(); M.conf = { did, i, tok };
+  if (p) prodForm(p.id); else prodForm(null, { tipo: 'produto' });
+  const ov = $('#modals').lastElementChild, f = ov && ov.querySelector('form[data-form="produto"]'); if (!f) return; f.dataset.conf = tok;
+  const nCad = p ? p.nome : '', cCad = p ? String(p.codigo || '').trim() : '', nNota = String(it.notaNome || '').trim(), cNota = String(it.notaEan || '').trim();
+  if (!p) { const n = $('#p-nome'), c = $('#p-cod'); if (n && !n.value) n.value = nNota || it.nome || ''; if (c && !c.value && cNota) c.value = cNota; }
+  const outros = cNota ? S.produtos.filter(x => !x.excluido && x.id !== (p && p.id) && String(x.codigo || '').trim() === cNota) : [];
+  const av = [!p ? 'Este produto da nota não está no cadastro: confira e salve para cadastrar (ele fica ligado a esta compra).' : '',
+    cNota && cCad && cNota !== cCad ? `O código da nota (${esc(cNota)}) é diferente do código do cadastro (${esc(cCad)}).` : '',
+    cNota && p && !cCad ? 'O produto do cadastro está sem código de barras; a nota tem um.' : '',
+    nNota && nCad && !bkConfere({ nome: nCad }, nNota) ? 'O nome da nota é bem diferente do nome do cadastro: confira se é o mesmo produto (foto e código ajudam).' : '',
+    outros.length ? `O código da nota também está no cadastro de: ${outros.slice(0, 3).map(x => '“' + esc(x.nome) + '”').join(', ')}.` : ''].filter(Boolean);
+  const bt = (o, t, dis) => `${o === 'nout' || o === 'cout' ? '' : `<button type="button" class="btn sm" style="flex:none" data-act="conf-ed" data-o="${o}" title="Editar este para corrigir" aria-label="Editar">✎</button>`}<button type="button" class="btn sm" style="flex:none" data-act="conf-usar" data-o="${o}"${dis ? ' disabled' : ''}>${t}</button>`;
+  const lin = (k, v, b, ph, id) => `<div style="margin:6px 0"><div class="muted" style="font-size:.76rem">${k}</div><div style="display:flex;gap:8px;align-items:center"><b class="grow" style="min-width:0;overflow-wrap:anywhere;font-size:.9rem"${id ? ` id="${id}"` : ''}>${v ? esc(v) : `<span class="muted" style="font-weight:400">${ph || '—'}</span>`}</b>${b || ''}</div></div>`;
+  const outro = (k, id, o, ph, num_) => `<div style="margin:6px 0"><div class="muted" style="font-size:.76rem">${k}</div><div style="display:flex;gap:8px;align-items:center"><input id="${id}" class="grow" style="min-width:0"${num_ ? ' inputmode="numeric"' : ''} placeholder="${ph}" autocomplete="off">${bt(o, 'Usar')}</div></div>`;
+  const alvoBx = ov.querySelector('.sheet-b') || f;
+  alvoBx.insertAdjacentHTML('afterbegin', `<div class="banner info conf-bx" style="grid-column:1/-1;display:block;margin-bottom:10px">
+    <b style="display:block">📋 Conferência da nota${d.docNum ? ' NF ' + esc(d.docNum) : ''} — produto ${i + 1} de ${L.length}</b><div style="display:flex;gap:8px;margin:6px 0"><button type="button" class="btn sm" data-act="conf-nav" data-d="-1"${i ? '' : ' disabled'}>← Anterior</button><button type="button" class="btn sm" data-act="conf-nav" data-d="1">Pular →</button></div>
+    ${av.map(t => `<p style="margin:4px 0;font-size:.88rem">⚠️ ${t}</p>`).join('')}
+    <div style="font-weight:700;margin-top:8px">Nome do produto — escolha qual usar (✎ para corrigir)</div>
+    ${lin('Nome na nota', nNota, nNota ? bt('nnota', 'Usar') : '')}${p ? lin('Nome no cadastro (atual)', nCad, bt('ncad', 'Usar')) : ''}${lin('Nome achado na pesquisa', '', bt('nnet', 'Usar'), 'aparece aqui depois de pesquisar (mais abaixo)', 'conf-nnet')}${outro('Outro nome', 'conf-nout', 'nout', 'Digite outro nome')}
+    <div style="font-weight:700;margin-top:8px">Código de barras — escolha qual usar (✎ para corrigir)</div>
+    ${lin('Código na nota', cNota, cNota ? bt('cnota', 'Usar') : '')}${p ? lin('Código no cadastro (atual)', cCad, cCad ? bt('ccad', 'Usar') : '') : ''}${lin('Código achado na pesquisa', '', bt('cnet', 'Usar'), 'aparece aqui depois de pesquisar', 'conf-cnet')}${outro('Outro código', 'conf-cout', 'cout', 'Digite outro código', true)}
+    <p class="muted" style="margin:6px 0 0;font-size:.82rem">Use a pesquisa abaixo (foto, código de barras/QR, base da empresa, internet e IA) para completar e conferir. Ao <b>Salvar</b>, o produto fica conferido nesta compra e abre o próximo.</p></div>`);
+  M.confV = { nnota: nNota, ncad: nCad, cnota: cNota, ccad: cCad };
+  const dj = document.getElementById('p-jun'); if (dj && dj.tagName === 'DETAILS' && !dj.open) dj.open = true;
+  setTimeout(() => { try { if (nNota && (!nCad || norm(nNota) !== norm(nCad))) junAdd('prod', nNota); if (cNota && cNota !== cCad) junAdd('prod', cNota); else if (!p && cNota) junAdd('prod', cNota); } catch { } setTimeout(() => { const sb = ov.querySelector('.sheet-b'); if (sb) sb.scrollTop = 0; }, 150); }, 200);
+  M.prodVolta = async x => { const fx = document.querySelector(`form[data-conf="${tok}"]`); if (!fx || !M.conf || M.conf.tok !== tok) return;
+    const d2 = get('despesas', did); if (d2 && Array.isArray(d2.itens) && d2.itens[i]) {
+      /* produto que não estava no cadastro e a compra deu entrada no estoque: a quantidade comprada entra agora */
+      if (!d2.itens[i].produtoId && d2.estoqueLancado && x.tipo === 'produto') { const px = get('produtos', x.id) || x; try { await save('produtos', x.id, { ...px, estoque: r4(num(px.estoque) + num(d2.itens[i].qtd)), ...(num(px.custo) ? {} : { custo: r2(num(d2.itens[i].custo)) }) }); toastOk(`${fmtQ(num(d2.itens[i].qtd))} entraram no estoque de “${x.nome}”.`); } catch { } }
+      const itens = d2.itens.map((y, k) => k === i ? { ...y, produtoId: x.id, nome: x.nome, conf: Date.now(), confPor: OPID() } : y); try { await save('despesas', did, { ...d2, itens }); } catch { } }
+    setTimeout(() => confAbrir(did, i + 1), 350); };
+}
+Object.assign(ACT, {
+  'conf-ir': el => { const did = el.dataset.id, i = +el.dataset.i || 0; if (!did) return; closeAll(); confAbrir(did, i); },
+  /* ✎ em qualquer opção: ela vai para “Outro nome/código”, para corrigir e usar */
+  'conf-ed': el => { const o = el.dataset.o, v = (M.confV || {})[o]; if (!v) { toast(o === 'nnet' || o === 'cnet' ? 'Faça a pesquisa primeiro: o que ela achar aparece aqui.' : 'Não há este dado.'); return; } const i = $(o.startsWith('c') ? '#conf-cout' : '#conf-nout'); if (!i) return; i.value = v; i.focus(); try { i.setSelectionRange(v.length, v.length); } catch { } i.scrollIntoView({ block: 'center', behavior: 'smooth' }); toast('Corrija e toque em Usar.'); },
+  'conf-nav': el => { const C = M.conf; if (!C) return; M.prodVolta = null; closeModal(); confAbrir(C.did, C.i + (+el.dataset.d || 0)); },
+  'conf-usar': el => { const o = el.dataset.o, V = M.confV || {}; let v = o === 'nout' || o === 'cout' ? String(($('#conf-' + o) || {}).value || '').trim() : V[o];
+    if (!v) { toast(o === 'nnet' || o === 'cnet' ? 'Faça a pesquisa primeiro (etapa 1, 2 ou 3): o que ela achar aparece aqui.' : o === 'nout' ? 'Digite o nome.' : o === 'cout' ? 'Digite o código.' : 'Não há este dado.'); return; }
+    const alvo = $(o.startsWith('c') ? '#p-cod' : '#p-nome'); if (!alvo) return; alvo.value = v; delete alvo.dataset.auto; alvo.dispatchEvent(new Event('input', { bubbles: true })); alvo.dispatchEvent(new Event('change', { bubbles: true })); toastOk((o.startsWith('c') ? 'Código: ' : 'Nome: ') + v); }
+});
+setTimeout(() => { try { Object.assign(ACT_PERM, { 'conf-ir': 'produtos', 'conf-nav': 'produtos', 'conf-usar': 'produtos', 'conf-ed': 'produtos' }); Object.assign(AJUDA, { 'conf-ir': 'Confere, produto por produto, o nome, o código de barras e a foto dos produtos desta nota de compra (com a pesquisa).', 'conf-nav': 'Vai para o produto anterior ou pula para o próximo, sem salvar este.', 'conf-usar': 'Coloca este nome (ou código) no cadastro. Confira e salve.' }); } catch { } }, 0);
 /* v17: Parar só pausa a espera — a pesquisa continua por trás; Continuar volta a esperar (ou mostra na hora, se já terminou); Recomeçar faz uma pesquisa nova. Fechar a janela cancela de vez. */
 function iaEsperar(op, tarefa) { let rp; const pausa = new Promise((_, r) => { rp = r; }); pausa.catch(() => { }); op.pausar = () => { op.pausada = true; rp({ code: 'ia_pausada' }); }; op.pausada = false; return Promise.race([tarefa, pausa]); }
 let IA_PAUSA = null;
@@ -14634,8 +14697,8 @@ function prodCfg() { return {
   guardar: (o, r, extra) => bkGuardar(o, normIA(r), { origem: 'pesquisado no cadastro de produto' }),
   aplicar: (r) => { const n = normIA(r); PROD_IA_ULT = n; const f = prodAplicarIA(n, false); return { f, nomeR: n.nome || '' }; },
   sucesso: (r, f, nomeR, fonte, t0, ctx) => { const b = $('#p-busca'); if (!b) return; const n = PROD_IA_ULT || normIA(r); try { prodFotosOferecer(n, ctx && ctx.o && ctx.o.file); } catch { } b.className = 'banner info';
-    b.innerHTML = prodIAResumo(n, f) + (fonte ? `<p class="muted" style="margin:6px 0 0;font-size:.82rem">✅ ${fonte}</p>` : '') + `${document.getElementById(JUN_ID('prod')) ? '<div style="width:100%;margin-top:6px"><small class="muted">Não é este? Toque em outra etapa (1, 2 ou 3) logo acima, onde estão a foto e o código.</small></div>' : `<div style="width:100%;margin-top:6px"><small class="muted">Não é este? Toque em outra etapa:</small>${etapasHTML('p-busca', 0)}</div>`}`; },
-  erro: (msg, o, e) => { const b = $('#p-busca'); if (!b) return; b.className = 'banner'; b.innerHTML = `<span class="grow">${esc(msg)} Tente outra etapa, a foto da caixa ou digite o que está escrito (marca, modelo, nome):</span><span class="actions">${fotoIdBtn()}<button type="button" class="btn sm" data-act="p-desc-abrir">${ic('edit')}Digitar</button>${(e && e.code !== 'nada' && e.code !== 'ia_parado') ? `<button type="button" class="btn sm" data-act="ia-testar">${ic('search')}Testar a IA</button>` : ''}</span>${etapasHTML('p-busca', 0)}`; },
+    b.innerHTML = prodIAResumo(n, f) + (fonte ? `<p class="muted" style="margin:6px 0 0;font-size:.82rem">✅ ${fonte}</p>` : '') + `${document.getElementById(JUN_ID('prod')) ? '' : `<div style="width:100%;margin-top:6px"><small class="muted">Não é este? Toque em outra etapa:</small>${etapasHTML('p-busca', 0)}</div>`}`; },
+  erro: (msg, o, e) => { const b = $('#p-busca'); if (!b) return; b.className = 'banner'; b.innerHTML = `<span class="grow">${esc(msg)} Tente outra etapa, a foto da caixa ou digite o que está escrito (marca, modelo, nome):</span><span class="actions">${fotoIdBtn()}<button type="button" class="btn sm" data-act="p-desc-abrir">${ic('edit')}Digitar</button>${(e && e.code !== 'nada' && e.code !== 'ia_parado' && e.code !== 'recusado') ? `<button type="button" class="btn sm" data-act="ia-testar">${ic('search')}Testar a IA</button>` : ''}</span>${document.getElementById(JUN_ID('prod')) ? '' : etapasHTML('p-busca', 0)}`; },
   acoes: () => `${fotoIdBtn()}<button type="button" class="btn sm" data-act="p-desc-abrir">${ic('edit')}Digitar</button>`,
 }; }
 /* o cadastro de produto usa o mesmo motor da OS (pesquisa, etapas, Parar, Continuar e Recomeçar) */
@@ -14799,13 +14862,25 @@ async function buscaNucleo(cfg, o, nivel, op, aviso) {
   let serie = '';
   if (nivel === 1) { /* base da empresa primeiro (código, nome/modelo ou etiqueta lida no aparelho) */
     aviso('Procurando na base da empresa…');
-    const loc = (o.codigo && bkPorCodigo(o.codigo)) || (o.texto && bkPorTexto(o.texto)) || null;
-    const fl = !loc && o.file ? await bkPorFoto(o.file, aviso) : null;
+    const tela = cfg.tela, ref0 = o.texto || o._nomeRef || '';
+    let loc = null, fl = null;
+    if (o.codigo) { /* 43.8: todos os produtos ligados a este código (menos os descartados nesta pesquisa), cruzados com o nome */
+      const cands = bkCandidatos(o.codigo).filter(c => !buscaNaoTem(tela, c));
+      if (cands.length) { let ref = ref0, lido = false;
+        if (!ref && o.file && cands.length > 1) { aviso('Este código está ligado a mais de um produto: lendo o texto da foto no próprio aparelho para escolher…'); try { ref = await comPrazo(ocrTexto(o.file, () => { }), 12000, 'ia_lenta'); lido = true; } catch (e) { if (e && e.code === 'ia_parado') throw e; } if (op.superada) return null; }
+        const bate = ref ? cands.filter(c => bkConfere(c, ref)) : cands;
+        if (bate.length === 1) loc = bate[0];
+        else if (bate.length > 1) return { escolher: bate, ref: ref && !lido ? ref : '' };
+        else if (!ref0) return { escolher: cands, ref: lido ? ref : '' }; /* a foto não deixou claro: a pessoa escolhe */
+        else aviso(`Os produtos ligados a este código na base da empresa não combinam com “${String(ref0).slice(0, 40)}”: ignorados. Procurando fora…`);
+      } else { const x = bkPorCodigo(o.codigo); if (x && x._serie && !buscaNaoTem(tela, x)) loc = x; } }
+    if (!loc && o.texto) { const x = bkPorTexto(o.texto); if (x && !buscaNaoTem(tela, x)) loc = x; }
+    if (!loc && !o.codigo && o.file) { fl = await bkPorFoto(o.file, aviso); if (fl && buscaNaoTem(tela, fl.r)) fl = null; }
     let R = loc || (fl && fl.r);
     if (op.superada) return null;
     /* 43.7 CORREÇÃO: a base da empresa achava pelo código/foto um produto que não tem nada a ver com o que a pessoa escreveu
        (ex.: “capa de chuva” → “mini projetor dinossauro” ou “alicate”). Se a pessoa escreveu o nome e o achado não tem nenhuma palavra em comum, é ignorado. */
-    if (R && o.texto && !bkConfere(R, o.texto)) { aviso(`A base da empresa tinha “${String(R.nome || R.modelo || '').slice(0, 60)}” para este código/foto, mas não combina com “${String(o.texto).slice(0, 40)}”: ignorado. Procurando fora…`); R = null; }
+    const ref = o.texto || o._nomeRef; if (R && ref && !bkConfere(R, ref)) { aviso(`A base da empresa tinha “${String(R.nome || R.modelo || '').slice(0, 60)}” para este código/foto, mas não combina com “${String(ref).slice(0, 40)}”: ignorado. Procurando fora…`); R = null; }
     if (R) return { r: R, extra: { serie: (fl && fl.serie) || R._serie || (o.codigo && !/^\d{8,14}$/.test(o.codigo) ? o.codigo : '') }, fonte: ` <small class="muted">· da base da empresa (${esc(R._base || 'catálogo')}), sem usar a internet</small>` };
     aviso('Não está na base da empresa. Procurando fora, ainda sem IA…');
   }
@@ -14813,7 +14888,8 @@ async function buscaNucleo(cfg, o, nivel, op, aviso) {
     aviso('Procurando nas bases públicas de códigos de barras…');
     const r = await comPrazo(buscarProdutoNet(o.codigo), 20000, 'ia_lenta').catch(e => { if (e && e.code === 'ia_parado') throw e; return null; });
     if (op.superada) return null;
-    if (r && r.nome && o.texto && !bkConfere(r, o.texto)) aviso(`O código de barras aponta para “${String(r.nome).slice(0, 60)}”, que não combina com “${String(o.texto).slice(0, 40)}”: ignorado.`);
+    if (r && r.nome && (r.fonte === 'base da empresa' || buscaNaoTem(cfg.tela, r))) { /* a base já foi vista acima (com a escolha); descartado nesta pesquisa: segue */ }
+    else if (r && r.nome && (o.texto || o._nomeRef) && !bkConfere(r, o.texto || o._nomeRef)) aviso(`O código de barras aponta para “${String(r.nome).slice(0, 60)}”, que não combina com “${String(o.texto || o._nomeRef).slice(0, 40)}”: ignorado.`);
     else if (r && r.nome) return { r, extra: {} };
   }
   /* Equipamento: o Lens não encerra a pesquisa; o nome que ele achou vira uma pista para a leitura da foto pela IA (sem perder os detalhes) */
@@ -14868,15 +14944,42 @@ function buscaPausaMostrar(cfg, o, nivel, op, tarefa, t0) {
   cfg.mostrar(`<span class="grow"><b>Pesquisa parada.</b> Ela continua por trás por alguns instantes: toque em <b>Continuar</b> para voltar a esperar o resultado, ou em <b>Recomeçar</b> para pesquisar de novo. Também dá para seguir pela foto ou digitando.</span><span class="actions"><button type="button" class="btn sm primary" data-act="ia-continuar">${ic('search')}Continuar</button><button type="button" class="btn sm" data-act="ia-recomecar">↻ Recomeçar</button>${cfg.acoes()}</span>`, '');
 }
 function buscaAplicar(cfg, o, nivel, res, t0) {
-  const r = res.r, extra = res.extra || {};
+  const r = res.r, extra = res.extra || {}; BUSCA_ACH[cfg.tela] = { cfg, o, nivel, r }; if (cfg.tela === 'p-busca') try { confAtualizar(r); } catch { } setTimeout(() => buscaNaoPinta(cfg.tela, true), 0);
   let bk = {}; try { bk = (r._base || !cfg.guardar) ? {} : (cfg.guardar(o, r, extra) || {}); } catch { }
   const { f, nomeR } = cfg.aplicar(r, extra, { o, nivel, bk, t0 }) || { f: [], nomeR: '' };
   cfg.sucesso(r, f, nomeR, res.fonte || '', t0);
 }
 function buscaErro(cfg, o, nivel, e) {
-  const msg = e && e.code === 'ia_parado' ? 'Pesquisa parada.' : e && e.code === 'nada' ? 'Não encontrei este ' + cfg.item + '.' : e && e.code === 'ia_lenta' ? 'A pesquisa demorou demais.' : fotoErroMsg(e);
-  cfg.erro(msg, o, e, nivel);
+  const msg = e && e.code === 'ia_parado' ? 'Pesquisa parada.' : e && e.code === 'recusado' ? e.message : e && e.code === 'nada' ? 'Não encontrei este ' + cfg.item + '.' : e && e.code === 'ia_lenta' ? 'A pesquisa demorou demais.' : fotoErroMsg(e);
+  cfg.erro(msg, o, e, nivel); delete BUSCA_ACH[cfg.tela]; setTimeout(() => buscaNaoPinta(cfg.tela, false), 0);
 }
+/* ======== 43.8 REGRA (todas as pesquisas de produto/equipamento): um código de barras pode estar ligado a VÁRIOS produtos.
+   1) a base da empresa guarda até 8 produtos por código; 2) o achado é cruzado com o nome (digitado, o que o item já tem ou lido na foto);
+   3) na dúvida, mostra a lista para escolher, com “Nenhum destes”; 4) “Não é este” / “Nenhum destes” valem SÓ para esta pesquisa —
+   a pesquisa segue para a etapa seguinte sem eles; 5) os descartados ficam à vista com ↩ para voltar; Limpar ou fechar recomeça do zero. ======== */
+const BUSCA_NAO = {}, BUSCA_ACH = {}, BUSCA_ESC = {}, BUSCA_CTX = {};
+const buscaNaoTem = (tela, r) => !!(r && r.nome && BUSCA_NAO[tela] && BUSCA_NAO[tela].has(bkNaoNome(r.nome)));
+const buscaNaoAdd = (tela, r) => { if (!r || !r.nome) return; (BUSCA_NAO[tela] = BUSCA_NAO[tela] || new Map()).set(bkNaoNome(r.nome), r); };
+const buscaNaoZera = tela => { delete BUSCA_NAO[tela]; delete BUSCA_ACH[tela]; delete BUSCA_ESC[tela]; };
+const telaDeJun = k => k === 'prod' ? 'p-busca' : String(k).startsWith('eq:') ? 'eq-ler-' + String(k).slice(3) : '';
+function buscaNaoPinta(tela, comBotao) { const box = document.getElementById(tela); if (!box) return; box.querySelectorAll('.busca-nao').forEach(x => x.remove());
+  const N = BUSCA_NAO[tela], U = comBotao && BUSCA_ACH[tela]; if (!(N && N.size) && !(U && U.r && U.r.nome)) return;
+  box.insertAdjacentHTML('beforeend', `<div class="busca-nao" style="width:100%;margin-top:8px">${U && U.r && U.r.nome ? `<button type="button" class="btn sm danger" data-act="busca-naoeste" data-tela="${esc(tela)}" title="Descarta este achado só nesta pesquisa e continua procurando na etapa seguinte">✕ Não é este — continuar procurando</button>` : ''}${N && N.size ? `<div class="muted" style="font-size:.8rem;margin-top:6px">Descartados nesta pesquisa (toque para voltar com ele): ${[...N.entries()].map(([k, r]) => `<button type="button" class="btn sm" data-act="busca-volta" data-tela="${esc(tela)}" data-k="${esc(k)}" title="Voltar com este produto para a pesquisa">↩ ${esc(String(r.nome).slice(0, 50))}</button>`).join(' ')}</div>` : ''}</div>`); }
+function buscaEscolha(cfg, o, nivel, res, t0) { const tela = cfg.tela, L = res.escolher; BUSCA_ESC[tela] = { cfg, o, nivel, L, t0 };
+  cfg.mostrar(`<span class="grow"><b>Este código está ligado a ${L.length > 1 ? L.length + ' produtos' : 'um produto'} na base da empresa${res.ref ? ' e nenhum combina com certeza com o que foi lido' : ''}.</b> Toque no certo — ou em “Nenhum destes”:</span>
+    <div class="bk-esc" style="display:flex;flex-direction:column;gap:6px;width:100%;margin-top:6px">${L.map((c, i) => `<button type="button" class="btn sm" style="justify-content:flex-start;text-align:left" data-act="busca-esc" data-tela="${esc(tela)}" data-i="${i}"><span><b>${esc(c.nome)}</b>${[c.marca, c.modelo].filter(Boolean).length ? `<br><small class="muted">${esc([c.marca, c.modelo].filter(Boolean).join(' · '))}${c._base === 'produtos' ? ' · já cadastrado' : ''}</small>` : c._base === 'produtos' ? '<br><small class="muted">já cadastrado</small>' : ''}</span></button>`).join('')}
+    <button type="button" class="btn sm danger" data-act="busca-nenhum" data-tela="${esc(tela)}">✕ Nenhum destes — continuar procurando (etapa ${Math.min(3, nivel + 1)})</button></div>`, 'info');
+  setTimeout(() => { buscaNaoPinta(tela, false); }, 0); }
+Object.assign(ACT, {
+  'busca-esc': el => { const E = BUSCA_ESC[el.dataset.tela]; if (!E) return; const r = E.L[+el.dataset.i]; if (!r) return; delete BUSCA_ESC[el.dataset.tela]; buscaAplicar(E.cfg, E.o, E.nivel, { r, extra: {}, fonte: ' <small class="muted">· escolhido entre os produtos deste código na base da empresa</small>' }, E.t0); },
+  'busca-nenhum': el => { const tela = el.dataset.tela, E = BUSCA_ESC[tela]; if (!E) return; E.L.forEach(r => buscaNaoAdd(tela, r)); delete BUSCA_ESC[tela]; buscaUnica(E.cfg, E.o, Math.min(3, E.nivel + 1)); },
+  'busca-naoeste': el => { const tela = el.dataset.tela, U = BUSCA_ACH[tela]; if (!U) return; buscaNaoAdd(tela, U.r); delete BUSCA_ACH[tela];
+    try { if (tela === 'p-busca') { const pc = $('#p-cod'), cv = pc && pc.value; junLimparCampos('prod', true); if (pc && cv && !pc.value) pc.value = cv; /* o código juntado é da pessoa: fica */ } else if (tela.startsWith('eq-ler-') && typeof eqDesfazer === 'function') eqDesfazer(tela.slice(7)); } catch { }
+    buscaUnica(U.cfg, U.o, Math.min(3, U.nivel + 1)); },
+  'busca-volta': el => { const tela = el.dataset.tela, N = BUSCA_NAO[tela]; if (!N) return; const r = N.get(el.dataset.k); N.delete(el.dataset.k); const C = BUSCA_CTX[tela];
+    toastOk(`“${String((r && r.nome) || '').slice(0, 40)}” voltou para a pesquisa.`); if (C) buscaUnica(C.cfg, C.o, 1); else buscaNaoPinta(tela, false); }
+});
+setTimeout(() => { try { Object.assign(ACT_PERM, { 'busca-esc': '', 'busca-nenhum': '', 'busca-naoeste': '', 'busca-volta': '' }); Object.assign(AJUDA, { 'busca-esc': 'Usa este produto (o código de barras está ligado a mais de um produto na base da empresa).', 'busca-nenhum': 'Nenhum destes é o produto: eles saem só desta pesquisa e ela continua na etapa seguinte.', 'busca-naoeste': 'Não é este: ele sai só desta pesquisa (os campos que ele preencheu são limpos) e ela continua na etapa seguinte.', 'busca-volta': 'Volta com este produto descartado para a pesquisa (pesquisa de novo pela base da empresa).' }); } catch { } }, 0);
 async function buscaUnica(cfg, o, nivel, ret) {
   nivel = Math.max(1, Math.min(3, +nivel || 1));
   const tela = cfg.tela;
@@ -14884,7 +14987,7 @@ async function buscaUnica(cfg, o, nivel, ret) {
   if (ret && ret.op && ret.op === IA_OP) { op = ret.op; tarefa = ret.tarefa; t0 = ret.t0; op.pausada = false; }
   else { op = iaOpIni(tela); op.viva = () => (cfg.viva ? cfg.viva() : !!document.getElementById(tela)); t0 = Date.now(); if (cfg.inicio) cfg.inicio(o, nivel); }
   const nome = junDesc(o, true);
-  PULAR_O[tela] = o;
+  PULAR_O[tela] = o; BUSCA_CTX[tela] = { cfg, o };
   let etapa = op.ult || cfg.etapa0 || 'Começando…';
   const viva = () => (cfg.viva ? cfg.viva() : !!document.getElementById(tela));
   const pinta = () => { if (IA_OP !== op || op.pausada) return; if (cfg.pinta) return cfg.pinta(nivel, t0, etapa); cfg.mostrar(`<span class="grow"><span class="spin" aria-hidden="true"></span> <b>Pesquisando ${cfg.oque}</b> (${NIVEL_NOME[nivel]}, ${nivel} de 3) por ${nome} · <b>${Math.round((Date.now() - t0) / 1000)} s</b><br><small>${esc(etapa)}</small></span>${pararBtn()}${etapasHTML(tela, nivel, '', true)}`, 'info'); };
@@ -14899,6 +15002,9 @@ async function buscaUnica(cfg, o, nivel, ret) {
     const res = await iaEsperar(op, tarefa);
     fim();
     if (op.superada || !res) return;
+    if (res.escolher) { buscaEscolha(cfg, o, nivel, res, t0); return; }
+    /* 43.8: o que a pessoa descartou NESTA pesquisa não volta (nem pela internet nem pela IA) */
+    if (res.r && buscaNaoTem(tela, res.r)) { buscaErro(cfg, o, nivel, { code: 'recusado', message: `A pesquisa achou de novo “${String(res.r.nome).slice(0, 60)}”, que você descartou nesta pesquisa. Tente outra etapa ou junte o nome escrito na embalagem.` }); return; }
     buscaAplicar(cfg, o, nivel, res, t0); IA_PAUSA = { tipo: 'busca', cfg, o, nivel, novo: () => buscaUnica(cfg, o, nivel) };
   } catch (e) {
     if (e && e.code === 'ia_pausada') { clearInterval(iv); buscaPausaMostrar(cfg, o, nivel, op, tarefa, t0); return; }
@@ -17844,6 +17950,7 @@ function bkGuardar(o, r, extra) {
       else { const C0 = bkDoc(); const ant = Object.values(C0).find(v => v && v.det === id); if (ant) d.det = id; } }
     const ks = []; const cod = String((o && o.codigo) || (extra && extra.codigo) || '').trim(); if (cod && !(extra && extra.serie === cod)) ks.push('c:' + cod.toUpperCase());
     const km = bkChaveM(d.marca, d.modelo); if (km) ks.push(km); const kn = norm(d.nome).replace(/[^a-z0-9]+/g, ' ').trim(); if (kn.length >= 6) ks.push('n:' + kn); const kt = norm((o && o.texto) || '').replace(/[^a-z0-9]+/g, ' ').trim(); if (kt.length >= 6 && kt !== kn) ks.push('n:' + kt);
+    if (cod && !(extra && extra.serie === cod)) { /* 43.8: até 8 produtos por código (o mesmo código pode estar em vários produtos) */ const kl = 'cl:' + cod.toUpperCase(), C1 = bkDoc(), prev = (BK_PEND[kl] || C1[kl] || {}).L || []; BK_PEND[kl] = { at: Date.now(), L: [d, ...prev.filter(x => bkNaoNome(x.nome) !== bkNaoNome(d.nome))].slice(0, 8) }; }
     const C = bkDoc(), antes = {}; ks.forEach(k => { const v0 = BK_PEND[k] || C[k]; const igual = v0 && ['nome', 'marca', 'modelo', 'tipo'].every(x => norm(v0[x] || '') === norm(d[x] || '')); if (!igual) antes[k] = v0 ? { ...v0 } : null; BK_PEND[k] = d; }); clearTimeout(BK_T); BK_T = setTimeout(bkSalvar, 2000); return antes; } catch { return {}; }
 }
 /* 24.3: “Não é este?” — o que a pesquisa errada criou na base da empresa sai (o que já existia antes volta como era) */
@@ -17857,23 +17964,29 @@ async function bkSalvar() { const DP = BK_DET_PEND; BK_DET_PEND = {};
   const ks = Object.keys(itens); if (ks.length > 3500) { ks.sort((a, b) => (itens[a].at || 0) - (itens[b].at || 0)).slice(0, ks.length - 3500).forEach(k => delete itens[k]); }
   try { await save('ajustes', BK_K, { ...doc, itens, alteradoEm: Date.now() }); } catch { } }
 /* procura na base: catálogo da IA, produtos cadastrados e OS antigas */
+const bkNaoNome = s => norm(s || '').replace(/[^a-z0-9]+/g, ' ').trim();
 /* o achado combina com o texto digitado? (alguma palavra de 4+ letras em comum, ignorando palavras genéricas; singular/plural) */
 const BK_GEN = new Set(['para', 'com', 'sem', 'produto', 'item', 'novo', 'nova', 'kit', 'unidade', 'peca', 'pecas', 'tipo', 'modelo', 'marca', 'original', 'cor', 'cores', 'grande', 'pequeno', 'pequena', 'preto', 'preta', 'branco', 'branca', 'azul']);
 function bkConfere(R, texto) { const pal = s => new Set(norm(s || '').replace(/[^a-z0-9]+/g, ' ').split(' ').filter(w => w.length >= 4 && !BK_GEN.has(w)).map(w => w.replace(/(oes|aes|es|s)$/, ''))); const T = pal(texto); if (!T.size) return true; const A = pal([R.nome, R.marca, R.modelo, R.categoria, R.subcategoria, R.tipo].filter(Boolean).join(' ')); for (const w of T) if (A.has(w)) return true; return false; }
+function bkCandidatos(code) { const c = String(code || '').trim().toUpperCase(); if (!c) return []; const C = bkDoc(), L = [], vistos = new Set();
+  const add = (x, base) => { if (!x || !x.nome) return; const k = bkNaoNome(x.nome); if (!k || vistos.has(k)) return; vistos.add(k); L.push({ ...bkComDet(x), _base: base }); };
+  ((BK_PEND['cl:' + c] || C['cl:' + c] || {}).L || []).forEach(x => add(x, 'catálogo')); add(BK_PEND['c:' + c] || C['c:' + c], 'catálogo');
+  S.produtos.filter(x => x.codigo && String(x.codigo).trim().toUpperCase() === c && !x.excluido).forEach(p => add({ nome: p.nome, marca: p.marca || '', modelo: p.modelo || '', categoria: p.categoria || '', subcategoria: p.subcategoria || '', _prodId: p.id }, 'produtos'));
+  return L.slice(0, 10); }
 function bkPorCodigo(code) {
   const c = String(code || '').trim(); if (!c) return null; const C = bkDoc(), u = c.toUpperCase();
-  if (C['c:' + u]) return { ...bkComDet(C['c:' + u]), _base: 'catálogo' };
+  if (C['c:' + u]) return { ...bkComDet(C['c:' + u]), _base: 'catálogo', _bkK: 'c:' + u };
   const p = S.produtos.find(x => x.codigo && String(x.codigo).trim().toUpperCase() === u); if (p) return { nome: p.nome, marca: p.marca || '', modelo: p.modelo || '', categoria: p.categoria || '', _base: 'produtos', _prodId: p.id };
   const os = [...S.os].reverse().find(x => x.serie && String(x.serie).trim().toUpperCase() === u); if (os) return { nome: [os.tipoEquip, os.marca, os.modelo].filter(Boolean).join(' '), tipo: os.tipoEquip, marca: os.marca, modelo: os.modelo, _base: 'OS anterior (mesmo nº de série)', _serie: os.serie };
   return null;
 }
 function bkPorTexto(t) {
   const q = norm(t || '').replace(/[^a-z0-9]+/g, ' ').trim(); if (q.length < 4) return null; const C = bkDoc();
-  if (C['n:' + q]) return { ...bkComDet(C['n:' + q]), _base: 'catálogo' }; if (C['m:' + q]) return { ...bkComDet(C['m:' + q]), _base: 'catálogo' };
+  if (C['n:' + q]) return { ...bkComDet(C['n:' + q]), _base: 'catálogo', _bkK: 'n:' + q }; if (C['m:' + q]) return { ...bkComDet(C['m:' + q]), _base: 'catálogo', _bkK: 'm:' + q };
   /* o modelo guardado aparece no texto (ex.: “impressora hp laserjet m1132 não liga” contém “laserjet m1132”) */
   let melhor = null, tam = 0; const qs = ' ' + q + ' ', qj = q.replace(/ /g, '');
   for (const [k, d] of Object.entries(C)) { if (!k.startsWith('m:') || !d.modelo) continue; const mo = norm(d.modelo).replace(/[^a-z0-9]+/g, ' ').trim(), mj = mo.replace(/ /g, ''); if (mj.length < 4) continue; if ((qs.includes(' ' + mo + ' ') || (mj.length >= 5 && qj.includes(mj))) && mj.length > tam) { melhor = d; tam = mj.length; } }
-  if (melhor) return { ...bkComDet(melhor), _base: 'catálogo' };
+  if (melhor) return { ...bkComDet(melhor), _base: 'catálogo', _bkK: Object.keys(C).find(k => C[k] === melhor) || '' };
   const os = [...S.os].reverse().find(x => x.modelo && norm(x.modelo).replace(/[^a-z0-9]+/g, '').length >= 5 && qj.includes(norm(x.modelo).replace(/[^a-z0-9]+/g, ''))); if (os) return { nome: [os.tipoEquip, os.marca, os.modelo].filter(Boolean).join(' '), tipo: os.tipoEquip, marca: os.marca, modelo: os.modelo, _base: 'OS anterior' };
   return null;
 }
@@ -17889,9 +18002,9 @@ async function bkPorFoto(file, aviso) {
 /* produto (cadastro, PDV, testes): a base vem antes da internet e da IA; o que a internet e a IA acharem entra na base */
 const _prodBuscarIA0 = prodBuscarIA;
 prodBuscarIA = async function (o) {
-  let loc = o.semBase ? null : (o.codigo && bkPorCodigo(o.codigo)) || (o.texto && bkPorTexto(o.texto)) || null; if (loc && o.texto && !bkConfere(loc, o.texto)) loc = null;
+  let loc = o.semBase ? null : (o.codigo && bkPorCodigo(o.codigo)) || (o.texto && bkPorTexto(o.texto)) || null; if (loc && (o.texto || o._nomeRef) && !bkConfere(loc, o.texto || o._nomeRef)) loc = null;
   if (loc && (o.nivel || 1) === 1) { o.aviso && o.aviso('Encontrado na base da empresa' + (loc.origem ? ' — ' + loc.origem + (loc.at ? ' em ' + dBR(dayISO(loc.at)) : '') : '') + ' — sem usar a internet nem créditos.'); return loc; }
-  if (o.file && !o.semBase && (o.nivel || 1) === 1) { const f = await bkPorFoto(o.file, o.aviso); if (f && !(o.texto && !bkConfere(f.r, o.texto))) { o.aviso && o.aviso('Encontrado na base da empresa (sem usar a internet).'); return f.r; } }
+  if (o.file && !o.semBase && (o.nivel || 1) === 1) { const f = await bkPorFoto(o.file, o.aviso); if (f && !((o.texto || o._nomeRef) && !bkConfere(f.r, o.texto || o._nomeRef))) { o.aviso && o.aviso('Encontrado na base da empresa (sem usar a internet).'); return f.r; } }
   const r = await _prodBuscarIA0(o); try { bkGuardar(o, normIA(r), { origem: o.semBase ? 'pesquisado na entrada de OS' : 'pesquisado no cadastro de produto' }); } catch { } return r;
 };
 const _buscarProdutoNet0 = buscarProdutoNet;
@@ -17910,7 +18023,7 @@ function bkAchaModelo(marca, modelo) { try { const mo = norm(modelo || '').repla
    Ler código, Foto e Digitar só JUNTAM; o botão Pesquisar usa tudo o que estiver junto. Vale no cadastro de produto, no equipamento da OS/orçamento e no Testar a IA. */
 const JUN = {}, JUN_AUTO = {}, JUN_ID = k => 'jun-' + String(k).replace(/[^a-z0-9]/gi, '-');
 function junBlocoHTML(k, rotFoto, galeria) {
-  JUN[k] = {}; const id = JUN_ID(k);
+  JUN[k] = {}; try { const t = telaDeJun(k); if (t) buscaNaoZera(t); } catch { } /* 43.8: tela de pesquisa nova = descartados zerados */ const id = JUN_ID(k);
   return `<div class="jun" id="${id}"><div class="actions" style="justify-content:flex-start"><button type="button" class="btn sm" data-act="cam-scan" aria-label="Lê o código de barras, QR ou nº de série e junta à pesquisa" data-target="jun:${k}" title="Lê o código de barras, QR ou nº de série e junta à pesquisa">${ic('camera')}Ler código</button><label class="btn sm" style="cursor:pointer" title="Tira a foto e junta à pesquisa">${ic('tag')}${rotFoto || 'Foto'}<input type="file" accept="image/*" capture="environment" class="vh jun-foto" data-k="${k}"></label><label class="btn sm" style="cursor:pointer" title="Escolhe uma foto, print ou imagem já salva no aparelho e junta à pesquisa">${ic('down')}Galeria<input type="file" accept="image/*" multiple class="vh jun-foto" data-k="${k}"></label><button type="button" class="btn sm" data-act="jun-dig" data-k="${k}" title="Digite o código ou o nome e junte à pesquisa">${ic('edit')}Digitar</button></div>
   <div class="jun-dig p-desc" id="${id}-dig" hidden><span class="in-x"><input id="${id}-in" inputmode="text" autocomplete="off" data-sem-x="1" placeholder="Código, nº de série ou nome (ex.: Notebook Dell Inspiron 15)" aria-label="Digitar código ou nome"><button type="button" class="in-x-b" data-act="in-limpar" data-alvo="${id}-in" title="Apagar" aria-label="Apagar">×</button></span><button type="button" class="btn sm primary" data-act="jun-dig-ok" data-k="${k}">Juntar</button></div>
   <div class="jun-l">${junListaHTML(k)}</div>${k === 'prod' || k === 'pfe' || String(k).startsWith('eq:') ? `<div class="bc-chip-w">${bcChipHTML()}</div>` : ''}</div>`;
@@ -17968,7 +18081,7 @@ const JUN_FN = {
   teste: (k, o) => iaTesteProduto(o),
   prod: async (k, o) => {
     const ean = o.codigo && /^\d{8,14}$/.test(o.codigo); const pc = $('#p-cod'); if (ean && pc && (!pc.value.trim() || pc.value === pc.dataset.auto)) { pc.value = o.codigo; pc.dataset.auto = o.codigo; }
-    if (ean && !o.file && !o.texto && pc && pc.value.replace(/\D/g, '') === o.codigo) return prodPreencherPorCodigo(false);
+    if (ean && !o.file && !o.texto && pc && pc.value.replace(/\D/g, '') === o.codigo) return prodPreencherPorCodigo(false, o._nomeRef);
     if ((await iaSample()) === IA_PONTE || !o.file) return prodIAExecutar(o);
     return prodIdentificarFoto(o.file);
   }
@@ -17980,16 +18093,19 @@ Object.assign(ACT, {
   'jun-tira': el => { const k = el.dataset.k, J = junNorm(JUN[k] || (JUN[k] = {})), c = el.dataset.c, i = +el.dataset.i || 0;
     if (c === 'codigo') setTimeout(() => junSerie(k), 0);
     if (c === 'file') { const f = J.fotos.splice(i, 1)[0]; try { f && URL.revokeObjectURL(f.url); } catch { } delete J.file; delete J._col; junColagem(k); } else if (c === 'codigo') { J.cods.splice(i, 1); delete J.codigo; } else { J.txts.splice(i, 1); delete J.texto; delete J._txtJ; } junSync(J); junPinta(k); },
-  'jun-limpar': el => { const k = el.dataset.k, J = JUN[k] || {}; try { (J.fotos || []).forEach(f => URL.revokeObjectURL(f.url)); if (J.url) URL.revokeObjectURL(J.url); } catch { } JUN[k] = {}; junPinta(k); const n = junLimparCampos(k); toast(n ? 'Limpo. Os campos preenchidos pela pesquisa foram apagados.' : 'Limpo.'); },
+  'jun-limpar': el => { const k = el.dataset.k, J = JUN[k] || {}; try { const t = telaDeJun(k); if (t) { buscaNaoZera(t); const b = document.getElementById(t); if (b) b.querySelectorAll('.busca-nao').forEach(x => x.remove()); } } catch { } try { (J.fotos || []).forEach(f => URL.revokeObjectURL(f.url)); if (J.url) URL.revokeObjectURL(J.url); } catch { } JUN[k] = {}; junPinta(k); const n = junLimparCampos(k); toast(n ? 'Limpo. Os campos preenchidos pela pesquisa foram apagados.' : 'Limpo.'); },
   'jun-ir': el => { const k = el.dataset.k, o = junObj(k); if (!Object.keys(o).length) { toast('Junte pelo menos uma informação.'); return; } const f = JUN_FN[String(k).split(':')[0]];
     /* v423: tocar de novo em Pesquisar enquanto a leitura anda não cancela nem recomeça (antes aparecia “Leitura cancelada” e a nova ficava escondida) */
     if (JUN_RODA[k] && Date.now() - JUN_RODA[k] < 150000) { if (!(el.dataset && el.dataset.n)) { toast('Já estou pesquisando. Aguarde o resultado ou toque em Parar.'); return; }
       /* 43.7: tocar numa etapa (1, 2 ou 3) com uma pesquisa em andamento para a atual e começa a escolhida — antes ficava “travado” até 2,5 min */
       try { BUSCA_SEQ++; } catch { } try { if (IA_OP && IA_OP.vivo) { IA_OP.superada = true; iaParar(true, IA_OP); } } catch { } delete JUN_RODA[k]; }
+    /* 43.8: a pesquisa nova confere o achado com o nome que o item já tem; e se ela terminar sem achar nada que combine, o que a anterior tinha preenchido volta */
+    let snap = null; if (k === 'prod') { try { const nm = (($('#p-nome') || {}).value || '').trim(); if (nm && !o.texto) o._nomeRef = nm; const box = document.getElementById(JUN_ID('prod')), fm = box && box.closest('form, .sheet, .modal'); snap = fm ? [...fm.querySelectorAll('[data-auto]')].filter(e => e.id !== 'fo-val').map(e => ({ e, v: e.value, a: e.dataset.auto })) : null; } catch { } }
     try { junLimparCampos(k, true); } catch { } /* regra: pesquisa nova não mistura com a anterior — apaga o que a anterior preencheu (o que a pessoa digitou fica) */ if (!f) return; JUN_RODA[k] = Date.now();
+    const volta = () => { try { if (!snap || !snap.length) return; const nm = $('#p-nome'); if (nm && nm.value.trim()) return; snap.forEach(x => { if (x.e.isConnected && !x.e.value) { x.e.value = x.v; x.e.dataset.auto = x.a; x.e.dispatchEvent(new Event('input', { bubbles: true })); x.e.dispatchEvent(new Event('change', { bubbles: true })); } }); } catch { } };
     const n = +(el.dataset && el.dataset.n) || 1; /* 24.5: começar pela etapa escolhida */
     const g = n > 1 && String(k).startsWith('eq:') ? () => eqBusca(k.slice(3), o, n) : n > 1 && k === 'prod' ? () => prodIAExecutar({ ...o, nivel: n }) : () => f(k, o);
-    junPendSalvar(k, n); return Promise.resolve().then(g).finally(() => { delete JUN_RODA[k]; junPendLimpar(); }); },
+    junPendSalvar(k, n); return Promise.resolve().then(g).finally(() => { delete JUN_RODA[k]; junPendLimpar(); volta(); }); },
   'jun-retomar': async el => { const x = JUN_PEND; if (!x) return; JUN_PEND = null; document.querySelectorAll('.jun-pend').forEach(b => b.remove()); const J = JUN[x.k] = JUN[x.k] || {}; junNorm(J);
     (x.cods || []).forEach(c => { if (!J.cods.includes(c)) J.cods.push(c); }); (x.txts || []).forEach(t => { if (!J.txts.includes(t)) J.txts.push(t); }); J.tipos = { ...(J.tipos || {}), ...(x.tipos || {}) };
     try { const db = await ftIDB(); const fs = await new Promise(ok => { const q = db.transaction('r').objectStore('r').get('pesq-pend'); q.onsuccess = () => ok((q.result || {}).files || []); q.onerror = () => ok([]); }); fs.forEach(f => J.fotos.push({ file: f, url: URL.createObjectURL(f) })); if (fs.length > 1) junColagem(x.k); } catch { }
@@ -21020,7 +21136,7 @@ ACT['nota-ok'] = async () => {
     if (it.esc === 'novo') { novos.push(it.descricao); continue; } /* 42.8: o produto novo só entra no cadastro quando a compra for lançada (e com “Dar entrada no estoque” marcado) */
     else { const p = get('produtos', it.esc); const k = notaRefK(fornId, it); if (p && !(p.notaRefs || []).includes(k)) await save('produtos', p.id, { ...p, notaRefs: [...(p.notaRefs || []), k].slice(-40) }); }
   }
-  M.compra.itens = N.itens.filter(it => it.esc && it.esc !== 'fora').map(it => { const p = it.esc !== 'novo' && get('produtos', it.esc); return p ? { produtoId: p.id, nome: p.nome, qtd: it.qtd, custo: it.custo } : { produtoId: '', nome: it.descricao, qtd: it.qtd, custo: it.custo, novoProd: { codigo: it.ean || '', un: it.un || '', ref: notaRefK(fornId, it) } }; });
+  M.compra.itens = N.itens.filter(it => it.esc && it.esc !== 'fora').map(it => { const p = it.esc !== 'novo' && get('produtos', it.esc); const nn = { notaNome: it.descricao || '', notaEan: String(it.ean || '').trim() }; return p ? { produtoId: p.id, nome: p.nome, qtd: it.qtd, custo: it.custo, ...nn } : { produtoId: '', nome: it.descricao, qtd: it.qtd, custo: it.custo, ...nn, novoProd: { codigo: it.ean || '', un: it.un || '', ref: notaRefK(fornId, it) } }; });
   if (!M.compra.itens.length) M.compra.itens = [{ produtoId: '', nome: '', qtd: 1, custo: 0 }];
   { const ovs = [...document.querySelectorAll('#modals > .ov')].filter(o => ((o.querySelector('h2') || {}).textContent || '') === 'Itens da nota: confira'); if (ovs.length) { ovs.forEach(o => o.remove()); try { histSync(); } catch { } } else closeModal(); } /* 42.8: fecha só a janela dos itens (antes podia fechar outra e a compra ficava com 0 itens) */ const r = N.r || {}; const dc = $('#cp-doc'); if (dc && !dc.value && r.numero) dc.value = String(r.numero); const dt = $('#cp-data'); if (dt && /^\d{4}-\d{2}-\d{2}$/.test(r.data || '')) dt.value = r.data;
   const nN = x => typeof x === 'number' ? x : /^\d+\.\d+$/.test(String(x || '').trim()) ? parseFloat(x) : num(x); const fr = $('#cp-frete'); if (fr && nN(r.frete) > 0) fr.value = fmtNum(nN(r.frete)); const de = $('#cp-descv'); if (de && nN(r.desconto) > 0) de.value = fmtNum(nN(r.desconto)); { const im = $('#cp-imp'), vi = nN(r.impostos) || (nN(r.ipi) + nN(r.icmsSt || r.st)); if (im && vi > 0) im.value = fmtNum(vi); const ou = $('#cp-outras'), vo = nN(r.outras || r.outrasDespesas || r.seguro); if (ou && vo > 0) ou.value = fmtNum(vo); }
