@@ -2142,6 +2142,9 @@ textarea{padding-bottom:10px}
 .mic-dicas{margin:8px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:6px}
 .fg.ld-fg2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;align-items:end}.fg.ld-fg2>.w2,.fg.ld-fg2>.ld-ass-row{grid-column:1/-1!important}
 .ld-ass-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-height:0}.ld-ass-row .lf-tec-img{max-height:44px;max-width:60%;background:#fff;border-radius:6px;padding:2px 6px;position:static!important}
+/* 44.2 REGRA (espaço): campo curto na mesma linha do rótulo, estreito (prazo em dias: até 3 dígitos); assinatura ao lado do botão */
+.f.f-linha{display:flex!important;flex-direction:row!important;align-items:center;gap:10px}.f.f-linha>span{flex:1 1 auto;margin:0}.f.f-linha>input{flex:none;width:92px!important;min-width:0}
+.ld-ass-row{flex-wrap:nowrap!important}.ld-ass-row>.btn{flex:none}.ld-ass-row .lf-tec-img{flex:0 1 auto;min-width:0;width:auto;max-width:calc(100% - 210px)!important;object-fit:contain}
 .tem-mic:not(textarea){padding-right:var(--mic-pr,34px)!important}
 .ir-avulso{grid-column:1/-1;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:.76rem;color:#F2B566;margin:-2px 0 4px;padding-left:4px}.ir-avulso[hidden]{display:none!important}.ir-avulso .lnk{font-size:.76rem}
 .ir-acoes{display:flex;gap:6px;flex-wrap:wrap;align-self:flex-start}
@@ -2856,10 +2859,10 @@ function avisoSemNuvem() {
 /* Versão: APP_VER é o número que aparece para as pessoas (uma versão por dia de atualizações: 15/10 = 1 … 01/11 = 12).
    APP_BUILD sobe a cada publicação e é o que os aparelhos comparam para baixar a versão nova.
    Compatibilidade com aparelhos que ainda estão nas versões antigas (que procuram o texto "const APP_VER = número;"): const APP_VER = 99999; */
-const APP_VER = 44, APP_BUILD = 643;
+const APP_VER = 44, APP_BUILD = 644;
 /* v415: número que as pessoas veem = versão do DIA + ponto + nº da atualização do dia (ex.: 18.1, 18.2…; no dia seguinte 19.1).
    APP_BUILD continua só por dentro (os aparelhos comparam por ele para baixar a versão nova). */
-const APP_SUB = 1, APP_ROT = APP_VER + '.' + APP_SUB;
+const APP_SUB = 2, APP_ROT = APP_VER + '.' + APP_SUB;
 /* 39.15: regra do aplicativo — ao entrar num campo de texto ou número, o cursor vai para o FIM do que já está escrito (depois do último caractere), e não no começo nem selecionando tudo */
 document.addEventListener('focusin', e => { const t = e.target; if (!t || !t.matches || !t.matches('input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=button]):not([type=submit]):not([type=date]):not([type=hidden]):not([type=range]):not([type=color]):not([type=time]), textarea')) return;
   setTimeout(() => { if (document.activeElement !== t) return; try { const n = (t.value || '').length; t.setSelectionRange(n, n); } catch { } }, 0); }, true);
@@ -3256,10 +3259,16 @@ const JAN_NAO = /^(wa-|waq-|bt-|crn-wa|share|imp|print|ver-|sobre|retomar|cam-|j
 /* só ações que APENAS abrem uma janela de consulta (lista, ficha, visualização) — nunca uma que paga, grava, envia ou confirma */
 const JAN_SO_ABRE = /(-view|-open|-abrir|-lista|-hist|-ver|-det|-detalhe)$|^(ind-|lix|dup|cli-dups|rmv-abrir|cad-abrir|os-view|orc-open)/;
 const JAN_GRAVA = /\bsave\(|\bdel\(|pedirSenha|\barm\(|finish|pagar|receber|salvar|confirm|aplicar|juntar|excluir|restaur|gerar|enviar|criar|importar|closeAll\(|closeModal\(/i;
-function janRefazer(ov) { const a = ov && ov._act; if (!a || !ACT[a.act] || JAN_NAO.test(a.act)) return false;
+/* 44.2 (regra do app inteiro): janela aberta por ação de ENVIAR / WhatsApp, ou cuja ação fecha ou toca em outras janelas, nunca é refeita —
+   refazer repetia o envio (ex.: laudo enviado, fechou a mensagem e a janela “Mensagem do WhatsApp” voltava). Vale para os dois mecanismos de “volta atualizado”. */
+const JAN_ENVIO = /(^|-)(wa|zap|env|enviar|share)(-|$)|wa-sim|doc-wa/;
+function janNaoRefaz(act) { try { return !act || !ACT[act] || JAN_NAO.test(act) || JAN_ENVIO.test(act) || /closeModal\(|closeAll\(|\.click\(\)/.test(String(ACT[act])); } catch { return true; } }
+function janRefazer(ov) { const a = ov && ov._act; if (!a || janNaoRefaz(a.act)) return false;
   /* 37.10 (regra do app inteiro): a janela de baixo volta atualizada quando a de cima gravou algo. Não refaz só se a pessoa estiver digitando nela
      (campo com foco) ou se a ação dela for de gravar/pagar/enviar (JAN_GRAVA). Os valores digitados e a rolagem são preservados. */
   if (ov.contains(document.activeElement) && document.activeElement.matches('input,textarea,select')) return false;
+  /* 44.2 (regra do app inteiro, igual ao fechamento): formulário sendo preenchido nunca é refeito — perderia fotos, códigos, pesquisa, itens e escolhas */
+  if (ov.querySelector('form[data-form]')) return false;
   const src = String(ACT[a.act]); if (JAN_GRAVA.test(src)) return false;
   const tit0 = ((ov.querySelector('.sheet-h h2, h2') || {}).textContent || '').trim();
   const m = document.getElementById('modals'), antes = [...m.children], b0 = ov.querySelector('.sheet-b'), y = b0 ? b0.scrollTop : 0;
@@ -4588,8 +4597,14 @@ function cliForm0(id, target) {
 /* 43.4: ao EDITAR um produto (ex.: o que veio da nota de compra só com nome e código) também dá para pesquisar e completar o cadastro:
    o bloco de pesquisa fica recolhido; ao abrir, já entram o código e a foto principal do item */
 document.addEventListener('toggle', e => { const d = e.target; if (!d || d.id !== 'p-jun' || !d.open || d._carregado) return; d._carregado = true;
+  junDoCadastro(); }, true);
+/* 44.2: junta o que o item já tem (nome, código e foto principal) — ao abrir o bloco e no botão “Nova pesquisa” */
+function junDoCadastro() {
+  try { const nm = String(($('#p-nome') || {}).value || '').trim(); if (nm && !nomeInvalido(nm)) junAdd('prod', nm); } catch { }
   try { const c = String(($('#p-cod') || {}).value || '').trim(); if (c) junAdd('prod', c); } catch { }
-  const im = document.querySelector('#modals .pf-fs img, #modals [data-foto-i] img, #modals .fotos img'); if (im && im.src) fetch(im.src).then(r => r.blob()).then(b => { if (b && b.size > 500 && /^image\//.test(b.type)) { const f = new File([b], 'foto.jpg', { type: b.type }); f._doItem = true; junAdd('prod', f); } }).catch(() => { }); }, true);
+  const im = document.querySelector('#modals .pf-fs img, #modals [data-foto-i] img, #modals .fotos img'); if (im && im.src) fetch(im.src).then(r => r.blob()).then(b => { if (b && b.size > 500 && /^image\//.test(b.type)) { const f = new File([b], 'foto.jpg', { type: b.type }); f._doItem = true; junAdd('prod', f); } }).catch(() => { }); }
+setTimeout(() => { ACT['jun-recad'] = () => { try { const t = 'p-busca'; buscaNaoZera(t); const J = JUN.prod || {}; (J.fotos || []).forEach(f => { try { URL.revokeObjectURL(f.url); } catch { } }); } catch { } JUN.prod = {}; junPinta('prod'); junDoCadastro(); toast('Juntei o que o item já tem. Toque numa etapa (1, 2 ou 3) para pesquisar de novo.', 5000); }; }, 0);
+setTimeout(() => { try { ACT_PERM['jun-recad'] = 'produtos'; AJUDA['jun-recad'] = 'Começa uma pesquisa nova com o nome, o código e a foto que o item já tem (os campos preenchidos não são apagados).'; } catch { } }, 0);
 function prodForm(id, preset = {}) {
   PF_FOTOS = [...((id && (get('produtos', id) || {}).fotos) || [])];
   M.comp = JSON.parse(JSON.stringify(((id && get('produtos', id)) || {}).composicao || [])).map(c => c.un ? c : { ...c, uq: num(c.qtd), un: 'un' });
@@ -4605,7 +4620,7 @@ function prodForm(id, preset = {}) {
       <input type="hidden" name="foto" id="fo-val" value="${esc(p.foto || '')}"><div id="fo-prev" hidden></div><button type="button" id="fo-rm" hidden></button><button type="button" id="fo-ed" hidden></button></fieldset></div>
     <div class="it-main">
     <div class="fg">
-      ${id ? `<details class="banner info p-jun-ed" id="p-jun" style="grid-column:1/-1;display:block"><summary style="cursor:pointer;font-weight:700">🔎 Completar o cadastro pesquisando (base da empresa, internet sem IA e IA)</summary><p class="muted" style="font-size:.82rem;margin:6px 0">Já entram na pesquisa o código e a foto principal deste item. Preenche só os campos em branco — apague o que quiser trocar (ex.: um nome errado) antes de pesquisar.</p>${junBlocoHTML('prod', 'Foto')}</details>` : `<div class="banner info" id="p-jun" style="grid-column:1/-1;display:block"><div style="margin-bottom:6px"><b>Preencha o cadastro sozinho</b></div>${junBlocoHTML('prod', 'Foto')}</div>`}<div id="p-busca" class="banner info" hidden style="grid-column:1/-1"></div>${field('Código de barras / QR code', `<div class="withbtn">${inp('p-cod', 'codigo', p.codigo, 'placeholder="Leia, digite ou gere"')}${scanBtn('p-cod', 'Ler')}<button type="button" class="btn" data-act="gen-cod" title="Gerar um código interno para produtos sem código de fábrica">Gerar</button></div>`, 'w2')}
+      ${id ? `<details class="banner info p-jun-ed" id="p-jun" style="grid-column:1/-1;display:block"><summary style="cursor:pointer;font-weight:700">🔎 Completar o cadastro pesquisando (base da empresa, internet sem IA e IA)</summary><p class="muted" style="font-size:.82rem;margin:6px 0">Já entram na pesquisa o nome, o código e a foto principal deste item. Preenche só os campos em branco — apague o que quiser trocar (ex.: um nome errado) antes de pesquisar.</p><button type="button" class="btn sm" data-act="jun-recad" style="margin:0 0 8px">↻ Nova pesquisa com o que está no cadastro</button>${junBlocoHTML('prod', 'Foto')}</details>` : `<div class="banner info" id="p-jun" style="grid-column:1/-1;display:block"><div style="margin-bottom:6px"><b>Preencha o cadastro sozinho</b></div>${junBlocoHTML('prod', 'Foto')}</div>`}<div id="p-busca" class="banner info" hidden style="grid-column:1/-1"></div>${field('Código de barras / QR code', `<div class="withbtn">${inp('p-cod', 'codigo', p.codigo, 'placeholder="Leia, digite ou gere"')}${scanBtn('p-cod', 'Ler')}<button type="button" class="btn" data-act="gen-cod" title="Gerar um código interno para produtos sem código de fábrica">Gerar</button></div>`, 'w2')}
       ${field('Categoria', inp('p-cat', 'categoria', p.categoria))}
       ${field('Subcategoria', inp('p-subcat', 'subcategoria', p.subcategoria))}
       ${field('Marca', inp('p-marca', 'marca', p.marca))}
@@ -8322,6 +8337,8 @@ document.addEventListener('input', e => { if (!e.target || e.target.id !== 'lf-p
 setTimeout(() => { try { ACT_PERM['lf-prazo-usar'] = 'laudo'; AJUDA['lf-prazo-usar'] = 'Coloca no prazo a média recente de dias que este tipo de equipamento levou, da aprovação até ficar pronto.'; } catch { } }, 0);
 function laudoForm(id) {
   const o = get('os', id); if (!o) return; const L = o.laudo || {};
+  /* 44.2 PROTEÇÃO: se o laudo desta OS já está aberto (com o que você digitou), ele volta para a frente — nunca abre um laudo novo, vazio, por cima */
+  { const ja = [...document.querySelectorAll('#modals > .ov[data-laudo-os]')].find(x => x.dataset.laudoOs === String(id)); if (ja) { if (ja !== $('#modals').lastElementChild) $('#modals').appendChild(ja); if (ja._M) M = ja._M; try { refreshRows(); } catch { } return; } }
   M = { kind: 'os', id, itens: (o.itens || []).map(x => ({ ...x })), testes: (L.testes && L.testes.length ? L.testes : ltEntrada(o, testesDoTipo(o.tipoEquip).map(n => ({ nome: n, res: '', obs: '' })))).map(t => ({ ...t })) };
   if (!M.itens.length) M.itens.push({ nome: '', qtd: 1, preco: 0 });
   const ta = (fid, name, v, ph = '') => `<textarea id="${fid}" name="${name}" placeholder="${ph}">${esc(v || '')}</textarea>`;
@@ -8336,9 +8353,9 @@ function laudoForm(id) {
       ${field('🔒 Informações internas (não saem no laudo do cliente)', ta('lf-int', 'interno', L.interno, 'Ex.: peça comprada no fornecedor X por R$ 45; cliente pediu desconto; voltar a testar em 2 dias'), 'full')}</div></div><div class="xl-c">
     <div class="fg ld-fg2">
       ${field('Conclusão', `<select id="lf-concl" name="conclusao">${Object.entries(CONCL).map(([k, l]) => `<option value="${k}"${(L.conclusao || 'viavel') === k ? ' selected' : ''}>${l}</option>`).join('')}</select>`, 'w2')}
-      ${field('Técnico responsável', inp('lf-tec', 'tecnico', L.tecnico || o.tecnico || S.names[S.me] || ''))}
+      ${field('Técnico responsável', inp('lf-tec', 'tecnico', L.tecnico || o.tecnico || S.names[S.me] || ''), 'w2')}
       ${field('Garantia do serviço', inp('lf-gar', 'garantia', L.garantia ?? (S.empresa.garantia || '90 dias (art. 26 do CDC)')), 'w2')}
-      ${field('Prazo para entrega (dias depois da aprovação)', `<input type="number" id="lf-prazo" name="prazoDias" min="0" max="365" inputmode="numeric" value="${esc(L.prazoDias ?? '')}" placeholder="${esc(String(prazoExec(o.tipoEquip)))}">`)}
+      ${field('Prazo para entrega (dias depois da aprovação)', `<input type="number" id="lf-prazo" name="prazoDias" min="0" max="365" inputmode="numeric" value="${esc(L.prazoDias ?? '')}" placeholder="${esc(String(prazoExec(o.tipoEquip)))}">`, 'w2 f-linha')}
       <p class="muted lf-prazo-med" id="lf-prazo-med" style="grid-column:1/-1;font-size:.85rem;margin:0"></p>
       <div id="lf-tec-ass" class="lf-tec-ass ld-ass-row"></div>
     </div>
@@ -8348,6 +8365,7 @@ function laudoForm(id) {
     <div class="fg">${field('Observação (sai no fim do laudo)', ta('lf-obsfim', 'obsFim', L.obsFim, 'Ex.: equipamento retirado pelo filho do cliente'), 'full')}</div>
     ${o.status !== 'pronto' ? `<div class="chks"><label><input type="checkbox" name="marcarPronto" id="lf-pronto">Marcar a OS como “Pronto para retirada”</label></div>` : ''}</div></div>`,
     `<button type="button" class="btn" data-act="close">Cancelar</button><button class="btn primary" type="submit">Salvar laudo</button><button type="button" class="btn" data-act="laudo-salvar-wa" title="Salva o laudo e já abre o envio da solicitação pelo WhatsApp">Salvar e enviar</button><button type="button" class="btn ic-so" data-act="os-enviar" data-id="${id}" title="Enviar laudo, entrada ou recibo pelo WhatsApp" aria-label="Enviar pelo WhatsApp">${ic('chat')}</button>`, { form: 'laudo', id, wide: true, xl: true, print: (o && o.laudo) ? ['os-doc-laudo', id] : null });
+  { const jl = $('#modals').lastElementChild; if (jl) { jl.dataset.laudoOs = String(id); jl._M = M; } }
   mTotals(); setTimeout(() => { const b = $("#lf-tec-ass"); if (b) b.innerHTML = tecAssLaudoHTML(); const pm = $('#lf-prazo-med'); if (pm) pm.innerHTML = osMedLaudoHTML(o); }, 0);
 }
 function fotoForm(id, et) {
@@ -15070,10 +15088,12 @@ async function buscaUnica(cfg, o, nivel, ret) {
     /* 43.8: o que a pessoa descartou NESTA pesquisa não volta (nem pela internet nem pela IA) */
     /* 43.9: achado descartado nesta pesquisa, ou “nome” que é só o nome de uma loja/site (ex.: “Mercado Libre”): não para — segue sozinha para a etapa seguinte */
     /* nome de loja/site, mas o resto veio (marca, modelo, categoria): monta o nome com o que veio em vez de jogar fora */
-    if (res.r && res.r.nome && nomeInvalido(res.r.nome)) { const r0 = res.r, nm2 = [r0.subcategoria || r0.categoria || r0.tipo, r0.marca, r0.modelo].filter(x => x && !nomeInvalido(x)).join(' ').replace(/\s+/g, ' ').trim(); if (nm2.split(' ').length >= 2 && (r0.marca || r0.modelo)) res = { ...res, r: { ...r0, nome: nm2 } }; }
-    if (res.r && (buscaNaoTem(tela, res.r) || nomeInvalido(res.r.nome))) { const nm = String(res.r.nome || '').slice(0, 60), loja = nomeInvalido(res.r.nome);
-      if (nivel < 3) { cfg.mostrar(`<span class="grow">A etapa ${nivel} achou “${esc(nm)}”${loja ? ', que é o nome de uma loja/site e não do produto' : ', que você descartou'}${res.fonte ? ` <small class="muted">${res.fonte}</small>` : ''}. Continuando na etapa ${nivel + 1}…</span>`, 'info'); setTimeout(() => buscaUnica(cfg, o, nivel + 1), 900); return; }
-      buscaErro(cfg, o, nivel, { code: 'recusado', message: `As 3 etapas acharam só “${nm}”${loja ? ' (nome de loja/site, não do produto)' : ', que você descartou'}.` }); return; }
+    /* 44.2: nome VAZIO não é nome de loja — antes ia para a mensagem “acharam só “””. Sem nome (ou só nome de loja/site), mas com marca/modelo: monta o nome com o que veio */
+    if (res.r && nomeInvalido(res.r.nome)) { const r0 = res.r, nm2 = [r0.subcategoria || r0.categoria || r0.tipo, r0.marca, r0.modelo].filter(x => x && !nomeInvalido(x)).join(' ').replace(/\s+/g, ' ').trim(); if (nm2.split(' ').length >= 2 && (r0.marca || r0.modelo)) res = { ...res, r: { ...r0, nome: nm2 } }; }
+    if (res.r && (buscaNaoTem(tela, res.r) || nomeInvalido(res.r.nome))) { const nm = String(res.r.nome || '').trim().slice(0, 60), loja = nomeInvalido(res.r.nome), vazio = !nm;
+      const oque = vazio ? `não achou o nome ${cfg.item === 'equipamento' ? 'do equipamento' : 'do produto'}` : `achou “${esc(nm)}”${loja ? ', que é o nome de uma loja/site e não do produto' : ', que você descartou'}`;
+      if (nivel < 3) { cfg.mostrar(`<span class="grow">A etapa ${nivel} ${oque}${res.fonte ? ` <small class="muted">${res.fonte}</small>` : ''}. Continuando na etapa ${nivel + 1}…</span>`, 'info'); setTimeout(() => buscaUnica(cfg, o, nivel + 1), 900); return; }
+      buscaErro(cfg, o, nivel, { code: 'recusado', message: vazio ? `As 3 etapas não acharam o nome ${cfg.item === 'equipamento' ? 'do equipamento' : 'do produto'}.` : `As 3 etapas acharam só “${nm}”${loja ? ' (nome de loja/site, não do produto)' : ', que você descartou'}.` }); return; }
     buscaAplicar(cfg, o, nivel, res, t0); IA_PAUSA = { tipo: 'busca', cfg, o, nivel, novo: () => buscaUnica(cfg, o, nivel) };
   } catch (e) {
     if (e && e.code === 'ia_pausada') { clearInterval(iv); buscaPausaMostrar(cfg, o, nivel, op, tarefa, t0); return; }
@@ -17976,7 +17996,7 @@ setTimeout(() => { try { ACT_PERM['pz-salvar'] = 'config'; AJUDA['pz-salvar'] = 
 /* 30.8: ao voltar do cadastro do produto (laudo, orçamento, venda, caixa), o item já vem com o preço novo — se o item estava zerado
    ou com o preço antigo do cadastro; se você tinha digitado outro preço no item, ele fica e o aplicativo avisa */
 ACT['item-prod-ed'] = el => { const p = get('produtos', el.dataset.pid); if (!p) { toast('Produto não encontrado no cadastro.'); return; } const pid = p.id, p0 = num(p.preco);
-  pedirSenha('produtos', 'Editar o produto ' + p.nome, () => { const m = $('#modals'), antes = m.lastElementChild; prodForm(pid); const jan = m.lastElementChild; if (!jan || jan === antes) return;
+  pedirSenha('produtos', 'Editar o produto ' + p.nome, () => { const m = $('#modals'), antes = m.lastElementChild; M.prodVolta = null; prodForm(pid); const jan = m.lastElementChild; if (!jan || jan === antes) return;
     const ob = new MutationObserver(() => { if (jan.isConnected) return; ob.disconnect(); setTimeout(() => itemPrecoDoCadastro(pid, p0), 60); }); ob.observe(m, { childList: true }); }); };
 function itemPrecoDoCadastro(pid, p0) { const p = get('produtos', pid); if (!p) return; const pn = num(p.preco); if (Math.abs(pn - p0) < 0.005 && pn <= 0) return; let mud = 0, fica = 0;
   const ajusta = L => (L || []).forEach(it => { if (itemProdId(it) !== pid) return; const v = num(it.preco); if (Math.abs(v - pn) < 0.005) return; if (v <= 0.004 || Math.abs(v - p0) < 0.005) { it.preco = pn; mud++; } else fica++; });
@@ -20940,6 +20960,10 @@ let SAVE_N = 0;
       const fundo = m && m.lastElementChild;
       /* 38.3: janela que sabe se atualizar sozinha (ex.: cadastro do cliente) não é refeita do zero — o que foi digitado nela fica */
       if (fundo && typeof fundo._refresca === 'function') { fundo._refresca(); if (pos) posVolta(pos); return; }
+      /* 44.2 (usuário): janela que é um FORMULÁRIO sendo preenchido (OS nova, laudo, orçamento, venda…) nunca é refeita do zero ao fechar a de cima —
+         refazer apagava fotos, códigos lidos, pesquisa em andamento, itens e o cliente que acabou de ser cadastrado pelo “+”. Ela fica exatamente como estava. */
+      if (fundo && fundo.querySelector('form[data-form]')) { if (pos) posVolta(pos); return; }
+      if (fundo && fundo._act && janNaoRefaz(fundo._act.act)) { if (pos) posVolta(pos); return; }
       if (fundo && fundo._act && ACT[fundo._act.act]) { const a = fundo._act; fundo.remove(); histSync(); ULT_ACT = { act: a.act, ds: { ...(a.ds || {}) } };
         ACT[a.act]({ dataset: { ...(a.ds || {}) }, closest: () => null, getAttribute: () => null, textContent: '' });
         if (pos) posVolta(pos);
@@ -21026,7 +21050,8 @@ function pfeAbrir() {
   /* 43.4 CORREÇÃO: as fotos achadas aparecem DENTRO do cadastro do produto (logo abaixo do resultado da pesquisa), e não numa segunda janela
      por cima. Antes: a janela reabria sozinha depois de fechada e, ao fechar, podia levar junto o cadastro (perdendo o que não estava salvo). */
   const bx = P.box; let pn = document.getElementById('pfe-in'); if (pn && pn.closest('.ov') !== bx.closest('.ov')) { pn.remove(); pn = null; }
-  if (!pn) { (document.getElementById('pfe-bar') || bx).insertAdjacentHTML('afterend', `<div id="pfe-in" class="banner pfe-in" style="grid-column:1/-1;display:block"><div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><b class="grow">🖼 Fotos achadas para este produto</b><button type="button" class="btn sm" data-act="pfe-fechar" title="Esconder as fotos (o cadastro continua aberto)" aria-label="Esconder as fotos">✕</button></div><details class="pfe-fonte"><summary>De onde procurar as fotos (nome, código, foto)</summary>${junBlocoHTML('pfe', 'Foto', true)}</details><div id="pfe-c"></div><div class="actions" style="justify-content:flex-start;margin-top:8px"><button type="button" class="btn primary" data-act="pfe-ok" disabled>Adicionar fotos</button><button type="button" class="btn" data-act="pfe-fechar">Fechar as fotos</button></div></div>`); pn = document.getElementById('pfe-in'); }
+  const ondeF = (() => { const pc = document.getElementById('pf-cont'); const sec = pc && (pc.closest('fieldset, .pf-sec, .f') || pc); return sec && bx.closest('form') && bx.closest('form').contains(sec) ? sec : null; })();
+  if (!pn) { (ondeF || document.getElementById('pfe-bar') || bx).insertAdjacentHTML('afterend', `<div id="pfe-in" class="banner pfe-in" style="grid-column:1/-1;display:block"><div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><b class="grow">🖼 Fotos achadas para este produto</b><button type="button" class="btn sm" data-act="pfe-fechar" title="Esconder as fotos (o cadastro continua aberto)" aria-label="Esconder as fotos">✕</button></div><details class="pfe-fonte"><summary>De onde procurar as fotos (nome, código, foto)</summary>${junBlocoHTML('pfe', 'Foto', true)}</details><div id="pfe-c"></div><div class="actions" style="justify-content:flex-start;margin-top:8px"><button type="button" class="btn primary" data-act="pfe-ok" disabled>Adicionar fotos</button><button type="button" class="btn" data-act="pfe-fechar">Fechar as fotos</button></div></div>`); pn = document.getElementById('pfe-in'); }
   pn.hidden = false; P.ov = pn; if (!P.c.length) { const d = pn.querySelector('.pfe-fonte'); if (d) d.open = true; } pfeJunPreenche(); pfePintar();
 }
 ACT['pfe-abrir'] = () => { pfeAbrir(); const pn = document.getElementById('pfe-in'); if (pn) pn.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); };
@@ -21324,6 +21349,18 @@ async function pfeAcharPaginas(pags, ims, P) {
   try { const idToken = await firebase.auth().currentUser.getIdToken(); const x = await fetchT(agPonte() + '/img/achar?empresa=' + encodeURIComponent(EMP_COD), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sistema: (EMP_CFG || {}).sistema || 'informatica', idToken, paginas: pags, imagens: ims || [] }) }, 30000); if (x.ok) { const j = await x.json(); try { (j.paginas || []).forEach(x => { if (x && x.u) FONTE_VER[x.u] = { ok: !!x.ok, final: x.final || '' }; }); fonteAtualizarLinks(); } catch { } if (PFE === P) pprAdd(j.precos, 'loja'); if (PFE === P) (j.imagens || []).forEach(m => { if (PFE_OKU(m.url)) { n++; pfeAdd({ url: m.url, origem: m.origem === 'pesquisa' ? '' : m.origem }); } }); } } catch { }
   return n;
 }
+/* 44.2 PROTEÇÃO (itens do laudo/OS/orçamento sumiam depois de editar um produto): ao abrir o cadastro de produto POR CIMA de um documento
+   (laudo, OS, orçamento, venda), o que está na tela do documento fica guardado; quando o cadastro fecha, se o documento perdeu itens
+   ou foi trocado por outro estado, ele volta exatamente como estava (com o preço novo do produto, se mudou). E um “retorno” antigo
+   (M.prodVolta) de um cadastro que foi cancelado não roda mais no cadastro seguinte. */
+{ const _pfG = prodForm; prodForm = function (id) { const Mdoc = M, doc = Mdoc && Mdoc.kind && Array.isArray(Mdoc.itens) && document.getElementById('m-itens') ? { itens: Mdoc.itens.map(x => ({ ...x })) } : null, m = $('#modals'), antes = m && m.lastElementChild;
+    const r = _pfG.apply(this, arguments); const jan = m && m.lastElementChild; if (!jan || jan === antes) return r;
+    setTimeout(() => { const v = M.prodVolta; const ob = new MutationObserver(() => { if (jan.isConnected) return; ob.disconnect();
+      (() => { if (M.prodVolta && M.prodVolta === v && v !== null) M.prodVolta = null; /* cadastro cancelado: o retorno não fica pendurado */
+        if (!doc) return; let mudou = false; if (M !== Mdoc) { M = Mdoc; mudou = true; }
+        if (!Array.isArray(M.itens) || M.itens.length < doc.itens.length) { const atuais = Array.isArray(M.itens) ? M.itens : []; M.itens = doc.itens.map((x, i) => atuais[i] && (atuais[i].produtoId || '') === (x.produtoId || '') && atuais[i].nome === x.nome ? atuais[i] : x).concat(atuais.slice(doc.itens.length)); mudou = true; }
+        if (mudou && document.getElementById('m-itens')) { try { refreshRows(); } catch { } toast('Os itens do documento foram mantidos.', 3000); } })(); }); ob.observe(m, { childList: true }); }, 0);
+    return r; }; }
 let PF_FONTES = [];
 { const _pfF = prodForm; prodForm = function (id) { PF_FONTES = [...(((id && get('produtos', id)) || {}).fontesWeb || [])]; return _pfF.apply(this, arguments); }; }
 setTimeout(() => { try { Object.assign(ACT_PERM, { 'pfe-abrir': 'produtos', 'pfe-tog': 'produtos', 'pfe-ok': 'produtos', 'pfe-ed': 'produtos' }); AJUDA['pfe-ed'] = 'Abre o editor para recortar, girar ou clarear esta foto antes de pôr no cadastro.'; Object.assign(AJUDA, { 'pfe-abrir': 'Mostra as fotos do produto achadas na internet e a foto que você usou na pesquisa, para escolher quais vão para o cadastro.', 'pfe-tog': 'Marca ou desmarca esta foto.', 'pfe-ok': 'Coloca as fotos marcadas no cadastro: a primeira vira a principal (se ainda não houver) e as outras vão para a galeria.' }); } catch { } }, 0);
@@ -21331,6 +21368,7 @@ setTimeout(() => { try { Object.assign(ACT_PERM, { 'pfe-abrir': 'produtos', 'pfe
 /* v405: produto já cadastrado (ou sem pesquisa): procura fotos pelo nome/marca/modelo, pelo código (barras/QR) ou pela foto que já está no cadastro */
 ACT['pfe-buscar'] = async (el, novo) => {
   const P = pfeSessao(); if (!P) return; if (!(P.ov && P.ov.isConnected)) pfeAbrir(); else pfePintar();
+  try { const pn = document.getElementById('pfe-in'); if (pn) setTimeout(() => pn.scrollIntoView({ block: 'start', behavior: 'smooth' }), 60); } catch { } /* 44.2: o quadro das fotos aparece à vista (antes abria lá embaixo e parecia que o botão não fazia nada) */
   const o = junObj('pfe'); if (!Object.keys(o).length) { const d = P.ov && P.ov.querySelector('.pfe-fonte'); if (d) d.open = true; toast('Junte o nome, o código ou uma foto do produto e toque em Pesquisar.', 6000); return; }
   if (!novo && PF_FONTES.length && PFE_AG()) { P.erro = ''; P.busca = 'Procurando as fotos nas mesmas páginas de onde vieram os dados deste produto…'; pfePintar();
     const n = await pfeAcharPaginas(PF_FONTES.slice(0, 6), [], P); if (PFE !== P) return; await new Promise(r => setTimeout(r, 300));
@@ -21346,6 +21384,8 @@ async function pfeBuscar(o, nivel, novo) {
   const tarefa = prodBuscarIA({ ...o, nivel, extras: true, aviso: t => { if (PFE === P && P.op === op) { P.busca = t; pfePintar(); } } }); tarefa.catch(() => { });
   try { const r = normIA(await iaEsperar(op, tarefa)); iaOpFim(op); P.busca = 'Baixando as fotos encontradas…'; pfePintar(); await prodFotosOferecer(r, null); }
   catch (e) { if (op.superada || P.op !== op) return; iaOpFim(op); P.erro = e && (e.code === 'ia_pausada' || e.code === 'ia_parado') ? 'Pesquisa parada.' : e && e.code === 'ia_lenta' ? 'A pesquisa demorou demais. Tente de novo.' : 'Não consegui pesquisar agora: ' + (typeof fotoErroMsg === 'function' ? fotoErroMsg(e) : 'tente de novo.'); if (e && e.code === 'ia_pausada') try { iaParar(true, op); } catch { } }
+  /* 44.2: nada achado nas etapas sem internet: vai sozinha para a pesquisa com internet (etapa 3), que é onde as fotos aparecem */
+  if (PFE === P && !P.erro && nivel < 3 && !P.c.some(c => c.ok !== false && !c.file) && !op.superada) { P.busca = `Nada achado na etapa ${nivel}. Procurando as fotos com a pesquisa na internet (etapa 3)…`; pfePintar(); return pfeBuscar(o, 3, novo); }
   if (PFE === P) { P.busca = ''; P.op = null; if (!P.erro && !P.c.some(c => c.ok !== false)) P.erro = 'Não encontrei fotos deste produto na internet. Confira o nome ou tire a foto você mesmo.'; pfePintar(); }
 }
 setTimeout(() => { try { ACT_PERM['pfe-buscar'] = 'produtos'; ACT_PERM['pfe-mais'] = 'produtos'; AJUDA['pfe-mais'] = 'Faz uma pesquisa nova na internet (fabricante e lojas) atrás de mais fotos deste produto.'; AJUDA['pfe-buscar'] = 'Procura fotos deste produto na internet (pelo nome, pelo código de barras/QR ou pela foto do cadastro) e abre a janela para escolher quais entram na galeria.'; } catch { } }, 0);
@@ -21761,6 +21801,15 @@ function codigoXs() { const ids = new Set(['p-cod']); document.querySelectorAll(
 new MutationObserver(() => { try { codigoXs(); } catch { } }).observe(document.getElementById('modals') || document.body, { childList: true, subtree: true });
 
 /* janela aberta: marca o corpo (barra de atalhos compacta) e encaixa a OS sem barra de rolagem (reduz um pouco o conteúdo se preciso) */
+/* 44.2 REGRA (todas as janelas): barra de rolagem que só esconde um pedacinho (até ~160 px, ou até 12% da área) não existe —
+   a janela cresce até caber (se tem espaço na tela) e as caixas internas que rolam só um pouco mostram tudo. Rolagem grande (mais de uma tela) continua. */
+function semRolinha(ov) { try { if (!ov || !ov.isConnected) return; const sh = ov.querySelector(':scope > .sheet') || ov.querySelector('.sheet'); if (!sh) return;
+    ov.querySelectorAll('*').forEach(e => { if (e === sh || e.classList.contains('sheet-b') || e.scrollHeight <= e.clientHeight + 1 || e.clientHeight < 40) return; if (/^(TEXTAREA|SELECT|CANVAS|VIDEO)$/.test(e.tagName) || e.closest('.cb-pop, .ul-menu, .fe-area, .prev-paper, .lbl-sheet, .ftc2, .pfe-lista')) return;
+      const cs = getComputedStyle(e); if (!/(auto|scroll)/.test(cs.overflowY)) return; const x = e.scrollHeight - e.clientHeight; if (x <= Math.max(48, e.clientHeight * .12)) { e.style.setProperty('max-height', 'none', 'important'); e.style.setProperty('overflow-y', 'visible', 'important'); if (/px/.test(cs.height) && e.style.height) e.style.height = 'auto'; } });
+    const fit = el => { const x = el.scrollHeight - el.clientHeight; if (x <= 0 || x > 160) return false; const alvo = sh.clientHeight + x + 2; if (alvo > innerHeight - 12) return false; sh.style.setProperty('max-height', alvo + 'px', 'important'); sh.style.setProperty('height', 'auto', 'important'); return true; };
+    if (!fit(sh)) { const b = sh.querySelector('.sheet-b'); if (b) fit(b); } } catch { } }
+{ let t = 0; const roda = () => { clearTimeout(t); t = setTimeout(() => { document.querySelectorAll('#modals > .ov').forEach(semRolinha); }, 350); };
+  new MutationObserver(ms => { if (ms.some(m => m.addedNodes.length)) { roda(); setTimeout(roda, 900); } }).observe(document.getElementById('modals') || document.body, { childList: true }); addEventListener('resize', roda); }
 function caberSemRolar(ov) {
   const b = ov && ov.querySelector('.sheet-b'); if (innerWidth < 700 || (ov && ov.querySelector('.cb-pop'))) return; if (!b || ov.querySelector('.prev-paper, .lbl-sheet, .fe-area, .vck-mod') || ov.classList.contains('full')) return;
   const sh = b.closest('.sheet'), kids = () => [...b.children], cabe = () => b.scrollHeight <= b.clientHeight + 4;
@@ -23512,7 +23561,8 @@ function waEscolher(D, url, el) {
       : `<p style="margin:0 0 6px"><b>Para qual número enviar?</b></p>${zapListaHTML(ZL, M.zapSel)}`;
   }
   M.waD = { ...D, zapTels: zDest };
-  openModal('Mensagem do WhatsApp', `/* 39.2: sem seletor de modelo — o documento usa a mensagem principal */
+  /* 39.2: sem seletor de modelo — o documento usa a mensagem principal */
+  openModal('Mensagem do WhatsApp', `
     ${zBloco ? `<div id="zap-bloco" style="margin-bottom:8px">${zBloco}</div>` : ''}
     ${field('Texto que vai junto com o PDF (pode editar antes de enviar)', `<textarea id="wa-ed" class="msg-ta">${esc(laudoReapPrefixo(D) + (D.txt || msgTexto(D.kind, D.ref, pr)))}</textarea>`)}
     <p class="muted" style="font-size:.8rem;margin:4px 0 0">Para mudar os textos de vez, vá em Configurações → Mensagens do WhatsApp.</p>`,
@@ -23522,7 +23572,10 @@ document.addEventListener('change', e => { if (e.target && e.target.id === 'wa-m
 ACT['wa-de-novo'] = el => { const F = M.waFalhou; if (!F) return; closeModal(); waEnviarDoc(F.D, F.url, null); };
 ACT['wa-so-texto'] = () => { const F = M.waFalhou; if (!F) return; closeModal(); M.envDoc = null; abrirExterno(waUrl(F.D.tel || '', F.D.txt || F.D.title)); };
 setTimeout(() => { try { ACT_PERM['wa-de-novo'] = ''; ACT_PERM['wa-so-texto'] = ''; } catch { } }, 0);
-ACT['wa-env'] = el => { const D = M.waD; if (!D) return; const txt = (($('#wa-ed') || {}).value || '').trim(); const D2 = { ...D, txt: txt || D.txt }; const tels = zapSelDest(D); if (tels === false) return; if (M.zapSalvar && M.zapCli && tels) zapGravaFav(M.zapCli, tels); closeModal(); zapEnviar(D2, tels); };
+ACT['wa-env'] = el => { const D = M.waD; if (!D) return; const txt = (($('#wa-ed') || {}).value || '').trim(); const D2 = { ...D, txt: txt || D.txt }; const tels = zapSelDest(D); if (tels === false) return; if (M.zapSalvar && M.zapCli && tels) zapGravaFav(M.zapCli, tels); closeModal();
+  /* 44.2 (usuário): a prévia do documento aberta só para enviar (Enviar pelo WhatsApp do laudo, da entrada, do recibo…) fecha junto — volta para onde estava */
+  try { const pv = document.querySelector('#modals > .ov:last-child'); if (pv && pv._act && JAN_ENVIO.test(pv._act.act) && pv.querySelector('[data-act="doc-wa"]')) closeModal(); } catch { }
+  zapEnviar(D2, tels); };
 
 /* 28.6 REGRA (todo o aplicativo): numa lista com busca, Enter ou ↓ no campo de busca leva o cursor para o 1º item encontrado;
    ↑ ↓ andam pelos itens, Enter (ou espaço) abre, Home/End vão ao primeiro/último, Esc ou ↑ no primeiro volta para a busca,
