@@ -1719,11 +1719,26 @@ body.teste-restrito [data-act^="nuvem-"],body.teste-restrito [data-act="nu-print
 .osd-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}.osd-l{margin:0}.osd-l input{width:100%}
 .pcomp{margin:0 0 10px;border:1px dashed var(--line);border-radius:10px;padding:6px 10px}.pcomp summary{cursor:pointer;font-weight:600;font-size:.9rem}.pcomp-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;margin-top:8px}.pcomp-r{margin-top:4px}
 .fx-bar{display:flex;flex-direction:column;gap:8px;margin:0 0 12px}.fx-top{display:flex;gap:8px;align-items:center}.fx-top .search{flex:1 1 auto;min-width:0;margin:0}.fx-btn{white-space:nowrap;flex:none}.fx-btn.on{background:var(--acc,#6d8ee8);color:#0b1430;border-color:transparent}.fx-n{display:inline-flex;min-width:20px;height:20px;border-radius:999px;background:rgba(0,0,0,.18);align-items:center;justify-content:center;font-size:.75rem;margin-left:4px;padding:0 5px}.fx-exp,.fx-qr{flex:none;padding-left:11px!important;padding-right:11px!important}.fx-exp svg,.fx-qr svg{margin:0!important}
-.fx-chips,.fx-favs{display:flex;gap:6px;flex-wrap:wrap}.fx-chip{border:1px solid var(--acc,#6d8ee8);background:color-mix(in srgb,var(--acc,#6d8ee8) 16%,transparent);color:inherit;border-radius:999px;padding:5px 11px;font-size:.84rem;cursor:pointer}.fx-chip span{margin-left:4px;opacity:.75}.fx-chip.lim{border-color:var(--line);background:transparent}
+.fx-chips,.fx-favs{display:flex;gap:6px;flex-wrap:wrap}
+.uni-cabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 8px}.uni-cab{display:flex;flex-direction:column;gap:2px;padding:8px;border:1px solid var(--line);border-radius:10px;min-width:0;overflow-wrap:anywhere}
+.uni-l{display:grid;grid-template-columns:110px minmax(0,1fr);gap:8px;align-items:start;padding:8px 0;border-top:1px solid var(--line)}.uni-r{font-size:.82rem;font-weight:600;color:var(--muted)}
+.uni-ops{display:grid;grid-template-columns:1fr 1fr;gap:6px}.uni-op{display:flex;gap:6px;align-items:flex-start;padding:6px 8px;border:1px solid var(--line);border-radius:10px;cursor:pointer;min-width:0;overflow-wrap:anywhere;font-size:.88rem}
+.uni-op.on{border-color:var(--acc,#6d8ee8);background:color-mix(in srgb,var(--acc,#6d8ee8) 14%,transparent)}.uni-op input{margin-top:2px;flex:none}
+.uni-v{overflow-wrap:anywhere;font-size:.9rem}.uni-fotos{display:flex;flex-wrap:wrap;gap:8px}.uni-foto{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer}
+.uni-foto img{width:72px;height:72px;object-fit:contain;border:1px solid var(--line);border-radius:8px;background:#fff}.uni-foto input{position:absolute;top:4px;left:4px}
+@media (max-width:520px){.uni-l{grid-template-columns:1fr}}
+.fx-fixa{position:fixed;left:0;z-index:40;box-sizing:border-box;display:flex;align-items:center;gap:6px;padding:6px 10px;background:var(--bg,#fff);border-bottom:1px solid var(--line);box-shadow:0 4px 12px rgba(0,0,0,.12)}
+.fx-fixa[hidden]{display:none}
+.fx-fixa .fx-btn{flex:none;min-height:34px;padding:4px 10px}
+.fx-fixa-c{flex:1;min-width:0;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}.fx-fixa-c::-webkit-scrollbar{display:none}
+.fx-fixa .fx-chip{flex:none;white-space:nowrap}
+.fx-fixa .fx-chip.lim{flex:none}
+@media print{.fx-fixa{display:none!important}}.fx-chip{border:1px solid var(--acc,#6d8ee8);background:color-mix(in srgb,var(--acc,#6d8ee8) 16%,transparent);color:inherit;border-radius:999px;padding:5px 11px;font-size:.84rem;cursor:pointer}.fx-chip span{margin-left:4px;opacity:.75}.fx-chip.lim{border-color:var(--line);background:transparent}
 .fx-fav{border:1px solid var(--line);background:var(--surface-2);color:inherit;border-radius:10px;padding:5px 11px;font-size:.84rem;cursor:pointer}.fx-fav.on{border-color:var(--acc,#6d8ee8);background:color-mix(in srgb,var(--acc,#6d8ee8) 22%,transparent);font-weight:600}.fx-fav.ger{padding:5px 9px}
 .fx-expg{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}.fx-expb{display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 10px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2);color:inherit;cursor:pointer}.fx-expb svg.i{width:26px;height:26px}.fx-expb small{color:var(--muted);font-size:.75rem}
-.fx-g{margin:0 0 12px}.fx-gt{font-size:.74rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 6px}.fx-gt small{text-transform:none;letter-spacing:0;color:var(--acc,#6d8ee8)}.fx-gt{display:flex;align-items:center;justify-content:space-between;gap:8px}.fx-todos{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:4px 10px;font:600 .78rem/1 var(--f-body);text-transform:none;letter-spacing:0;cursor:pointer;white-space:nowrap}.fx-todos.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}.fx-ops{display:flex;flex-wrap:wrap;gap:6px}
-.fx-op{border:1px solid var(--line);background:transparent;color:inherit;border-radius:10px;padding:7px 11px;font-size:.88rem;cursor:pointer}.fx-op.on{border-color:var(--acc,#6d8ee8);background:color-mix(in srgb,var(--acc,#6d8ee8) 22%,transparent);font-weight:600}.fx-op.on:not(.un)::before{content:'✓ ';color:var(--acc,#6d8ee8)}.fx-op.un.on::before{content:'● ';color:var(--acc,#6d8ee8)}.fx-save{border-top:1px dashed var(--line);padding-top:10px;margin-top:4px}
+.fx-g{margin:0 0 12px}.fx-gt{font-size:.74rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 6px}.fx-gt small{text-transform:none;letter-spacing:0;color:var(--acc,#6d8ee8)}.fx-gt{display:flex;align-items:center;justify-content:space-between;gap:8px}.fx-todos{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:4px 10px;font:600 .78rem/1 var(--f-body);text-transform:none;letter-spacing:0;cursor:pointer;white-space:nowrap}.fx-todos.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}.fx-ops{display:flex;flex-wrap:wrap;gap:5px}
+.fx-op{border:1px solid var(--line);background:transparent;color:inherit;border-radius:10px;padding:7px 9px;font-size:.88rem;cursor:pointer;line-height:1.2}
+@media (max-width:520px){.fx-op{padding:6px 8px}} /* 44.5 (usuário): opções curtas cabem juntas na mesma linha (ex.: as 3 do Estoque) */.fx-op.on{border-color:var(--acc,#6d8ee8);background:color-mix(in srgb,var(--acc,#6d8ee8) 22%,transparent);font-weight:600}.fx-op.on:not(.un)::before{content:'✓ ';color:var(--acc,#6d8ee8)}.fx-op.un.on::before{content:'● ';color:var(--acc,#6d8ee8)}.fx-save{border-top:1px dashed var(--line);padding-top:10px;margin-top:4px}
 @media (max-width:760px){.ov:has(>.sheet.fx-sheet){align-items:flex-end!important;padding:0!important}.sheet.fx-sheet{width:100vw!important;max-width:none!important;border-radius:18px 18px 0 0!important;max-height:88dvh!important}}
 .pay-data{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:flex-end;margin:0 0 10px}.pay-data .f input{max-width:180px}.pay-data-cx{display:flex;gap:6px;align-items:center;font-size:.88rem}
 body.val-oc #modals input[data-money],body.val-oc #view input[data-money],body.val-oc #modals input[data-oc],body.val-oc #modals input.ir-val,body.val-oc #modals input.cart-preco,body.val-oc #modals input[name=descontoIn],body.val-oc #view input.ir-val,body.val-oc #view input.cart-preco,body.val-oc #view input[name=descontoIn]{-webkit-text-security:disc;text-security:disc}@supports not (-webkit-text-security:disc){body.val-oc #modals input[data-money],body.val-oc #view input[data-money],body.val-oc #modals input.ir-val,body.val-oc #modals input.cart-preco,body.val-oc #modals input[name=descontoIn],body.val-oc #view input.ir-val,body.val-oc #view input.cart-preco,body.val-oc #view input[name=descontoIn]{color:transparent;text-shadow:0 0 9px rgba(0,0,0,.55)}}
@@ -2871,10 +2886,10 @@ function avisoSemNuvem() {
 /* Versão: APP_VER é o número que aparece para as pessoas (uma versão por dia de atualizações: 15/10 = 1 … 01/11 = 12).
    APP_BUILD sobe a cada publicação e é o que os aparelhos comparam para baixar a versão nova.
    Compatibilidade com aparelhos que ainda estão nas versões antigas (que procuram o texto "const APP_VER = número;"): const APP_VER = 99999; */
-const APP_VER = 44, APP_BUILD = 646;
+const APP_VER = 44, APP_BUILD = 647;
 /* v415: número que as pessoas veem = versão do DIA + ponto + nº da atualização do dia (ex.: 18.1, 18.2…; no dia seguinte 19.1).
    APP_BUILD continua só por dentro (os aparelhos comparam por ele para baixar a versão nova). */
-const APP_SUB = 4, APP_ROT = APP_VER + '.' + APP_SUB;
+const APP_SUB = 5, APP_ROT = APP_VER + '.' + APP_SUB;
 /* 39.15: regra do aplicativo — ao entrar num campo de texto ou número, o cursor vai para o FIM do que já está escrito (depois do último caractere), e não no começo nem selecionando tudo */
 document.addEventListener('focusin', e => { const t = e.target; if (!t || !t.matches || !t.matches('input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=button]):not([type=submit]):not([type=date]):not([type=hidden]):not([type=range]):not([type=color]):not([type=time]), textarea')) return;
   setTimeout(() => { if (document.activeElement !== t) return; try { const n = (t.value || '').length; t.setSelectionRange(n, n); } catch { } }, 0); }, true);
@@ -4622,7 +4637,7 @@ function prodForm(id, preset = {}) {
   M.comp = JSON.parse(JSON.stringify(((id && get('produtos', id)) || {}).composicao || [])).map(c => c.un ? c : { ...c, uq: num(c.qtd), un: 'un' });
   M.med = medDe((id && get('produtos', id)) || preset || {});
   M.tam = JSON.parse(JSON.stringify(((id && get('produtos', id)) || {}).tamanhos || []));
-  const p = id ? get('produtos', id) : { tipo: 'produto', unidade: 'un', ...preset };
+  const p = id ? get('produtos', id) : { tipo: 'produto', unidade: 'un', minimo: estMinPad(), ...preset }; /* 44.5: item novo já vem com o estoque mínimo padrão (1, ou o de Configurações) */
   openModal(id ? 'Editar item' : 'Novo item', `<div class="it-lay"><div class="it-top">
     ${field('Tipo de item', `<div class="seg" id="p-tipo-seg">${Object.entries(TIPOS).map(([k, l]) => `<button type="button" data-act="ptipo" data-v="${k}" class="${p.tipo === k ? 'on' : ''}">${l}</button>`).join('')}</div><input type="hidden" name="tipo" id="p-tipo" value="${esc(p.tipo)}">`)}
     <div class="fg">
@@ -4657,10 +4672,9 @@ function prodForm(id, preset = {}) {
       ${field('Preço da embalagem (R$)', money('p-embc', 'custoEmb', p.custoEmb || ''))}</div>
       <p class="muted" id="p-emb-res" style="margin:4px 0 0;font-size:.84rem">${embTxt(p)}</p></fieldset>
     <div class="fg" data-show="produto">
-      ${field('Estoque atual', inp('p-est', 'estoque', fmtQ(num(p.estoque)), 'inputmode="decimal"'))}
       <div class="full" data-show="produto" style="grid-column:1/-1">${field('Unidades que viram patrimônio da empresa (saem do estoque de venda)', inp('p-patqtd', 'patQtd', '', 'inputmode="numeric"'), 'full')}</div>
       <div class="full" data-show="produto aluguel" style="grid-column:1/-1">${field('Números de série das unidades de patrimônio (um por linha)', '<textarea id="p-patser" name="patSeries" rows="3" placeholder="Um número de série por linha"></textarea>', 'full')}<p class="muted" style="font-size:.8rem;margin:2px 0 0">Cada unidade de patrimônio recebe um número PAT automático. Esse número nunca se repete, mesmo se o item for excluído.</p></div>
-      ${field('Estoque mínimo (alerta)', inp('p-min', 'minimo', fmtQ(num(p.minimo)), 'inputmode="decimal"'))}
+      <div class="p-est-lin" style="grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:10px">${field('Estoque atual', inp('p-est', 'estoque', fmtQ(num(p.estoque)), 'inputmode="decimal"'))}${field('Estoque mínimo (alerta)', inp('p-min', 'minimo', fmtQ(num(p.minimo)), 'inputmode="decimal"'))}</div>
       ${field('Unidade', unidadeSel(p.unidade || 'un'))}
     </div>
     ${pode('custos') ? `<fieldset data-show="produto servico" class="mk-fs"><legend>Formar o preço a partir do custo</legend>${pprBlocoHTML(p)}
@@ -4693,7 +4707,7 @@ function prodForm(id, preset = {}) {
       <p class="muted" style="font-size:.82rem;grid-column:1/-1;margin:0">Escolha uma forma. Percentual: o valor base é descontado em partes iguais todo mês do prazo, até fechar o percentual. Vida útil: o valor base é descontado em partes iguais por todos os meses da vida útil. Nas duas formas, o desconto acontece mesmo com o item parado.</p>
       ${p.tipo === 'aluguel' && !deprRegra(p) ? `<div class="banner warn" style="grid-column:1/-1">Sem depreciação definida: este item não desconta desgaste no resultado. Preencha a forma, o valor base e o início.</div>` : ''}
     </div><p class="muted" style="font-size:.82rem">O valor de reposição entra no contrato como valor a ser pago em caso de perda, roubo ou dano sem conserto.</p></fieldset></div></div>`,
-    `${id ? `<button type="button" class="btn danger" data-act="prod-del" data-id="${id}" style="margin-right:auto">Excluir</button><button type="button" class="btn" data-act="aj-abrir" data-id="${id}" title="Ajustar o estoque deste produto (contagem, perda, quebra)">Ajustar estoque</button>${(p.tamanhos || []).length ? `<button type="button" class="btn" data-act="frac-abrir" data-id="${id}" title="Fracionar em tamanhos menores (ex.: galão em garrafas)">Fracionar</button>` : ''}${p.tipo === 'produto' ? `<button type="button" class="btn" data-act="compras" data-prod="${id}" title="Compras deste produto">${ic('tag')}Compras</button>` : ''}<button type="button" class="btn" data-act="prod-dup" data-id="${id}" title="Cria outro item igual a este, com todas as características e fotos; o nome ganha “(cópia)”">${ic('copy')}Duplicar</button><button type="button" class="btn" data-act="prod-ficha" data-id="${id}" title="Imprime a ficha deste item (A4, 80 mm ou 58 mm)">${ic('print')}Imprimir</button><button type="button" class="btn" data-act="prod-etq" data-id="${id}" title="Imprime a etiqueta só deste item, com ou sem preço">${ic('print')}Etiqueta</button>` : ''}<button type="button" class="btn" data-act="close">Cancelar</button><button class="btn primary" type="submit">Salvar</button>`, { form: 'produto', id: id || '' });
+    `${id ? `<button type="button" class="btn danger" data-act="prod-del" data-id="${id}" style="margin-right:auto">Excluir</button><button type="button" class="btn" data-act="aj-abrir" data-id="${id}" title="Ajustar o estoque deste produto (contagem, perda, quebra)">Ajustar estoque</button>${(p.tamanhos || []).length ? `<button type="button" class="btn" data-act="frac-abrir" data-id="${id}" title="Fracionar em tamanhos menores (ex.: galão em garrafas)">Fracionar</button>` : ''}${p.tipo === 'produto' ? `<button type="button" class="btn" data-act="compras" data-prod="${id}" title="Compras deste produto">${ic('tag')}Compras</button>` : ''}<button type="button" class="btn" data-act="prod-dup" data-id="${id}" title="Cria outro item igual a este, com todas as características e fotos; o nome ganha “(cópia)”">${ic('copy')}Duplicar</button><button type="button" class="btn" data-act="uni-esc" data-id="${id}" title="Este produto está cadastrado duas vezes? Compara os dois e junta num só (estoque somado; vendas, OS e orçamentos passam para o que fica)">⧉ Unificar com outro</button><button type="button" class="btn" data-act="prod-ficha" data-id="${id}" title="Imprime a ficha deste item (A4, 80 mm ou 58 mm)">${ic('print')}Imprimir</button><button type="button" class="btn" data-act="prod-etq" data-id="${id}" title="Imprime a etiqueta só deste item, com ou sem preço">${ic('print')}Etiqueta</button>` : ''}<button type="button" class="btn" data-act="close">Cancelar</button><button class="btn primary" type="submit">Salvar</button>`, { form: 'produto', id: id || '' });
   prodTipoShow(p.tipo); compRecalc(); medDesenha(); perfilAplicar(); pfRe(); fracDesenha();
 }
 function prodTipoShow(t) { document.querySelectorAll('#modals [data-show]').forEach(el => el.hidden = !el.dataset.show.split(' ').includes(t)); }
@@ -6506,7 +6520,16 @@ function rascunhoAtual() {
 }
 function guardarRetomar(motivo) { try { if (!S.op || ((document.querySelector('.ver-baixando') || window.VER_RELOAD) && motivo !== 'atualizacao')) return; lsSet('bancada-retomar', JSON.stringify({ id: S.op.id, t: Date.now(), motivo: motivo === 'atualizacao' ? 'atualizacao' : '', rota: S.route, acao: ULT_ACT ? (ULT_ACT.txt || ULT_ACT.act) : '', rasc: rascunhoAtual(), telas: telasAbertas(), pos: posAtual() })); } catch { } }
 /* 30.5: guarda a POSIÇÃO na tela (o cartão que estava no topo e a rolagem) para voltar exatamente ali depois de atualizar ou recarregar */
-function posAtual() { try { const y = window.scrollY || document.documentElement.scrollTop || 0; let anc = null, off = 0;
+/* 44.5 (usuário): voltar para a MESMA posição da lista ao fechar. Com uma janela aberta a página fica travada (o navegador a mostra no topo);
+   anotar a posição nessa hora puxava a lista para o início. Agora vale a última posição da página de ANTES de abrir a janela. */
+let POS_PAG = null;
+addEventListener('scroll', () => { try { if (!document.querySelector('#modals .ov') && !document.documentElement.classList.contains('has-modal')) POS_PAG = posPagina(); } catch { } }, { passive: true });
+function posPagina() { const y = window.scrollY || document.documentElement.scrollTop || 0; let anc = null, off = 0;
+  for (const e of document.querySelectorAll('#view [data-id]')) { if (e.closest('#modals')) continue; const r = e.getBoundingClientRect(); if (r.height > 20 && r.bottom > 80) { anc = e.dataset.id; off = r.top; break; } }
+  return { y, anc, off, rota: S.route }; }
+function posAtual() { try { if (document.querySelector('#modals .ov') && POS_PAG && POS_PAG.rota === S.route) { const sb = document.querySelector('#modals .ov:last-child .sheet-b'); return { y: POS_PAG.y, anc: POS_PAG.anc, off: POS_PAG.off, my: sb ? sb.scrollTop : 0 }; } } catch { }
+  return posAtual0(); }
+function posAtual0() { try { const y = window.scrollY || document.documentElement.scrollTop || 0; let anc = null, off = 0;
     for (const e of document.querySelectorAll('#view [data-id]')) { if (e.closest('#modals')) continue; const r = e.getBoundingClientRect(); if (r.height > 20 && r.bottom > 80) { anc = e.dataset.id; off = r.top; break; } }
     const sb = document.querySelector('#modals .ov:last-child .sheet-b'); return { y, anc, off, my: sb ? sb.scrollTop : 0 }; } catch { return null; } }
 function posVolta(P) { if (!P) return; let parou = false; const para = () => { parou = true; }; ['wheel', 'touchmove', 'keydown'].forEach(ev => addEventListener(ev, para, { passive: true, capture: true, once: true }));
@@ -7543,7 +7566,7 @@ const FORMS = {
     const id = f.dataset.id || uid(), old = get('produtos', id) || {};
     d.codigo = (d.codigo || '').trim();
     const dup = d.codigo && S.produtos.find(x => x.id !== id && String(x.codigo || '') === d.codigo);
-    if (dup) { toast(`Este código já está cadastrado em “${dup.nome}”.`); return; }
+    if (dup) { toast(`Este código já está cadastrado em “${dup.nome}”.`); try { uniAviso(f, id, dup); } catch { } return; }
     const o = { ...old, tipo: d.tipo, nome: d.nome.trim(), codigo: d.codigo, categoria: (d.categoria || '').trim(), subcategoria: (d.subcategoria || '').trim(), compativel: (d.compativel || '').trim(), marca: d.marca, detalhes: (d.detalhes || '').trim(), ...Object.fromEntries(['modelo', 'cor', 'tamanho', 'voltagem', 'peso', 'material', 'garantia', 'linha', 'rendimento'].map(k => [k, String(d[k] || '').trim()])), fornecedorId: d.fornecedorId || '', foto: d.foto || '', fotos: PF_FOTOS.filter(Boolean).slice(0, PF_MAX), fontesWeb: (PF_FONTES || []).slice(0, 6), precosNet: (typeof PFE !== 'undefined' && PFE && (PFE.precos || []).length) ? { at: Date.now(), L: PFE.precos.slice(0, 12) } : (old.precosNet || null), at: old.at || Date.now(), por: old.por || OPID() };
     if (d.tipo === 'aluguel') { const PL = paLer(); if (!PL.length) { toast('Informe pelo menos um valor de aluguel (ex.: diária ou mensal).'); $('#pa-box .pa-v')?.focus(); return; } const tmp = { precosAluguel: PL }; Object.assign(o, { precosAluguel: PL, valorDia: alugPreco(tmp, 'diaria'), valorSemana: (PL.find(x => x.per === 'semanal') || {}).valor || 0, valorMes: (PL.find(x => x.per === 'mensal') || {}).valor || 0 }); }
     if (d.tipo === 'aluguel') Object.assign(o, { serie: d.serie, estoque: num(d.estoqueAluguel) || 1, valorReposicao: num(d.valorReposicao), acessorios: d.acessorios, deprModo: d.deprModo || '', deprPct: num(d.deprPct), deprPrazo: Math.floor(num(d.deprPrazo)), vidaUtilMeses: Math.floor(num(d.vidaUtilMeses)), valorBase: num(d.valorBase), deprInicio: d.deprInicio || '' }); /* C2: depreciacao por tempo */
@@ -10241,7 +10264,7 @@ function cfgFornecedores() {
 function cfgItens() {
   const np = S.produtos.filter(p => p.tipo === 'produto').length, ns = S.produtos.filter(p => p.tipo === 'servico').length, na = S.produtos.filter(p => p.tipo === 'aluguel').length;
   const rec = [...S.produtos].sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 8);
-  return atacCfgHTML() + `<section class="panel"><h2 style="margin-bottom:10px">Incluir no catálogo</h2><div class="more-grid">
+  return atacCfgHTML() + estMinCfgHTML() + `<section class="panel"><h2 style="margin-bottom:10px">Incluir no catálogo</h2><div class="more-grid">
       <button data-act="prod-new-tipo" data-t="produto">${ic('produtos')}Novo produto<span class="muted" style="margin-left:auto;font-size:.8rem">${np}</span></button>
       <button data-act="prod-new-tipo" data-t="servico">${ic('os')}Novo serviço<span class="muted" style="margin-left:auto;font-size:.8rem">${ns}</span></button>
       <button data-act="prod-new-tipo" data-t="aluguel">${ic('alugueis')}Novo equipamento de aluguel<span class="muted" style="margin-left:auto;font-size:.8rem">${na}</span></button>
@@ -10889,11 +10912,13 @@ const REL_FILT = {
     ['servico', 'Serviços', p => p.tipo === 'servico'],
     ['aluguel', 'Equipamentos de aluguel', p => p.tipo === 'aluguel'],
     ['baixo', 'Estoque baixo', p => p.tipo === 'produto' && num(p.minimo) > 0 && num(p.estoque) <= num(p.minimo)],
-    ['zerado', 'Sem estoque', p => p.tipo === 'produto' && num(p.estoque) <= 0]] },
+    ['zerado', 'Sem estoque', p => p.tipo === 'produto' && num(p.estoque) <= 0],
+    ['comfoto', 'Com foto', p => prodTemFoto(p)], ['semfoto', 'Sem foto', p => !prodTemFoto(p)]] },
   cli: { nome: 'Clientes', f: [
     ['todos', 'Todos', () => true],
     ['saldo', 'Com saldo em aberto', c => contasAbertas().some(x => x.clienteId === c.id)],
-    ['aluguel', 'Com aluguel em andamento', c => S.alugueis.some(a => a.clienteId === c.id && a.status === 'ativo')]] }
+    ['aluguel', 'Com aluguel em andamento', c => S.alugueis.some(a => a.clienteId === c.id && a.status === 'ativo')],
+    ['comfoto', 'Com foto', c => !!c.foto], ['semfoto', 'Sem foto', c => !c.foto]] }
 };
 REL_FILT.forn = { nome: 'Fornecedores e favorecidos', f: [['todos', 'Todos', () => true], ...FORN_TIPOS.map(([k]) => [k, { fornecedor: 'Fornecedores', favorecido: 'Favorecidos', servico: 'Prestadores de serviços', empresa: 'Empresas e órgãos' }[k] || k, x => fornTipos(x).includes(k)]), ['comprod', 'Com produtos cadastrados', x => S.produtos.some(p => p.fornecedorId === x.id)], ['baixo', 'Com produtos em estoque baixo', x => S.produtos.some(p => p.fornecedorId === x.id && p.tipo === 'produto' && num(p.minimo) > 0 && num(p.estoque) <= num(p.minimo))]] };
 REL_FILT.aniv = { nome: 'Aniversariantes', f: [
@@ -10903,7 +10928,7 @@ REL_FILT.aniv = { nome: 'Aniversariantes', f: [
   ['mes', 'Este mês', x => x.d.slice(0, 7) === today().slice(0, 7)],
   ['prox30', 'Próximos 30 dias', x => x.d <= addDays(today(), 29)],
   ['todos', 'Todos (por data)', () => true]] };
-REL_FILT.eq = { nome: 'Equipe e níveis de acesso', f: [['todos', 'Toda a equipe', () => true], ['senha', 'Com senha cadastrada', x => !!x.senhaHash], ['semsenha', 'Sem senha cadastrada', x => !x.senhaHash]] };
+REL_FILT.eq = { nome: 'Equipe e níveis de acesso', f: [['todos', 'Toda a equipe', () => true], ['senha', 'Com senha cadastrada', x => !!x.senhaHash], ['semsenha', 'Sem senha cadastrada', x => !x.senhaHash], ['comfoto', 'Com foto', x => !!x.foto], ['semfoto', 'Sem foto', x => !x.foto]] };
 const relBase = t => t === 'ctr' ? S.contratos : t === 'atd' ? S.atendimentos : t === 'aniv' ? anivBase() : t === 'desp' ? S.despesas : t === 'forn' ? S.fornecedores : t === 'eq' ? S.equipe : t === 'os' ? S.os : t === 'alug' ? S.alugueis : t === 'rec' ? contasAbertas() : t === 'prod' ? S.produtos : t === 'cli' ? S.clientes : S.orcamentos;
 /* filtro de datas dos relatórios de OS, aluguel, orçamento, contas a pagar e a receber */
 const REL_DATA = { os: ['Data de entrada', o => o.at ? dayISO(o.at) : ''], alug: ['Data de retirada', a => a.inicio || (a.at ? dayISO(a.at) : '')], orc: ['Data do orçamento', o => o.at ? dayISO(o.at) : ''], desp: ['Vencimento', d => d.vencimento || ''], rec: ['Vencimento', x => x.venc || ''] };
@@ -11921,7 +11946,7 @@ Object.assign(FORMS, {
     if (!itens.length) { toast('Adicione pelo menos um item.'); return; }
     const total = compraTotal(); if (!(total > 0)) { toast('Informe o custo dos itens.'); return; }
     { const pend = M.compra.itens.filter(i => i.novoProd && !i.produtoId && i.nome.trim() && num(i.qtd) > 0);
-      if (pend.length && d.estoque) { for (const i of pend) { const id = uid(), np = i.novoProd, un = String(np.un || 'UN'); if (await save('produtos', id, { tipo: 'produto', nome: i.nome.trim(), codigo: np.codigo || '', custo: Math.round(num(i.custo) * 10000) / 10000, preco: 0, estoque: 0, unidade: un.toUpperCase() === 'UN' ? 'un' : un.toLowerCase(), fornecedorId: d.fornecedorId || null, notaRefs: np.ref ? [np.ref] : [], at: Date.now(), por: OPID() })) i.produtoId = id; }
+      if (pend.length && d.estoque) { for (const i of pend) { const id = uid(), np = i.novoProd, un = String(np.un || 'UN'); if (await save('produtos', id, { tipo: 'produto', nome: i.nome.trim(), codigo: np.codigo || '', custo: Math.round(num(i.custo) * 10000) / 10000, preco: 0, estoque: 0, minimo: estMinPad(), unidade: un.toUpperCase() === 'UN' ? 'un' : un.toLowerCase(), fornecedorId: d.fornecedorId || null, notaRefs: np.ref ? [np.ref] : [], at: Date.now(), por: OPID() })) i.produtoId = id; }
         itens.forEach(x => { const m = M.compra.itens.find(i => i.novoProd && i.produtoId && i.nome.trim() === x.nome); if (m && !x.produtoId) x.produtoId = m.produtoId; }); } } /* 42.8: produto novo da nota só é cadastrado agora, ao lançar, e só com “Dar entrada no estoque” */
     if (M.compra.edit) return compraEditarSalvar(d, itens, total);
     const forn = get('fornecedores', d.fornecedorId), n = Math.max(1, num(d.parcelas) || 1), grupo = uid(), vp = r2(total / n), inter = Math.max(1, num(d.intervalo) || 30);
@@ -16559,7 +16584,7 @@ async function fracSincronizar(o) {
   const m = medPrinc(o); if (!m) return; const base = num(m.valor) * MED_CONV[m.un][1], cpb = num(o.custo) / base;
   for (const t of o.tamanhos || []) { if (!MED_CONV[t.un]) continue; const vb = t.v * MED_CONV[t.un][1], e = t.embId && get('produtos', t.embId), ce = e ? num(e.custo) : num(t.emb), custo = r2(cpb * vb + ce), old = get('produtos', t.id);
     const comp = [{ produtoId: o.id, nome: o.nome, qtd: r4(vb / base), uq: t.v, un: t.un }, ...(e ? [{ produtoId: e.id, nome: e.nome, qtd: 1, uq: 1, un: 'un' }] : ce > 0 ? [{ produtoId: '', nome: 'Embalagem', qtd: 1, uq: 1, un: 'un', valor: ce }] : [])];
-    await save('produtos', t.id, { ...(old || {}), id: t.id, tipo: 'produto', codigo: (old && old.codigo) || gerarCodigo(), nome: old ? old.nome : `${o.nome} · ${t.nome}`, categoria: o.categoria || '', subcategoria: o.subcategoria || '', marca: o.marca || '', modelo: o.modelo || '', cor: o.cor || '', linha: o.linha || '', compativel: o.compativel || '', foto: (old && old.foto) || o.foto || '', unidade: 'un', preco: num(t.preco), custo, markupTipo: 'val', markupValor: r2(num(t.preco) - custo), estoque: old ? num(old.estoque) : 0, minimo: old ? num(old.minimo) : 0, uso: 'venda', origemId: o.id, fracV: t.v, fracUn: t.un, composicao: comp, medidas: old && (old.medidas || []).length ? old.medidas : [{ tipo: MED_CONV[t.un][0], un: t.un, valor: t.v, principal: true }], at: (old && old.at) || Date.now() }); }
+    await save('produtos', t.id, { ...(old || {}), id: t.id, tipo: 'produto', codigo: (old && old.codigo) || gerarCodigo(), nome: old ? old.nome : `${o.nome} · ${t.nome}`, categoria: o.categoria || '', subcategoria: o.subcategoria || '', marca: o.marca || '', modelo: o.modelo || '', cor: o.cor || '', linha: o.linha || '', compativel: o.compativel || '', foto: (old && old.foto) || o.foto || '', unidade: 'un', preco: num(t.preco), custo, markupTipo: 'val', markupValor: r2(num(t.preco) - custo), estoque: old ? num(old.estoque) : 0, minimo: old ? num(old.minimo) : estMinPad(), uso: 'venda', origemId: o.id, fracV: t.v, fracUn: t.un, composicao: comp, medidas: old && (old.medidas || []).length ? old.medidas : [{ tipo: MED_CONV[t.un][0], un: t.un, valor: t.v, principal: true }], at: (old && old.at) || Date.now() }); }
 }
 const fracDoc = ym => get('ajustes', 'frac-' + ym) || { lista: [] };
 function fracAbrir(id) {
@@ -19523,6 +19548,22 @@ function fxBarra(k, busca, extra = '') { const D = FX[k]; if (!D) return ''; con
   return `<div class="fx-bar"><div class="fx-top">${busca || ''}${extra}<button type="button" class="btn fx-btn${A.length ? ' on' : ''}" data-act="fx-abrir" data-k="${k}" title="Filtrar e ordenar" aria-label="Filtros">${ic('funil')}<span class="fx-l">Filtros</span>${A.length + oN ? ` <b class="fx-n">${A.length + oN}</b>` : ''}</button><button type="button" class="btn fx-exp" data-act="fx-exp" data-k="${k}" title="Imprimir, PDF ou Excel da lista como está (com os filtros)" aria-label="Imprimir ou exportar">${ic('print')}<span class="fx-exp-l">Lista</span></button></div>
     ${favs.length ? `<div class="fx-favs">${favs.map(f => `<button type="button" class="fx-fav${fxIgual(f.sel, sel) ? ' on' : ''}" data-act="fx-fav" data-k="${k}" data-id="${f.id}">★ ${esc(f.nome)}</button>`).join('')}<button type="button" class="fx-fav ger" data-act="fx-favs" data-k="${k}" title="Renomear, editar, excluir e ordenar os favoritos">✎</button></div>` : ''}
     ${A.length || oN ? `<div class="fx-chips">${A.map(a => `<button type="button" class="fx-chip" data-act="fx-tira" data-k="${k}" data-g="${a.g}" data-v="${a.v}" title="${esc(a.gn)}: tirar este filtro">${esc(a.t)} <span aria-hidden="true">×</span></button>`).join('')}${oN ? `<button type="button" class="fx-chip ord" data-act="fx-ord-pad" data-k="${k}" title="Voltar para a ordem padrão">↕ ${esc(D.ord[S.ord[k]] || '')} <span aria-hidden="true">×</span></button>` : ''}<button type="button" class="fx-chip lim" data-act="fx-limpar" data-k="${k}">Limpar</button></div>` : ''}</div>`; }
+/* 44.5 (usuário): lista grande — ao rolar, a barra do filtro fica FIXA no alto, numa linha só: Filtros (abrir), o que está filtrado (× tira) e Limpar.
+   Usa os mesmos botões da barra da lista (mesmas ações); some quando a barra original volta a aparecer ou quando há uma janela aberta. */
+(() => { let el = null, raf = 0;
+  const monta = () => { raf = 0; try {
+    const bar = document.querySelector('#view .fx-bar'); const topo = document.getElementById('top'); const hTop = topo ? Math.max(0, topo.getBoundingClientRect().bottom) : 0;
+    const mostrar = bar && !document.querySelector('#modals .ov') && bar.getBoundingClientRect().bottom < hTop + 4;
+    if (!mostrar) { if (el) el.hidden = true; return; }
+    if (!el) { el = document.createElement('div'); el.id = 'fx-fixa'; el.className = 'fx-fixa'; document.body.appendChild(el); }
+    const ch = [...bar.querySelectorAll('.fx-chips > .fx-chip:not(.lim)')], lim = bar.querySelector('.fx-chips > .fx-chip.lim'), kEl = bar.querySelector('[data-k]') || document.querySelector('#view [data-act="fx-abrir"][data-k]'), k = kEl && kEl.dataset.k;
+    const fb = k ? `<button type="button" class="btn fx-btn${ch.length ? ' on' : ''}" data-act="fx-abrir" data-k="${esc(k)}" title="Abrir os filtros" aria-label="Filtros">${ic('funil')}<span class="fx-l">Filtros</span>${ch.length ? ` <b class="fx-n">${ch.length}</b>` : ''}</button>` : '';
+    const h = fb + `<div class="fx-fixa-c">${ch.map(c => c.outerHTML).join('')}</div>` + (lim ? lim.outerHTML : '');
+    if (el.dataset.h !== h) { el.innerHTML = h; el.dataset.h = h; }
+    const vr = (document.getElementById('view') || document.body).getBoundingClientRect(); el.style.top = hTop + 'px'; el.style.left = Math.max(0, vr.left) + 'px'; el.style.width = vr.width + 'px'; el.hidden = false; } catch { } };
+  const pede = () => { if (!raf) raf = requestAnimationFrame(monta); };
+  addEventListener('scroll', pede, { passive: true }); addEventListener('resize', pede);
+  setTimeout(() => { const v = document.getElementById('view'), m = document.getElementById('modals'); if (v) new MutationObserver(pede).observe(v, { childList: true, subtree: true }); if (m) new MutationObserver(pede).observe(m, { childList: true }); }, 0); })();
 function fxPainelHTML(k) { const D = FX[k], s = M.fxT.sel; const n = semExRun(() => fxAplica(k, D.base(), s).length);
   return `${D.grupos().map(g => { const tudo = g.ops.length > 1 && g.ops.every(o => (s[g.id] || []).includes(o[0])); return `<div class="fx-g"><div class="fx-gt"><span>${esc(g.nome)}${(s[g.id] || []).length ? ` <small>· ${(s[g.id] || []).length}</small>` : ''}</span>${g.ops.length > 1 ? `<button type="button" class="fx-todos${tudo ? ' on' : ''}" data-act="fx-todos" data-g="${g.id}" aria-pressed="${tudo}" title="${tudo ? 'Desmarcar todos deste grupo' : 'Marcar todos deste grupo (depois dá para desmarcar alguns)'}">${tudo ? '☑' : '☐'} Todos</button>` : ''}</div><div class="fx-ops">${g.ops.map(o => `<button type="button" class="fx-op${(s[g.id] || []).includes(o[0]) ? ' on' : ''}" data-act="fx-op" data-g="${g.id}" data-v="${o[0]}">${esc(o[1])}</button>`).join('')}</div>${g.ops.some(o => o[0] === 'datas') && (s[g.id] || []).includes('datas') ? (() => { const r = fxPerR(k); return `<div class="per-dt"><label class="f"><span>De</span><input type="date" class="fx-dt" data-c="de" value="${r.de}"></label><label class="f"><span>Até</span><input type="date" class="fx-dt" data-c="ate" value="${r.ate}"></label></div>`; })() : ''}</div>`; }).join('')}
     ${D.ord ? `<div class="fx-g"><div class="fx-gt">Ordem</div><div class="fx-ops">${Object.entries(D.ord).map(([v, t]) => `<button type="button" class="fx-op un${(M.fxT.ord || D.ordPad || 'rec') === v ? ' on' : ''}" data-act="fx-ord" data-v="${v}">${esc(t)}</button>`).join('')}</div></div>` : ''}
@@ -19607,6 +19648,9 @@ FX.os = { titulo: 'ordens de serviço', arq: 'ordens_de_servico', ordPad: 'rec',
   base: () => S.os, itens: () => osFiltradas(),
   cols: [['Nº', o => pad(o.numero)], ['Entrada', o => dBR(dayISO(o.at))], ['Cliente', o => cliNome(o.clienteId)], ['Equipamento', o => osEquip(o)], ['Série', o => o.serie || ''], ['Defeito', o => o.defeito || ''], ['Situação', o => osSt(o).t], ['Previsão', o => o.previsao ? dBR(o.previsao) : ''], ['Técnico', o => o.tecnico || ''], ['Laudo', o => o.laudo ? 'sim' : 'não'], ['Valor (R$)', o => osCancelada(o) ? '—' : r2(osValor(o))], ['A receber (R$)', o => osCancelada(o) ? '—' : r2(osAReceber(o))]] };
 /* 29.8: as outras listas também no filtro novo (grupos com “Todos”, favoritos, imprimir/PDF/Excel com os filtros) */
+/* 44.5 (usuário): filtro Com foto / Sem foto em toda lista cujos registros têm foto (produtos, clientes, OS; relatórios de produtos, clientes e equipe) */
+const FX_FOTO = tem => ({ id: 'foto', nome: 'Foto', ops: [['com', 'Com foto', x => !!tem(x)], ['sem', 'Sem foto', x => !tem(x)]] });
+const prodTemFoto = p => !!(p && (p.foto || (p.fotos || []).some(Boolean)));
 const fxPer = (rot, dt, k) => ({ id: 'per', nome: rot, ops: [...(k ? [fxDatasOp(k, dt)] : []), ['hoje', 'Hoje', x => dt(x) === today()], ['d7', 'Últimos 7 dias', x => dt(x) >= addDays(today(), -6) && dt(x) <= today()], ['d30', 'Últimos 30 dias', x => dt(x) >= addDays(today(), -29) && dt(x) <= today()], ['mes', 'Este mês', x => (dt(x) || '').slice(0, 7) === today().slice(0, 7)], ['mesant', 'Mês passado', x => (dt(x) || '').slice(0, 7) === addDays(today().slice(0, 8) + '01', -1).slice(0, 7)]] });
 const fxBusca = (k, L, campos) => { const q = norm(S.q[k] || ''); return q ? buscaFil(L, x => buscaBate(q, campos(x), x.numero)) : L; };
 FX.orcamentos = { titulo: 'orçamentos', arq: 'orcamentos', pad: { sit: ['aberto'] },
@@ -19628,7 +19672,7 @@ FX.contratos = { titulo: 'contratos', arq: 'contratos', pad: { sit: ['ativos'] }
 FX.produtos = { titulo: 'produtos e serviços', arq: 'produtos', pad: {}, ordPad: 'az', ord: PROD_ORD,
   grupos: () => [{ id: 'tipo', nome: 'Tipo', ops: [['produto', 'Produtos', x => x.tipo === 'produto'], ['servico', 'Serviços', x => x.tipo === 'servico'], ['aluguel', 'Para aluguel', x => x.tipo === 'aluguel']] },
     { id: 'est', nome: 'Estoque', ops: [['zero', 'Sem estoque', x => x.tipo === 'produto' && num(x.estoque) <= 0], ['baixo', 'Estoque baixo', x => x.tipo === 'produto' && num(x.estoque) > 0 && num(x.estoque) <= num(x.minimo)], ['ok', 'Estoque normal', x => x.tipo === 'produto' && num(x.estoque) > 0 && num(x.estoque) > num(x.minimo)]] },
-    prodPerGrupo('cad', 'Cadastrado em', p => prodDt(p).cad), prodPerGrupo('nota', 'Última nota de compra', p => prodDt(p).nota), prodPerGrupo('ent', 'Última entrada no estoque', p => prodDt(p).ent), ...prodNfGrupo(),
+    FX_FOTO(prodTemFoto), prodPerGrupo('cad', 'Cadastrado em', p => prodDt(p).cad), prodPerGrupo('nota', 'Última nota de compra', p => prodDt(p).nota), prodPerGrupo('ent', 'Última entrada no estoque', p => prodDt(p).ent), ...prodNfGrupo(),
     ...(() => { const C = [...new Set(S.produtos.map(x => (x.categoria || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR')); return C.length ? [{ id: 'cat', nome: 'Categoria', ops: [...C.map(c => [c, c, x => (x.categoria || '').trim() === c]), ['_sem', 'Sem categoria', x => !(x.categoria || '').trim()]] }] : []; })()],
   base: () => S.produtos, itens: () => fxBusca('produtos', prodOrdenar(fxAplica('produtos', S.produtos)), x => [x.nome, x.codigo, x.categoria, x.marca, x.modelo, prodNotasTxt(x)]),
   get cols() { return [['Código', x => x.codigo || ''], ['Nome', x => x.nome], ...(prodOrdDt() ? [[prodOrdDt().t, x => prodOrdDt().f(x) ? dBR(prodOrdDt().f(x)) : '']] : []), ['Tipo', x => x.tipo === 'servico' ? 'Serviço' : x.tipo === 'aluguel' ? 'Aluguel' : 'Produto'], ['Categoria', x => x.categoria || ''], ['Estoque', x => x.tipo === 'produto' ? num(x.estoque) : ''], ['Preço (R$)', x => num(x.preco)]]; } };
@@ -19643,7 +19687,7 @@ FX.desp = { titulo: 'contas a pagar', arq: 'contas_a_pagar', pad: { sit: ['avenc
 const FX_TEL = (k, f) => ({ id: 'tel', nome: 'Telefone', ops: [['com', 'Com telefone', x => !!String(f(x) || '').replace(/\D/g, '')], ['sem', 'Sem telefone', x => !String(f(x) || '').replace(/\D/g, '')]] });
 const FX_DOC = f => ({ id: 'doc', nome: 'CPF/CNPJ', ops: [['com', 'Com CPF/CNPJ', x => !!String(f(x) || '').replace(/\D/g, '')], ['sem', 'Sem CPF/CNPJ', x => !String(f(x) || '').replace(/\D/g, '')]] });
 FX.clientes = { titulo: 'clientes', arq: 'clientes', pad: {},
-  grupos: () => [FX_TEL('clientes', c => c.telefone), FX_DOC(c => c.doc), { id: 'alug', nome: 'Aluguel', ops: [['ativo', 'Com aluguel ativo', c => S.alugueis.some(a => a.clienteId === c.id && a.status === 'ativo')], ['nao', 'Sem aluguel ativo', c => !S.alugueis.some(a => a.clienteId === c.id && a.status === 'ativo')]] }],
+  grupos: () => [FX_TEL('clientes', c => c.telefone), FX_DOC(c => c.doc), FX_FOTO(c => c.foto), { id: 'alug', nome: 'Aluguel', ops: [['ativo', 'Com aluguel ativo', c => S.alugueis.some(a => a.clienteId === c.id && a.status === 'ativo')], ['nao', 'Sem aluguel ativo', c => !S.alugueis.some(a => a.clienteId === c.id && a.status === 'ativo')]] }],
   base: () => S.clientes.filter(c => !c.excluido) };
 FX.fornecedores = { titulo: 'fornecedores', arq: 'fornecedores', pad: {},
   grupos: () => [FX_TEL('fornecedores', x => x.telefone), FX_DOC(x => x.doc)],
@@ -21507,6 +21551,77 @@ function subJan(abrir, refazPai) {
   if (r && typeof r.then === 'function') r.then(vigiar, () => { }); else vigiar(); return r;
 }
 /* v371: valor da venda que vira atacado — visível em Configurações › Produtos e serviços (o mesmo de Dados da empresa › Textos padrão) */
+/* 44.5 (usuário): estoque mínimo (alerta) dos itens NOVOS — padrão 1 unidade; muda em Configurações › Produtos e serviços */
+const estMinPad = () => { const e = S.empresa || {}; return e.estMinPad == null || e.estMinPad === '' ? 1 : Math.max(0, num(e.estMinPad)); };
+function estMinCfgHTML() { const v = estMinPad();
+  return `<section class="panel est-min-cfg"><h2 style="margin-bottom:6px">Estoque mínimo dos itens novos</h2>
+    <p class="muted" style="font-size:.88rem;margin-bottom:10px">Todo produto novo já vem com este estoque mínimo (o alerta de estoque baixo). Padrão: 1 unidade. Você pode mudar em cada produto. Os produtos já cadastrados não mudam.</p>
+    <form data-form="estMinCfg" novalidate><div class="fg">${field('Estoque mínimo padrão', `<input id="em-v" name="estMinPad" inputmode="decimal" value="${esc(fmtQ(v))}" style="max-width:140px">`)}</div>
+    <div class="actions"><button class="btn primary" type="submit">Salvar</button></div></form></section>`; }
+FORMS.estMinCfg = async (f, d) => { const v = Math.max(0, num(d.estMinPad)); const ok = async () => { if (await save('config', 'empresa', { ...S.empresa, estMinPad: v })) { S.empresa.estMinPad = v; scheduleRender(true); toastOk(`Estoque mínimo dos itens novos: ${fmtQ(v)}.`); } };
+  if (pode('empresa')) await ok(); else pedirSenha('empresa', 'Alterar o estoque mínimo dos itens novos', ok); };
+/* 44.5 (usuário): UNIFICAR dois cadastros do MESMO produto. Compara tudo lado a lado e a pessoa escolhe o que fica (nome, código, descrição,
+   fotos, valores…); só o ESTOQUE soma. Fica o cadastro mais antigo; vendas, OS, orçamentos, aluguéis, compras, contas, ajustes e o resto passam
+   a apontar para ele (troca exata do código interno do cadastro em todos os registros); o outro vai para a Lixeira. */
+const UNI_CAMPOS = [['nome', 'Nome'], ['codigo', 'Código de barras / QR'], ['tipo', 'Tipo'], ['categoria', 'Categoria'], ['subcategoria', 'Subcategoria'], ['marca', 'Marca'], ['modelo', 'Modelo'], ['detalhes', 'Descrição / detalhes'], ['compativel', 'Compatível com'], ['cor', 'Cor'], ['voltagem', 'Voltagem'], ['tamanho', 'Tamanho'], ['peso', 'Peso'], ['material', 'Material'], ['garantia', 'Garantia'], ['unidade', 'Unidade'], ['fornecedorId', 'Fornecedor'], ['custo', 'Custo (R$)'], ['preco', 'Preço à vista (R$)'], ['precoAtacado', 'Preço de atacado (R$)'], ['minimo', 'Estoque mínimo']];
+const UNI_COLS = ['vendas', 'orcamentos', 'os', 'alugueis', 'despesas', 'receber', 'contratos', 'atendimentos', 'caixas', 'checklists', 'agenda', 'envios', 'fotos', 'ajustes', 'produtos'];
+const uniTxt = (k, v) => k === 'fornecedorId' ? ((get('fornecedores', v) || {}).nome || '') : /^(custo|preco|precoAtacado)$/.test(k) ? (num(v) ? brl(num(v)) : '') : k === 'minimo' ? (v == null || v === '' ? '' : fmtQ(num(v))) : k === 'tipo' ? ({ produto: 'Produto', servico: 'Serviço', aluguel: 'Equipamento de aluguel' }[v] || v || '') : String(v == null ? '' : v).trim();
+const uniFotos = p => [p.foto, ...(p.fotos || [])].filter(Boolean);
+function uniRefs(id) { const q = '"' + id + '"', R = {}; for (const c of UNI_COLS) { const n = (S[c] || []).filter(d => d && d.id !== id && JSON.stringify(d).includes(q)).length; if (n) R[c] = n; } return R; }
+const UNI_COL_NOME = { vendas: 'vendas', orcamentos: 'orçamentos', os: 'OS', alugueis: 'aluguéis', despesas: 'compras/contas a pagar', receber: 'contas a receber', contratos: 'contratos', atendimentos: 'atendimentos', caixas: 'caixas', checklists: 'checklists', agenda: 'agenda', envios: 'envios', fotos: 'fotos', ajustes: 'ajustes de estoque e listas', produtos: 'outros produtos (composição, tamanhos)' };
+function uniAviso(f, id, dup) { const ov = f.closest('.ov') || f; ov.querySelector('.uni-av')?.remove(); const b = document.createElement('div'); b.className = 'banner warn uni-av'; b.style.cssText = 'display:block;margin:0 0 8px';
+  b.innerHTML = `<b>O código ${esc(dup.codigo || '')} já é do produto “${esc(dup.nome || '')}”.</b> ${id ? 'Se é o mesmo produto cadastrado duas vezes, compare os dois e junte num só (o estoque soma; vendas, OS e orçamentos passam para o que fica).' : 'Se é o mesmo produto, use o cadastro que já existe.'}<div class="actions" style="justify-content:flex-start;margin-top:6px;flex-wrap:wrap;gap:6px">${id ? `<button type="button" class="btn sm primary" data-act="uni-abrir" data-a="${esc(id)}" data-b="${esc(dup.id)}">⧉ Comparar e unificar</button>` : ''}<button type="button" class="btn sm" data-act="prod-edit" data-id="${esc(dup.id)}">Abrir “${esc((dup.nome || '').slice(0, 40))}”</button></div>`;
+  const sb = ov.querySelector('.sheet-b') || f; sb.prepend(b); try { sb.scrollTop = 0; } catch { } }
+/* escolher com qual produto unificar (pelo menu do cadastro) — mostra primeiro os parecidos (mesmo código ou nome parecido) */
+ACT['uni-esc'] = el => { const A = get('produtos', el.dataset.id); if (!A) return; const nA = norm(A.nome || ''), pa = new Set(nA.split(/[^a-z0-9]+/).filter(w => w.length >= 3));
+  const L = S.produtos.filter(x => x.id !== A.id && !x.excluido).map(x => { const w = norm(x.nome || '').split(/[^a-z0-9]+/).filter(z => z.length >= 3); let s = w.filter(z => pa.has(z)).length / Math.max(1, Math.max(pa.size, w.length)); if (A.codigo && x.codigo && String(A.codigo) === String(x.codigo)) s += 2; return { x, s }; }).filter(o => o.s >= 0.34).sort((a, b) => b.s - a.s).slice(0, 12);
+  openModal('Unificar com outro produto', `<p class="muted" style="margin-top:0;font-size:.86rem">“${esc(A.nome)}” — escolha o outro cadastro do mesmo produto. Na próxima tela você compara os dois e escolhe o que fica.</p>${L.length ? `<div class="list">${L.map(({ x }) => `<button type="button" class="row click" style="width:100%;text-align:left;gap:8px" data-act="uni-abrir" data-a="${esc(A.id)}" data-b="${esc(x.id)}"><span class="grow" style="min-width:0;overflow-wrap:anywhere"><b>${esc(x.nome)}</b><br><small class="muted">${esc([x.codigo, x.marca, x.tipo === 'produto' ? 'estoque ' + fmtQ(num(x.estoque)) : ''].filter(Boolean).join(' · '))}</small></span><span class="chip">Comparar</span></button>`).join('')}</div>` : '<p>Nenhum produto com nome ou código parecido.</p>'}`, `<button type="button" class="btn" data-act="close">Fechar</button>`); };
+/* o que está DIGITADO no cadastro aberto (ex.: o nome novo que gerou o aviso) entra na comparação no lugar do que está gravado */
+function uniDigitado(id) { const f = [...document.querySelectorAll('#modals form[data-form="produto"]')].find(x => x.dataset.id === id); if (!f) return {}; const fd = new FormData(f), o = {};
+  for (const [k] of UNI_CAMPOS) { if (!fd.has(k)) continue; let v = fd.get(k); if (/^(custo|preco|precoAtacado|minimo)$/.test(k)) v = num(v); else v = String(v || '').trim(); o[k] = v; } return o; }
+ACT['uni-abrir'] = el => { const A0 = get('produtos', el.dataset.a), B0 = get('produtos', el.dataset.b); const A = A0 && { ...A0, ...uniDigitado(A0.id) }, B = B0 && { ...B0, ...uniDigitado(B0.id) }; if (!A || !B || A.id === B.id) return; if (el.closest('.ov') && el.closest('.ov').querySelector('.list [data-act="uni-abrir"]')) closeModal(); uniAbrir(A, B); };
+function uniAbrir(A, B) { const [P, Q] = (A.at || 0) <= (B.at || 0) ? [A, B] : [B, A]; /* fica o mais antigo (o que tem mais tempo de histórico) */
+  M.uni = { p: P.id, q: Q.id, dig: { [P.id]: uniDigitado(P.id), [Q.id]: uniDigitado(Q.id) } };
+  const col = (rot, x) => `<div class="uni-cab"><b>${rot}</b><small class="muted">${esc(x.nome || '')}</small><small class="muted">cadastrado em ${x.at > 1e11 ? dBR(dayISO(x.at)) : '—'}</small></div>`;
+  const linhas = UNI_CAMPOS.map(([k, rot]) => { const a = uniTxt(k, P[k]), b = uniTxt(k, Q[k]); if (!a && !b) return '';
+    if (a === b) return `<div class="uni-l igual"><span class="uni-r">${rot}</span><span class="uni-v">${esc(a)} <small class="muted">(igual nos dois)</small></span></div>`;
+    const pad = a ? 'p' : 'q', op = (v, t) => `<label class="uni-op${pad === v ? ' on' : ''}"><input type="radio" name="uni-${k}" value="${v}"${pad === v ? ' checked' : ''}><span>${t ? esc(t) : '<i class="muted">(vazio)</i>'}</span></label>`;
+    return `<div class="uni-l"><span class="uni-r">${rot}</span><div class="uni-ops">${op('p', a)}${op('q', b)}</div></div>`; }).join('');
+  const est = P.tipo === 'produto' || Q.tipo === 'produto' ? `<div class="uni-l soma"><span class="uni-r">Estoque</span><span class="uni-v"><b>${fmtQ(num(P.estoque))} + ${fmtQ(num(Q.estoque))} = ${fmtQ(r4(num(P.estoque) + num(Q.estoque)))}</b> ${esc(P.unidade || 'un')} <small class="muted">(soma)</small></span></div>` : '';
+  const FMAX = PF_MAX + 1, FS = [...new Set([...uniFotos(P), ...uniFotos(Q)])], marc = FS.slice(0, FMAX); /* a principal + PF_MAX da galeria */
+  const fotos = FS.length ? `<div class="uni-l"><span class="uni-r">Fotos <small class="muted">(até ${FMAX}; a primeira marcada vira a principal)</small></span><div class="uni-fotos">${FS.map((u, i) => `<label class="uni-foto"><input type="checkbox" name="uni-foto" value="${i}"${marc.includes(u) ? ' checked' : ''}><img src="${esc(u)}" alt=""><small>${uniFotos(P).includes(u) ? '1º' : '2º'}</small></label>`).join('')}</div></div>` : '';
+  const hist = x => { const R = uniRefs(x.id), t = Object.entries(R).map(([c, n]) => `${n} ${UNI_COL_NOME[c] || c}`).join(', '); return t || 'nenhum'; };
+  M.uni.FS = FS;
+  openModal('Comparar e unificar produtos', `<p class="muted" style="margin-top:0;font-size:.86rem">Os dois cadastros viram um só. Toque no que deve ficar em cada linha. <b>Só o estoque soma</b>; o resto é o que você escolher. Fica o cadastro mais antigo (1º): as vendas, OS, orçamentos e o histórico do 2º passam para ele, e o 2º vai para a Lixeira.</p>
+    <div class="uni-cabs">${col('1º cadastro (fica)', P)}${col('2º cadastro (sai)', Q)}</div>
+    <div class="uni-l hist"><span class="uni-r">Histórico</span><span class="uni-v">1º: ${esc(hist(P))}<br>2º: ${esc(hist(Q))} <small class="muted">(passa para o 1º)</small></span></div>
+    ${linhas}${est}${fotos}`, `<button type="button" class="btn" data-act="close">Cancelar</button><button type="button" class="btn primary" data-act="uni-ok">⧉ Unificar</button>`, { wide: true });
+}
+document.addEventListener('change', e => { const t = e.target; if (!t || !t.closest || !t.closest('.uni-ops')) return; t.closest('.uni-ops').querySelectorAll('.uni-op').forEach(l => l.classList.toggle('on', !!l.querySelector('input:checked'))); });
+document.addEventListener('change', e => { const t = e.target; if (!t || t.name !== 'uni-foto' || !t.checked) return; const n = document.querySelectorAll('input[name="uni-foto"]:checked').length; if (n > PF_MAX + 1) { t.checked = false; toast(`No máximo ${PF_MAX + 1} fotos.`); } });
+function uniTroca(v, de, para) { if (v === de) return para; if (Array.isArray(v)) { let m = false; const r = v.map(x => { const y = uniTroca(x, de, para); if (y !== x) m = true; return y; }); return m ? r : v; }
+  if (v && typeof v === 'object') { let m = false; const r = {}; for (const [k, x] of Object.entries(v)) { const y = uniTroca(x, de, para); if (y !== x) m = true; r[k] = y; } return m ? r : v; } return v; }
+ACT['uni-ok'] = el => { const U = M.uni; if (!U) return; arm(el, 'Confirmar: unificar', () => { const go = async () => { const P0 = get('produtos', U.p), Q0 = get('produtos', U.q); if (!P0 || !Q0) { toast('Um dos produtos não existe mais.'); return; } const P = { ...P0, ...((U.dig || {})[U.p] || {}) }, Q = { ...Q0, ...((U.dig || {})[U.q] || {}) };
+    const ov = el.closest('.ov'), esc1 = k => (ov.querySelector(`input[name="uni-${k}"]:checked`) || {}).value;
+    const novo = { ...P }; for (const [k] of UNI_CAMPOS) { const v = esc1(k); if (v === 'q') novo[k] = Q[k] == null ? '' : Q[k]; else if (v === 'p') novo[k] = P[k] == null ? '' : P[k]; else if ((P[k] == null || P[k] === '') && Q[k] != null && Q[k] !== '') novo[k] = Q[k]; }
+    if (P.tipo === 'produto' || Q.tipo === 'produto') novo.estoque = r4(num(P.estoque) + num(Q.estoque));
+    const FS = U.FS || [], marc = [...ov.querySelectorAll('input[name="uni-foto"]:checked')].map(i => FS[+i.value]).filter(Boolean).slice(0, PF_MAX + 1); if (FS.length) { novo.foto = marc[0] || ''; novo.fotos = marc.slice(1); }
+    const uni = (a, b) => [...new Set([...(a || []), ...(b || [])])];
+    novo.patrimonio = [...(P.patrimonio || []), ...(Q.patrimonio || [])]; if (!novo.patrimonio.length) delete novo.patrimonio;
+    novo.notaRefs = uni(P.notaRefs, Q.notaRefs); novo.fontesWeb = uni(P.fontesWeb, Q.fontesWeb).slice(0, 6); if ((Q.tamanhos || []).length) novo.tamanhos = uni(P.tamanhos, Q.tamanhos);
+    if (!P.ficha && Q.ficha) novo.ficha = Q.ficha; if (!P.composicao && Q.composicao) novo.composicao = Q.composicao; if (!(P.precosNet && (P.precosNet.L || []).length) && Q.precosNet) novo.precosNet = Q.precosNet;
+    novo.nomesAnt = [...new Set([...(P.nomesAnt || []), ...(Q.nomesAnt || []), ...[P.nome, Q.nome].filter(n => n && n !== novo.nome)])].slice(-8);
+    novo.unificados = [...(P.unificados || []), { id: Q.id, nome: Q.nome, codigo: Q.codigo || '', estoque: num(Q.estoque), at: Date.now(), por: OPID() }];
+    el.disabled = true; el.textContent = 'Unificando…'; let n = 0;
+    try { for (const c of UNI_COLS) { for (const d of [...(S[c] || [])]) { if (!d || d.id === Q.id || d.id === P.id) continue; const t = uniTroca(d, Q.id, P.id); if (t !== d) { await save(c, d.id, t); n++; } } }
+      try { if (S.cart) { const t = uniTroca(S.cart, Q.id, P.id); if (t !== S.cart) { S.cart = t; refreshCart(); } } } catch { }
+      if (!(await save('produtos', P.id, novo))) throw new Error('não gravou');
+      await del('produtos', Q.id);
+      try { logReg('alterou', 'produtos', P.id, `Unificado com “${Q.nome}” (o estoque somou ${fmtQ(num(Q.estoque))}; ${n} registro(s) passaram para este produto)`, ['unificados']); } catch { }
+      M.uni = null; closeAll(); scheduleRender(true); toastOk(`Produtos unificados em “${novo.nome}”. Estoque: ${fmtQ(num(novo.estoque))}. ${n} registro(s) do histórico passaram para ele.`, 8000); setTimeout(() => prodForm(P.id), 300);
+    } catch (e) { console.warn('unificar', e); el.disabled = false; el.textContent = '⧉ Unificar'; toast('Não consegui terminar a unificação. Nada foi apagado; tente de novo.', 7000); } };
+    if (pode('produtos')) go(); else pedirSenha('produtos', 'Unificar produtos', go); }); };
+setTimeout(() => { try { Object.assign(ACT_PERM, { 'uni-esc': 'produtos', 'uni-abrir': 'produtos', 'uni-ok': '' }); Object.assign(AJUDA, { 'uni-esc': 'Produto cadastrado duas vezes? Escolha o outro cadastro, compare os dois e junte num só.', 'uni-abrir': 'Compara os dois cadastros lado a lado para escolher o que fica.', 'uni-ok': 'Junta os dois cadastros num só: fica o que você escolheu, o estoque soma e o histórico (vendas, OS, orçamentos…) passa para o que fica.' }); } catch { } }, 0);
 function atacCfgHTML() { const v = num(S.empresa.atacadoAcima);
   return `<section class="panel atac-cfg"><h2 style="margin-bottom:6px">Preço de atacado na venda</h2>
     <p class="muted" style="font-size:.88rem;margin-bottom:10px">Quando o total da venda (no preço de varejo) passar deste valor, os itens que têm preço de atacado entram no atacado, mesmo com quantidades pequenas. Vazio = só pela quantidade mínima de cada produto. Ex.: R$ 1.000,00 → uma venda de R$ 2.622,00 sai no atacado.</p>
