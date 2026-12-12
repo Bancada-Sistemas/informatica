@@ -1730,7 +1730,7 @@ body.teste-restrito [data-act^="nuvem-"],body.teste-restrito [data-act="nu-print
 .uni-l{display:grid;grid-template-columns:110px minmax(0,1fr);gap:8px;align-items:start;padding:8px 0;border-top:1px solid var(--line)}.uni-r{font-size:.82rem;font-weight:600;color:var(--muted)}
 .uni-ops{display:grid;grid-template-columns:1fr 1fr;gap:6px}.uni-op{display:flex;gap:6px;align-items:flex-start;padding:6px 8px;border:1px solid var(--line);border-radius:10px;cursor:pointer;min-width:0;overflow-wrap:anywhere;font-size:.88rem}
 .uni-op.on{border-color:var(--acc,#6d8ee8);background:color-mix(in srgb,var(--acc,#6d8ee8) 14%,transparent)}.uni-op input{margin-top:2px;flex:none}
-.uni-v{overflow-wrap:anywhere;font-size:.9rem}.uni-fotos{display:flex;flex-wrap:wrap;gap:8px}.uni-foto{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer}
+.uni-v{overflow-wrap:anywhere;font-size:.9rem}.uni-est{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}.uni-est-f{display:flex;align-items:center;gap:6px;font-size:.84rem;font-weight:600}.uni-est-f input{width:90px;min-height:38px;box-sizing:border-box;text-align:right}.uni-fotos{display:flex;flex-wrap:wrap;gap:8px}.uni-foto{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer}
 .uni-foto img{width:72px;height:72px;object-fit:contain;border:1px solid var(--line);border-radius:8px;background:#fff}.uni-foto input{position:absolute;top:4px;left:4px}
 @media (max-width:520px){.uni-l{grid-template-columns:1fr}}
 .fx-fixa{position:fixed;left:0;z-index:40;box-sizing:border-box;display:flex;align-items:center;gap:6px;padding:6px 10px;background:var(--bg,#fff);border-bottom:1px solid var(--line);box-shadow:0 4px 12px rgba(0,0,0,.12)}
@@ -2892,10 +2892,10 @@ function avisoSemNuvem() {
 /* Versão: APP_VER é o número que aparece para as pessoas (uma versão por dia de atualizações: 15/10 = 1 … 01/11 = 12).
    APP_BUILD sobe a cada publicação e é o que os aparelhos comparam para baixar a versão nova.
    Compatibilidade com aparelhos que ainda estão nas versões antigas (que procuram o texto "const APP_VER = número;"): const APP_VER = 99999; */
-const APP_VER = 44, APP_BUILD = 648;
+const APP_VER = 44, APP_BUILD = 649;
 /* v415: número que as pessoas veem = versão do DIA + ponto + nº da atualização do dia (ex.: 18.1, 18.2…; no dia seguinte 19.1).
    APP_BUILD continua só por dentro (os aparelhos comparam por ele para baixar a versão nova). */
-const APP_SUB = 6, APP_ROT = APP_VER + '.' + APP_SUB;
+const APP_SUB = 7, APP_ROT = APP_VER + '.' + APP_SUB;
 /* 39.15: regra do aplicativo — ao entrar num campo de texto ou número, o cursor vai para o FIM do que já está escrito (depois do último caractere), e não no começo nem selecionando tudo */
 document.addEventListener('focusin', e => { const t = e.target; if (!t || !t.matches || !t.matches('input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=button]):not([type=submit]):not([type=date]):not([type=hidden]):not([type=range]):not([type=color]):not([type=time]), textarea')) return;
   setTimeout(() => { if (document.activeElement !== t) return; try { const n = (t.value || '').length; t.setSelectionRange(n, n); } catch { } }, 0); }, true);
@@ -21611,7 +21611,9 @@ function uniAbrir(A, B) { const [P, Q] = (A.at || 0) <= (B.at || 0) ? [A, B] : [
     if (a === b) return `<div class="uni-l igual"><span class="uni-r">${rot}</span><span class="uni-v">${esc(a)} <small class="muted">(igual nos dois)</small></span></div>`;
     const pad = a ? 'p' : 'q', op = (v, t) => `<label class="uni-op${pad === v ? ' on' : ''}"><input type="radio" name="uni-${k}" value="${v}"${pad === v ? ' checked' : ''}><span>${t ? esc(t) : '<i class="muted">(vazio)</i>'}</span></label>`;
     return `<div class="uni-l"><span class="uni-r">${rot}</span><div class="uni-ops">${op('p', a)}${op('q', b)}</div></div>`; }).join('');
-  const est = P.tipo === 'produto' || Q.tipo === 'produto' ? `<div class="uni-l soma"><span class="uni-r">Estoque</span><span class="uni-v"><b>${fmtQ(num(P.estoque))} + ${fmtQ(num(Q.estoque))} = ${fmtQ(r4(num(P.estoque) + num(Q.estoque)))}</b> ${esc(P.unidade || 'un')} <small class="muted">(soma)</small></span></div>` : '';
+  /* 44.7 (usuário): o estoque não é somado às cegas — mostra a soma e um campo para confirmar a contagem real; se for diferente, entra como AJUSTE de estoque */
+  const soma = r4(num(P.estoque) + num(Q.estoque));
+  const est = P.tipo === 'produto' || Q.tipo === 'produto' ? `<div class="uni-l soma"><span class="uni-r">Estoque</span><div class="uni-v"><div class="uni-est"><span>${fmtQ(num(P.estoque))} + ${fmtQ(num(Q.estoque))} = <b>${fmtQ(soma)}</b> ${esc(P.unidade || 'un')}</span><label class="uni-est-f"><span>Estoque que fica</span><input id="uni-est" inputmode="decimal" value="${esc(fmtQ(soma))}" data-soma="${soma}"></label></div><small class="muted" id="uni-est-av">Confira na prateleira. Se a contagem for diferente da soma, a diferença entra como ajuste de estoque.</small></div></div>` : '';
   const FMAX = PF_MAX + 1, FS = [...new Set([...uniFotos(P), ...uniFotos(Q)])], marc = FS.slice(0, FMAX); /* a principal + PF_MAX da galeria */
   const fotos = FS.length ? `<div class="uni-l"><span class="uni-r">Fotos <small class="muted">(até ${FMAX}; a primeira marcada vira a principal)</small></span><div class="uni-fotos">${FS.map((u, i) => `<label class="uni-foto"><input type="checkbox" name="uni-foto" value="${i}"${marc.includes(u) ? ' checked' : ''}><img src="${esc(u)}" alt=""><small>${uniFotos(P).includes(u) ? '1º' : '2º'}</small></label>`).join('')}</div></div>` : '';
   const hist = x => { const R = uniRefs(x.id), t = Object.entries(R).map(([c, n]) => `${n} ${UNI_COL_NOME[c] || c}`).join(', '); return t || 'nenhum'; };
@@ -21622,13 +21624,16 @@ function uniAbrir(A, B) { const [P, Q] = (A.at || 0) <= (B.at || 0) ? [A, B] : [
     ${linhas}${est}${fotos}`, `<button type="button" class="btn" data-act="close">Cancelar</button><button type="button" class="btn primary" data-act="uni-ok">⧉ Unificar</button>`, { wide: true });
 }
 document.addEventListener('change', e => { const t = e.target; if (!t || !t.closest || !t.closest('.uni-ops')) return; t.closest('.uni-ops').querySelectorAll('.uni-op').forEach(l => l.classList.toggle('on', !!l.querySelector('input:checked'))); });
+document.addEventListener('input', e => { const t = e.target; if (!t || t.id !== 'uni-est') return; const s = num(t.dataset.soma), v = num(t.value), av = document.getElementById('uni-est-av'); if (!av) return;
+  const d = r4(v - s); av.innerHTML = String(t.value).trim() === '' || Math.abs(d) < 0.0001 ? 'Confira na prateleira. Se a contagem for diferente da soma, a diferença entra como ajuste de estoque.' : `<b>Ajuste de estoque de ${d > 0 ? '+' : ''}${fmtQ(d)}</b> (a soma dava ${fmtQ(s)}). Fica registrado em Ajustes de estoque, motivo “Contagem / inventário”.`; });
 document.addEventListener('change', e => { const t = e.target; if (!t || t.name !== 'uni-foto' || !t.checked) return; const n = document.querySelectorAll('input[name="uni-foto"]:checked').length; if (n > PF_MAX + 1) { t.checked = false; toast(`No máximo ${PF_MAX + 1} fotos.`); } });
 function uniTroca(v, de, para) { if (v === de) return para; if (Array.isArray(v)) { let m = false; const r = v.map(x => { const y = uniTroca(x, de, para); if (y !== x) m = true; return y; }); return m ? r : v; }
   if (v && typeof v === 'object') { let m = false; const r = {}; for (const [k, x] of Object.entries(v)) { const y = uniTroca(x, de, para); if (y !== x) m = true; r[k] = y; } return m ? r : v; } return v; }
 ACT['uni-ok'] = el => { const U = M.uni; if (!U) return; arm(el, 'Confirmar: unificar', () => { const go = async () => { const P0 = get('produtos', U.p), Q0 = get('produtos', U.q); if (!P0 || !Q0) { toast('Um dos produtos não existe mais.'); return; } const P = { ...P0, ...((U.dig || {})[U.p] || {}) }, Q = { ...Q0, ...((U.dig || {})[U.q] || {}) };
     const ov = el.closest('.ov'), esc1 = k => (ov.querySelector(`input[name="uni-${k}"]:checked`) || {}).value;
     const novo = { ...P }; for (const [k] of UNI_CAMPOS) { const v = esc1(k); if (v === 'q') novo[k] = Q[k] == null ? '' : Q[k]; else if (v === 'p') novo[k] = P[k] == null ? '' : P[k]; else if ((P[k] == null || P[k] === '') && Q[k] != null && Q[k] !== '') novo[k] = Q[k]; }
-    if (P.tipo === 'produto' || Q.tipo === 'produto') novo.estoque = r4(num(P.estoque) + num(Q.estoque));
+    const somaE = r4(num(P.estoque) + num(Q.estoque)), ie = ov.querySelector('#uni-est'), contado = ie && String(ie.value).trim() !== '' ? r4(num(ie.value)) : somaE;
+    if (P.tipo === 'produto' || Q.tipo === 'produto') novo.estoque = somaE;
     const FS = U.FS || [], marc = [...ov.querySelectorAll('input[name="uni-foto"]:checked')].map(i => FS[+i.value]).filter(Boolean).slice(0, PF_MAX + 1); if (FS.length) { novo.foto = marc[0] || ''; novo.fotos = marc.slice(1); }
     const uni = (a, b) => [...new Set([...(a || []), ...(b || [])])];
     novo.patrimonio = [...(P.patrimonio || []), ...(Q.patrimonio || [])]; if (!novo.patrimonio.length) delete novo.patrimonio;
@@ -21641,7 +21646,8 @@ ACT['uni-ok'] = el => { const U = M.uni; if (!U) return; arm(el, 'Confirmar: uni
       try { if (S.cart) { const t = uniTroca(S.cart, Q.id, P.id); if (t !== S.cart) { S.cart = t; refreshCart(); } } } catch { }
       if (!(await save('produtos', P.id, novo))) throw new Error('não gravou');
       await del('produtos', Q.id);
-      try { logReg('alterou', 'produtos', P.id, `Unificado com “${Q.nome}” (o estoque somou ${fmtQ(num(Q.estoque))}; ${n} registro(s) passaram para este produto)`, ['unificados']); } catch { }
+      if ((P.tipo === 'produto' || Q.tipo === 'produto') && Math.abs(contado - somaE) > 0.0001) { try { await ajRegistrar([{ id: P.id, novo: contado }], 'Contagem / inventário', `Unificação com “${Q0.nome}”: a soma dava ${fmtQ(somaE)}, contado ${fmtQ(contado)}`); novo.estoque = contado; } catch (e) { console.warn('ajuste unificação', e); } }
+      try { logReg('alterou', 'produtos', P.id, `Unificado com “${Q0.nome}” (o estoque somou ${fmtQ(num(Q.estoque))}; ${n} registro(s) passaram para este produto)`, ['unificados']); } catch { }
       M.uni = null; closeAll(); scheduleRender(true); toastOk(`Produtos unificados em “${novo.nome}”. Estoque: ${fmtQ(num(novo.estoque))}. ${n} registro(s) do histórico passaram para ele.`, 8000); setTimeout(() => prodForm(P.id), 300);
     } catch (e) { console.warn('unificar', e); el.disabled = false; el.textContent = '⧉ Unificar'; toast('Não consegui terminar a unificação. Nada foi apagado; tente de novo.', 7000); } };
     if (pode('produtos')) go(); else pedirSenha('produtos', 'Unificar produtos', go); }); };
