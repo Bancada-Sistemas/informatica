@@ -2492,6 +2492,18 @@ body.side-toque .app::before{left:0!important}
 .agt-cob{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin:0 0 8px}.agt-cob .agt-cob-b{display:flex;flex-wrap:wrap;gap:6px}.agt-ckl{display:inline-flex;align-items:center;justify-content:center;min-width:36px;min-height:36px;margin:-8px 4px -8px -8px;vertical-align:middle;cursor:pointer}
 .vcob-q{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}.vcob-q>b{flex:1 1 180px;min-width:0;overflow-wrap:anywhere}.vcob-b{display:flex;flex-wrap:wrap;gap:6px}
 .sheet-b>.prev-fmt{justify-content:center!important}
+/* 44.3: bloco de opções da prévia — compacto e alinhado */
+.prev-ctl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 10px;align-items:center;justify-items:start;margin:0 0 10px;padding:8px 10px;border-radius:12px;background:var(--card,rgba(127,127,127,.08));border:1px solid var(--line,rgba(127,127,127,.2))}
+.prev-ctl>.prev-fmt{display:contents!important}
+.prev-ctl .pc-l{font-size:.8rem!important;font-weight:600;color:var(--muted,#888);white-space:nowrap}
+.prev-ctl .seg{margin:0!important;width:auto!important;max-width:100%}
+.prev-ctl .seg>button{padding:5px 12px!important;font-size:.85rem!important;min-height:0!important}
+.prev-ctl>.prev-fmt>[data-act="bt-print"],.prev-ctl>.prev-fmt>.seg-acoes,.prev-ctl>.prev-fmt>.chip,.prev-ctl>.prev-fmt>[data-act="th-guia"]{grid-column:1/-1;order:-1}
+.prev-ctl>.prev-fmt>[data-act="bt-print"]{order:-2}
+.prev-ctl>.prev-fmt>[data-act="bt-print"]{width:100%;justify-content:center;font-size:.86rem;padding:7px 10px}
+.prev-ctl>.prev-fmt>.seg-acoes{display:grid!important;grid-template-columns:1fr 1fr;width:100%!important;gap:4px}
+.prev-ctl>.prev-fmt>.seg-acoes>button{font-size:.8rem!important;white-space:nowrap}
+.prev-ctl>.prev-hint{grid-column:1/-1;order:11;margin:0!important;font-size:.74rem!important;text-align:left!important;opacity:.8}
 @media (min-width:900px){.sheet-h>.prev-fmt{flex:1 1 auto!important;flex-wrap:wrap!important;justify-content:center!important;gap:6px!important;margin:0 10px;min-width:0}.sheet-h>.prev-fmt .btn,.sheet-h>.prev-fmt button{white-space:nowrap}.sheet-h:has(>.prev-fmt){gap:8px}}
 .prev-paper td,.fx-doc td{overflow-wrap:break-word}.sheet-h>h2{flex:0 1 auto;min-width:0}
 .per-dt{display:flex;gap:8px;min-width:0;align-items:flex-end}.per-dt[hidden]{display:none!important}.per-dt .f{flex:1 1 0;min-width:0}.per-dt input{min-width:0;width:100%}.fx-g .per-dt{margin-top:8px}.rpf-g>.per-dt,.vh-filtros>.per-dt,.fg>.per-dt{grid-column:1/-1;max-width:420px}.ind-topo>.per-dt{max-width:420px}
@@ -2862,7 +2874,7 @@ function avisoSemNuvem() {
 const APP_VER = 44, APP_BUILD = 644;
 /* v415: número que as pessoas veem = versão do DIA + ponto + nº da atualização do dia (ex.: 18.1, 18.2…; no dia seguinte 19.1).
    APP_BUILD continua só por dentro (os aparelhos comparam por ele para baixar a versão nova). */
-const APP_SUB = 2, APP_ROT = APP_VER + '.' + APP_SUB;
+const APP_SUB = 3, APP_ROT = APP_VER + '.' + APP_SUB;
 /* 39.15: regra do aplicativo — ao entrar num campo de texto ou número, o cursor vai para o FIM do que já está escrito (depois do último caractere), e não no começo nem selecionando tudo */
 document.addEventListener('focusin', e => { const t = e.target; if (!t || !t.matches || !t.matches('input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=button]):not([type=submit]):not([type=date]):not([type=hidden]):not([type=range]):not([type=color]):not([type=time]), textarea')) return;
   setTimeout(() => { if (document.activeElement !== t) return; try { const n = (t.value || '').length; t.setSelectionRange(n, n); } catch { } }, 0); }, true);
@@ -7692,7 +7704,9 @@ function osReapAviso(o) { try { if (!o || !o.laudo) return '';
 function laudoA4() { S.pfmt = 'a4'; }
 /* 38.5: entrada do equipamento: depois de salvar, pergunta enviar / imprimir / fechar (ou envia direto, se o botão “Salvar e enviar” foi usado). Sempre em folha A4. */
 function entAbrirImp(id) { laudoA4(); ACT['os-doc-entrada']({ dataset: { id } }); }
-function entAbrirWa(id) { laudoA4(); ACT['os-doc-entrada']({ dataset: { id } }); let n = 0; const iv = setInterval(() => { const b = document.querySelector('#modals .ov:last-child [data-act="doc-wa"]'); if (b) { clearInterval(iv); b.click(); } else if (++n > 25) clearInterval(iv); }, 200); }
+/* 44.3: abrir o envio automático só uma vez (toque duplo ou chamada repetida abria duas janelas de mensagem) */
+const autoWaOcupado = () => { if (document.querySelector('#modals #wa-ed') || Date.now() - (window.AUTO_WA_T || 0) < 3000) return true; window.AUTO_WA_T = Date.now(); return false; };
+function entAbrirWa(id) { if (autoWaOcupado()) return; laudoA4(); ACT['os-doc-entrada']({ dataset: { id } }); let n = 0; const iv = setInterval(() => { const b = document.querySelector('#modals .ov:last-child [data-act="doc-wa"]'); if (b) { clearInterval(iv); b.click(); } else if (++n > 25) clearInterval(iv); }, 200); }
 function entPergunta(id) { openModal('Entrada registrada', '<p>O que você quer fazer com o comprovante de entrada do equipamento?</p><p class="muted" style="font-size:.85rem">Enviar abre a mensagem pelo WhatsApp com o PDF. Imprimir abre a prévia para imprimir. Ambos saem em folha A4.</p>', `<button type="button" class="btn primary" data-act="ent-wa" data-id="${esc(id)}">Enviar pelo WhatsApp</button><button type="button" class="btn" data-act="ent-imp" data-id="${esc(id)}">Imprimir</button><button type="button" class="btn" data-act="close">Fechar</button>`); }
 function entDepois(id, enviarWa) { if (enviarWa) setTimeout(() => entAbrirWa(id), 300); }
 
@@ -7702,7 +7716,7 @@ async function laudoReapEnviar(id) { const o = get('os', id); if (!o) return; if
 /* ordinais por extenso para a aprovação: segunda, terceira, quarta… */
 function ordAprov(n) { const L = ['', '', 'segunda', 'terceira', 'quarta', 'quinta', 'sexta', 'sétima', 'oitava', 'nona', 'décima']; return n < L.length ? L[n] + ' aprovação' : n + 'ª aprovação'; }
 function laudoAguardaAprov(id) { const o = get('os', id); if (!o || !['recebido', 'analise', 'peca'].includes(o.status)) return; osStSalvar(id, 'orcamento', 'Laudo enviado ao cliente para aprovação'); }
-function laudoAbrirWa(id) { laudoA4(); ACT['os-doc-laudo']({ dataset: { id } }); let n = 0; const iv = setInterval(() => { const b = document.querySelector('#modals .ov:last-child [data-act="doc-wa"]'); if (b) { clearInterval(iv); b.click(); } else if (++n > 25) clearInterval(iv); }, 200); }
+function laudoAbrirWa(id) { if (autoWaOcupado()) return; laudoA4(); ACT['os-doc-laudo']({ dataset: { id } }); let n = 0; const iv = setInterval(() => { const b = document.querySelector('#modals .ov:last-child [data-act="doc-wa"]'); if (b) { clearInterval(iv); b.click(); } else if (++n > 25) clearInterval(iv); }, 200); }
 /* 38.11: botão “Enviar” — atalho na OS e também dentro do laudo e da etiqueta: laudo, entrada ou recibo pelo WhatsApp */
 function osEnviarMenu(id) { const o = get('os', id); if (!o) return; const v = osVendasPagas(o)[0];
   const it = [['os-env-entrada', 'Entrada do equipamento', o.id], o.laudo ? ['os-env-laudo', 'Laudo técnico', o.id] : null, ['os-env-pronto', 'Equipamento pronto para retirada', o.id], v ? ['os-env-recibo', 'Recibo do pagamento', v.id] : null].filter(Boolean);
@@ -7715,7 +7729,7 @@ setTimeout(() => { try {
   ACT['os-env-laudo'] = el => { closeModal(); laudoAbrirWa(el.dataset.os || el.dataset.id); };
   ACT['os-env-entrada'] = el => { closeModal(); entAbrirWa(el.dataset.os || el.dataset.id); };
   ACT['os-env-pronto'] = el => { closeModal(); indWaAbrir('st-pronto', el.dataset.os || el.dataset.id); };
-  ACT['os-env-recibo'] = el => { closeModal(); laudoA4(); ACT['venda-doc']({ dataset: { id: el.dataset.id } }); let n = 0; const iv = setInterval(() => { const b = document.querySelector('#modals .ov:last-child [data-act="doc-wa"]'); if (b) { clearInterval(iv); b.click(); } else if (++n > 25) clearInterval(iv); }, 200); };
+  ACT['os-env-recibo'] = el => { closeModal(); if (autoWaOcupado()) return; laudoA4(); ACT['venda-doc']({ dataset: { id: el.dataset.id } }); let n = 0; const iv = setInterval(() => { const b = document.querySelector('#modals .ov:last-child [data-act="doc-wa"]'); if (b) { clearInterval(iv); b.click(); } else if (++n > 25) clearInterval(iv); }, 200); };
   ['os-enviar', 'os-env-laudo', 'os-env-entrada', 'os-env-pronto', 'os-env-recibo'].forEach(k => { ACT_PERM[k] = 'os'; });
 } catch { } }, 0);
 function laudoPerguntaWa(id) { openModal('Enviar pelo WhatsApp?', '<p>O laudo foi salvo. Quer enviar a solicitação de autorização para o cliente pelo WhatsApp agora?</p><p class="muted" style="font-size:.85rem">Sai em folha A4, com o PDF do laudo e a mensagem para o cliente.</p>', `<button type="button" class="btn" data-act="close">Agora não</button><button type="button" class="btn primary" data-act="laudo-wa-sim" data-id="${esc(id)}">Enviar pelo WhatsApp</button>`); }
@@ -14654,11 +14668,11 @@ ${extras ? PROD_IA_JSON.replace(/, "confianca"/, PROD_IA_EXTRAS + ', "confianca"
       /* v17: a pesquisa no Google (busca na internet) tem limite próprio, menor; sem limite ou sobrecarregada (429/503), identifica só pela IA, que tem outro limite */
       if (e.code === 'ia_cota' || e.status === 429 || e.code === 'ia_lenta') { try { lsSet('bancada-ia-sem-busca', String(Date.now())); } catch { } }
       aviso && aviso(e.code === 'ia_cota' || e.status === 429 || e.status === 503 || e.code === 'ia_lenta' ? 'A pesquisa na internet está sem limite ou sobrecarregada agora. Identificando só pela IA…' : 'A pesquisa na internet não respondeu no formato certo. Tentando identificar só pela IA…');
-      return await comPrazo(sample.json(pedido.replace('PESQUISE NA INTERNET', 'informe, pelo que você conhece,'), img ? { images: img } : {}), 70000, 'ia_lenta'); } }
+      return iaSemNet(await comPrazo(sample.json(pedidoSemNet(pedido), img ? { images: img } : {}), 70000, 'ia_lenta')); } }
   /* dentro do Claude não há pesquisa na internet: identifica pelo que se vê/lê */
-  const sem = pedido.replace('PESQUISE NA INTERNET', 'informe, pelo que você conhece,');
-  if (img) return await comPrazo(claudeLerFoto(fotosPI, sem, aviso), nivel === 1 ? 35000 : 70000, 'ia_lenta');
-  return await comPrazo(sample.json(sem), nivel === 1 ? 35000 : 70000, 'ia_lenta');
+  const sem = pedidoSemNet(pedido);
+  if (img) return iaSemNet(await comPrazo(claudeLerFoto(fotosPI, sem, aviso), nivel === 1 ? 35000 : 70000, 'ia_lenta'));
+  return iaSemNet(await comPrazo(sample.json(sem), nivel === 1 ? 35000 : 70000, 'ia_lenta'));
 }
 const normIA = r => { const n = normJ(r); for (const k of ['subcategoria', 'cor', 'voltagem', 'tamanho', 'peso', 'material', 'garantia', 'compativel', 'codigo_barras', 'fonte', 'fonte_url']) if (r && r[k] != null && n[k] == null) n[k] = String(r[k]); if (r && r._fontes) n._fontes = r._fontes; if (r && Array.isArray(r.imagens)) n.imagens = r.imagens.map(String); if (r && Array.isArray(r.precos)) n.precos = r.precos; if (r && typeof r.caracteristicas === 'string') n.caracteristicas = r.caracteristicas; return n; };
 /* preenche o cadastro com tudo o que veio (só os campos vazios, a não ser que "forcar") */
@@ -14686,19 +14700,30 @@ function prodAplicarIA(r, forcar) {
    ela vai (endereço inventado cai na página inicial ou na busca) — o que ela disser vale (FONTE_VER) */
 const FONTE_VER = {};
 function urlPagina(u) { try { const v = FONTE_VER[u]; if (v) return !!v.ok; const x = new URL(u); if (!/^https?:$/.test(x.protocol)) return false; if (/mercadoli[vb]re/.test(x.hostname)) return /ML[A-Z]-?\d{6,}/i.test(x.pathname + x.search) && !/^lista\./.test(x.hostname); return (x.pathname.replace(/\/+$/, '').length > 1) || x.search.length > 3; } catch { return false; } }
-function urlFonte(r) { const L = [r && r.fonte_url, ...((r && r._fontes) || []).map(f => f && f.url)].filter(Boolean).map(String); const p = L.find(urlPagina); if (p) { const v = FONTE_VER[p]; return { url: v && v.ok && v.final ? v.final : p, busca: false }; }
+/* 44.3 REGRA (usuário): NADA INVENTADO. Resposta da IA sem pesquisa na internet não tem como saber endereço de página, fotos nem preços de loja —
+   o que vier nesses campos é de memória (ex.: endereço do Mercado Livre que caiu num anúncio de lavadora). Esses campos são descartados; e o pedido já diz para não preencher. */
+const pedidoSemNet = p => p.replace('PESQUISE NA INTERNET', 'informe, pelo que você conhece,') + '\nVocê NÃO está pesquisando na internet agora: deixe "fonte", "fonte_url", "imagens" e "precos" vazios — nunca escreva endereço, foto ou preço de memória.';
+function iaSemNet(r) { try { if (r && typeof r === 'object') { const x = r.produto && typeof r.produto === 'object' ? r.produto : r; for (const k of ['fonte_url', 'fonte', 'foto']) if (k in x) x[k] = ''; if ('imagens' in x) x.imagens = []; if ('precos' in x) x.precos = []; if (r.precos) r.precos = []; x._semNet = true; } } catch { } return r; }
+function urlFonte(r) { const L = [r && r.fonte_url, ...((r && r._fontes) || []).map(f => f && f.url)].filter(Boolean).map(String); const p = L.find(u => urlPagina(u) && FONTE_VER[u] && FONTE_VER[u].ok === true); /* 44.3: só página CONFERIDA pela ponte (existe e é deste produto) vira link */
+  if (!p && L.some(u => urlPagina(u) && !FONTE_VER[u]) && PFE_AG()) return { url: '', busca: false, conferindo: true }; if (p) { const v = FONTE_VER[p]; return { url: v && v.ok && v.final ? v.final : p, busca: false }; }
   const u0 = L[0]; if (!u0) return { url: '', busca: false }; let host = ''; try { host = new URL(u0).hostname.replace(/^www\./, ''); } catch { return { url: '', busca: false }; }
-  const q = [r.nome, r.modelo && !String(r.nome || '').includes(r.modelo) ? r.modelo : ''].filter(Boolean).join(' ').trim(); if (!q) return { url: u0, busca: false };
+  const q = [r.nome, r.modelo && !String(r.nome || '').includes(r.modelo) ? r.modelo : ''].filter(Boolean).join(' ').trim(); if (!q) return { url: '', busca: false };
   const slug = norm(q).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''), e = encodeURIComponent(q);
   const url = /mercadoli[vb]re/.test(host) ? `https://lista.mercadolivre.com.br/${slug}` : /amazon\./.test(host) ? `https://www.amazon.com.br/s?k=${e}` : /magazineluiza|magalu/.test(host) ? `https://www.magazineluiza.com.br/busca/${e}/` : /shopee/.test(host) ? `https://shopee.com.br/search?keyword=${e}` : /kabum/.test(host) ? `https://www.kabum.com.br/busca/${slug}` : /aliexpress/.test(host) ? `https://pt.aliexpress.com/w/wholesale-${slug}.html` : `https://www.google.com/search?q=${encodeURIComponent('site:' + host + ' ' + q)}`;
   return { url, busca: true }; }
 function prodIAResumo(r, feitos) {
-  const f = (r._fontes || [])[0], uf = urlFonte(r), fonte = uf.url, nomeF = (r.fonte || (f && f.titulo) || '') + (uf.busca ? ' (busca deste produto no site — a pesquisa não trouxe o endereço exato da página)' : '');
-  return `<span class="grow"><b>${r.nome ? 'Encontrado: ' + esc(r.nome) : 'Produto identificado'}</b>${r.marca ? ' · ' + esc(r.marca) : ''}${r.confianca === 'baixa' ? ' <b>(pouca certeza — confira)</b>' : ''}. ${feitos.length ? 'Preenchido: ' + esc(feitos.join(', ')) + '.' : 'Os campos já estavam preenchidos.'}${nomeF ? ` Fonte: ${fonte ? `<a href="${esc(fonte)}" target="_blank" rel="noopener">${esc(nomeF)}</a>` : esc(nomeF)}.` : ''}${r._base ? ` <b>Da base da empresa</b>${r.origem ? ' (' + esc(r.origem) + (r.at ? ' em ' + dBR(dayISO(r.at)) : '') + ')' : ''}, sem gastar créditos.` : ''} Confira antes de salvar.</span>${feitos.length < 4 ? '<button type="button" class="btn sm" data-act="p-ia-forcar">Usar todos os dados encontrados</button>' : ''}`;
+  const f = (r._fontes || [])[0], nomeF = fonteNome(r);
+  return `<span class="grow"><b>${r.nome ? 'Encontrado: ' + esc(r.nome) : 'Produto identificado'}</b>${r.marca ? ' · ' + esc(r.marca) : ''}${r.confianca === 'baixa' ? ' <b>(pouca certeza — confira)</b>' : ''}. ${feitos.length ? 'Preenchido: ' + esc(feitos.join(', ')) + '.' : 'Os campos já estavam preenchidos.'}${nomeF ? ` Fonte: <span class="pf-fonte">${fonteHTML(r)}</span>.` : ''}${r._base ? ` <b>Da base da empresa</b>${r.origem ? ' (' + esc(r.origem) + (r.at ? ' em ' + dBR(dayISO(r.at)) : '') + ')' : ''}, sem gastar créditos.` : ''} Confira antes de salvar.</span>${feitos.length < 4 ? '<button type="button" class="btn sm" data-act="p-ia-forcar">Usar todos os dados encontrados</button>' : ''}`;
 }
 let PROD_IA_ULT = null;
 /* depois que a ponte confere a página: o link “Fonte” do resultado passa a apontar para a página certa (ou para a busca do produto no site) */
-function fonteAtualizarLinks() { try { const r = PROD_IA_ULT; if (!r) return; const uf = urlFonte(r); document.querySelectorAll('#p-busca a[target="_blank"]').forEach(a => { if (a.closest('.busca-nao')) return; if (uf.url && a.href !== uf.url) { a.href = uf.url; if (uf.busca && !/busca deste produto/.test(a.textContent)) a.textContent += ' (busca deste produto no site — a página exata não foi confirmada)'; } }); } catch { } }
+/* 44.3: “Fonte” só vira link quando a página foi conferida (existe e é deste produto); antes disso diz que está conferindo; não confirmada, diz isso e oferece só a busca no site */
+function fonteNome(r) { const f = (r && r._fontes || [])[0]; let n = (r && r.fonte) || (f && f.titulo) || ''; if (!n) { try { const u = [r && r.fonte_url, ...((r && r._fontes) || []).map(x => x && x.url)].find(Boolean); if (u) n = new URL(u).hostname.replace(/^www\./, ''); } catch { } } return String(n || '').trim(); }
+function fonteHTML(r) { const nm = esc(fonteNome(r)), uf = urlFonte(r); if (!nm) return '';
+  if (uf.url && !uf.busca) return `<a href="${esc(uf.url)}" target="_blank" rel="noopener">${nm}</a>`;
+  if (uf.conferindo) return `${nm} <small class="muted">(conferindo se a página é deste produto…)</small>`;
+  return `${nm} <small class="muted">(a página exata deste produto não foi confirmada${uf.url ? ` — <a href="${esc(uf.url)}" target="_blank" rel="noopener">procurar este produto no site</a>` : ''})</small>`; }
+function fonteAtualizarLinks() { try { const r0 = PROD_IA_ULT; if (r0) document.querySelectorAll('#p-busca .pf-fonte').forEach(s => { const h = fonteHTML(r0); if (s.innerHTML !== h) s.innerHTML = h; }); } catch { } }
 ACT['p-ia-forcar'] = () => { if (!PROD_IA_ULT) return; const f = prodAplicarIA(PROD_IA_ULT, true), box = $('#p-busca'); if (box) box.innerHTML = prodIAResumo(PROD_IA_ULT, f); };
 /* ======== 43.8: CONFERÊNCIA DOS PRODUTOS DE UMA NOTA DE COMPRA ========
    Depois de lançar a compra (ou depois, pela compra em Contas a pagar), abre produto por produto o cadastro completo com:
@@ -16728,7 +16753,7 @@ function exLinha(box, baixo) {
 }
 /* 36.2 REGRA (todo o aplicativo): na barra de baixo cabem 3 botões; se o Imprimir tem um documento só, em vez de abrir a barrinha
    “Bluetooth / Imprimir” ele já aparece como dois botões lado a lado — Bluetooth · Imprimir · Fechar (um toque a menos) */
-function iprBtDireto(box) { if (!box || !box.matches || !box.matches('.sheet-f')) return false; if (innerWidth <= 600 && box.closest('.ov') && box.closest('.ov').querySelector('.doc-comp-bt [data-act="bt-print"]')) return false; const main = [...box.children].find(b => b.classList.contains('ipr-main')); if (!main || box.querySelector(':scope > .ipr-btd')) return false;
+function iprBtDireto(box) { if (!box || !box.matches || !box.matches('.sheet-f')) return false; if (innerWidth <= 600 && box.closest('.ov') && box.closest('.ov').querySelector('.doc-comp-bt [data-act="bt-print"], .prev-ctl [data-act="bt-print"]')) return false; const main = [...box.children].find(b => b.classList.contains('ipr-main')); if (!main || box.querySelector(':scope > .ipr-btd')) return false;
   const L = iprOpcoes(main); if (L && L.length > 1) return false; const vis = [...box.children].filter(b => (b.tagName === 'BUTTON' || b.matches('a.btn,label.btn,.sig-grp,.ul-grp')) && !b.hidden && !b.classList.contains('ul-mais') && !b.classList.contains('ipr-oc') && !b.classList.contains('ul-oc')); if (vis.length > 2) return false;
   const bt = document.createElement('button'); bt.type = 'button'; bt.className = 'btn ipr-btd'; bt.title = 'Imprime direto na impressora térmica Bluetooth'; bt.innerHTML = `${ic('print')}Bluetooth`; bt.onclick = ev => { ev.preventDefault(); ev.stopPropagation(); const L2 = iprOpcoes(main); iprBluetooth(main, L2 && L2[0] || null); };
   box.insertBefore(bt, main); main.dataset.iprDireto = '1'; return true; }
@@ -20767,11 +20792,15 @@ function apLinkEstado(ln) { const st = $('#ap-lnk-st'), cb = $('#ap-lnk-on'); if
 document.addEventListener('change', e => { if (!e.target || e.target.id !== 'ap-lnk-on') return; const ta = $('#wa-ed') || $('#sgw-ed'), ln = M.waApLn; if (!ta || !ln) return; if (e.target.checked) { if (!apTemLink(ta.value)) ta.value = ta.value.trimEnd() + ln; } else ta.value = ta.value.replace(ln, '').replace(/\n*✅ \*Para autorizar[^\n]*https?:\/\/\S+/g, '').trimEnd(); });
 const apTemLink = t => /\/r\/[\w-]{6,}|toque aqui:\*? https?:\/\//i.test(String(t || ''));
 { const _waE = waEscolher; waEscolher = async function (D, url, el) {
+    /* 44.3 (usuário): nunca abre uma 2ª “Mensagem do WhatsApp” por cima da que já está aberta (o link ia para a de baixo e a de cima saía sem ele) */
+    if (document.querySelector('#modals #wa-ed')) return;
     if (!D || !apDocAlvo(D.kind, D.ref) || apTemLink(D.txt)) return _waE.apply(this, arguments);
     const L = D.kind ? [...msgDoTipo(D.kind), ...(D.kind === 'geral' ? [] : msgDoTipo('geral'))] : [];
     if (!L.length) { toast('Criando o link para o cliente autorizar…'); const ln = await apDocLinha(D.kind, D.ref); const D2 = ln ? { ...D, txt: (D.txt || D.title) + ln } : D; return _waE.call(this, D2, ln ? waUrl(D.tel || '', D2.txt) : url, el); }
     M.waApLn = ''; _waE.apply(this, arguments); const ta = $('#wa-ed'); if (ta) { ta.placeholder = 'Criando o link para o cliente autorizar…'; apLinkCaixa(ta.closest('.field, label.f, .f') || ta); }
-    const ln = await apDocLinha(D.kind, D.ref); const t2 = $('#wa-ed'); if (ln && t2 && !apTemLink(t2.value)) { t2.value = t2.value.trimEnd() + ln; } M.waApLn = ln || ''; apLinkEstado(ln);
+    /* 44.3 (usuário): enquanto o link é criado, o Enviar espera — antes dava para enviar antes do link ficar pronto e a mensagem saía sem ele */
+    const bEnv = document.querySelector('#modals > .ov:last-child [data-act="wa-env"]'), bTxt = bEnv && bEnv.innerHTML; if (bEnv) { bEnv.disabled = true; bEnv.textContent = 'Criando o link…'; }
+    const ln = await apDocLinha(D.kind, D.ref); if (bEnv) { bEnv.disabled = false; bEnv.innerHTML = bTxt; } const t2 = $('#wa-ed'); if (ln && t2 && !apTemLink(t2.value)) { t2.value = t2.value.trimEnd() + ln; } M.waApLn = ln || ''; apLinkEstado(ln);
   }; }
 /* trocar o modelo na janela não perde o link */
 document.addEventListener('change', e => { if (e.target && e.target.id === 'wa-mod' && M.waApLn) setTimeout(() => { const ta = $('#wa-ed'), cb = $('#ap-lnk-on'); if (ta && (!cb || cb.checked) && !apTemLink(ta.value)) ta.value = ta.value.trimEnd() + M.waApLn; }, 0); });
@@ -21009,8 +21038,11 @@ const pfeLivres = () => (($('#fo-val') || {}).value ? 0 : 1) + Math.max(0, PF_MA
 const pfeProntas = () => PFE ? PFE.c.filter(c => c.ok && !c.nao) : [];
 function pfeBarra() {
   const b = $('#p-busca'); if (!b || !PFE || PFE.box !== b) return; let bar = $('#pfe-bar'); const n = pfeProntas().filter(c => !pfeNoCadastro(c)).length;
-  if (!n) { if (bar) bar.hidden = true; return; }
+  /* 44.3 (usuário): a pesquisa sempre diz o que aconteceu com as fotos — achou (N) ou não achou, com o botão para procurar */
+  const nenhuma = !n && PFE.fimBusca && !PFE.c.some(c => c.url && c.ok !== false && !pfeNoCadastro(c));
+  if (!n && !nenhuma) { if (bar) bar.hidden = true; return; }
   if (!bar) { b.insertAdjacentHTML('afterend', '<div id="pfe-bar" class="pfe-bar" style="grid-column:1/-1"></div>'); bar = $('#pfe-bar'); }
+  if (nenhuma) { const h0 = `<span class="muted" style="font-size:.86rem;align-self:center">📷 Nenhuma foto do produto achada nesta pesquisa.</span><button type="button" class="btn sm" data-act="pfe-buscar" title="Procura fotos deste produto na internet: primeiro nos endereços onde ele já foi achado, depois numa busca de imagens pelo nome e modelo">${ic('search')}Procurar fotos na internet</button>`; if (bar.innerHTML !== h0) bar.innerHTML = h0; bar.hidden = false; return; }
   const html = `<button type="button" class="btn sm primary" data-act="pfe-direto" title="Inclui neste produto as fotos da pesquisa que ainda não estão no cadastro">📥 Incluir neste produto (${n})</button><button type="button" class="btn sm" data-act="pfe-abrir">🖼 Escolher fotos para o cadastro (${n})</button>`; if (bar.innerHTML !== html) bar.innerHTML = html; bar.hidden = false;
 }
 function pfeAutoAbrir() {
@@ -21069,7 +21101,7 @@ ACT['pfe-fechar'] = () => { const P = PFE; if (!P) return; try { if (P.op && P.o
 setTimeout(() => { try { ACT_PERM['pfe-fechar'] = ''; } catch { } }, 0);
 /* junta o que o cadastro já tem (nome/marca/modelo, código e a foto principal) */
 function pfeJunPreenche() { const v = id => (($('#' + id) || {}).value || '').trim(), J = JUN.pfe || (JUN.pfe = {});
-  const t = [v('p-nome'), v('p-marca'), v('p-modelo')].filter(Boolean).join(' '); if (t) J.texto = t; const c = v('p-cod'); if (c) J.codigo = c;
+  const t = pprQ(); if (t) J.texto = t; /* 44.3: marca e modelo só entram se ainda não estão no nome (antes saía “… SD-638D IT-Blue SD-638D”) */ const c = v('p-cod'); if (c) J.codigo = c;
   const f0 = v('fo-val') || PF_FOTOS[0] || ''; junPinta('pfe'); if (f0) (async () => { try { const b = await (await fetch(f0)).blob(); if (JUN.pfe === J && !J.file) { J.file = new File([b], 'foto.jpg', { type: b.type || 'image/jpeg' }); J.url = URL.createObjectURL(b); junPinta('pfe'); } } catch { } })(); }
 JUN_FN.pfe = (k, o) => pfeBuscar(o, 1, true);
 /* ======================= v445: compra pela NOTA FISCAL (foto, QR code da NFC-e ou texto) =======================
@@ -21169,8 +21201,18 @@ function segMais(seg) { try { if (!seg.offsetParent) return; const bs = [...seg.
     document.body.appendChild(mn); setTimeout(() => document.addEventListener('click', function fx() { mn.remove(); document.removeEventListener('click', fx); }), 0); };
   seg.dataset.sm = bs.length + ':' + seg.clientWidth + ':' + bs.map(b => b.classList.contains('on') ? 1 : 0).join(''); } catch { } }
 /* 07 (aprovada): no celular, o Bluetooth do documento fica uma vez só, ao lado de Compacto/Completo (sai o repetido do rodapé) */
-function docBtJunto() { if (innerWidth > 600) return; document.querySelectorAll('#modals .ov').forEach(o => { const dc = o.querySelector('.doc-comp'), bt = o.querySelector('.prev-fmt [data-act="bt-print"]'); if (!dc || !bt || dc.closest('.doc-comp-bt')) return; const w = document.createElement('div'); w.className = 'doc-comp-bt'; dc.before(w); w.append(dc, bt); o.querySelector('.sheet-f .ipr-btd')?.remove(); }); }
-{ let raf = 0; const roda = () => { raf = 0; document.querySelectorAll('.seg').forEach(segMais); try { docBtJunto(); } catch { } }; new MutationObserver(() => { if (!raf) raf = requestAnimationFrame(roda); }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] }); addEventListener('resize', () => { if (!raf) raf = requestAnimationFrame(roda); }); }
+/* 44.3 (usuário): opções do alto da prévia de impressão num bloco só, alinhado — nome da opção numa coluna, escolha ao lado, botões da impressora no fim.
+   Mesmas opções e mesmas ações; só a arrumação (celular e tablet; no computador a barra vai para o topo da janela). */
+function prevOrganizar() { if (innerWidth >= 900) return; document.querySelectorAll('#modals .ov').forEach(o => { const sb = o.querySelector('.sheet-b'); if (!sb) return; const pf = sb.querySelector(':scope > .prev-fmt, :scope > .prev-ctl > .prev-fmt'); if (!pf) return;
+  let c = sb.querySelector(':scope > .prev-ctl'); if (!c) { c = document.createElement('div'); c.className = 'prev-ctl'; pf.before(c); }
+  if (pf.parentElement !== c) c.prepend(pf);
+  const dc = sb.querySelector('.doc-comp'); if (dc) { const w = dc.closest('.doc-comp-bt'); if (w) { const bt = w.querySelector('[data-act="bt-print"]'); if (bt) pf.append(bt); w.replaceWith(dc); } if (dc.parentElement !== c) { c.append(dc); } if (!dc.previousElementSibling || !dc.previousElementSibling.classList.contains('pc-l')) { const l = document.createElement('span'); l.className = 'pc-l'; l.textContent = 'Documento'; dc.before(l); } }
+  const eq = sb.querySelector('.doc-eqres'); if (eq) { if (eq.parentElement !== c) c.append(eq); const il = eq.querySelector(':scope > span.muted'); if (il) { il.remove(); } if (!eq.previousElementSibling || !eq.previousElementSibling.classList.contains('pc-l')) { const l = document.createElement('span'); l.className = 'pc-l'; l.textContent = 'Equipamento'; eq.before(l); } }
+  const h = sb.querySelector(':scope > .prev-hint'); if (h) c.append(h);
+  pf.querySelectorAll(':scope > span.muted:not(.pc-l)').forEach(s => { s.classList.add('pc-l'); const t = s.textContent.replace(/:\s*$/, ''); if (t !== s.textContent) s.textContent = t; });
+  o.querySelector('.sheet-f .ipr-btd')?.remove(); if (!c.dataset.aj) { c.dataset.aj = '1'; try { ajAgendar(); } catch { } } }); }
+function docBtJunto() { if (innerWidth > 600) return; document.querySelectorAll('#modals .ov').forEach(o => { if (o.querySelector('.prev-ctl')) return; const dc = o.querySelector('.doc-comp'), bt = o.querySelector('.prev-fmt [data-act="bt-print"]'); if (!dc || !bt || dc.closest('.doc-comp-bt')) return; const w = document.createElement('div'); w.className = 'doc-comp-bt'; dc.before(w); w.append(dc, bt); o.querySelector('.sheet-f .ipr-btd')?.remove(); }); }
+{ let raf = 0; const roda = () => { raf = 0; document.querySelectorAll('.seg').forEach(segMais); try { prevOrganizar(); } catch { } try { docBtJunto(); } catch { } }; new MutationObserver(() => { if (!raf) raf = requestAnimationFrame(roda); }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] }); addEventListener('resize', () => { if (!raf) raf = requestAnimationFrame(roda); }); }
 const notaSt = (t, cls) => { const b = $('#cp-nota-st'); if (!b) return; b.hidden = !t; b.className = 'banner ' + (cls || 'info'); b.innerHTML = t; };
 async function notaLerIA(o, nivel = 1, aviso) {
   const sample = await iaSample().catch(() => null); if (!sample) throw { code: 'sem_claude' };
@@ -21285,8 +21327,10 @@ async function prodFotosOferecer(r, file) {
   const pags = [r && r.fonte_url, ...((r && r._fontes) || []).map(f => f && f.url)].filter(okU).filter((u, i, a) => a.indexOf(u) === i).slice(0, 6);
   pprAdd(r && r.precos, (PFE && PFE.nivel) || (r && r._fontes ? 3 : 1));
   pags.forEach(u => { if (!PF_FONTES.includes(u)) PF_FONTES.push(u); }); PF_FONTES = PF_FONTES.slice(-6);
-  await pfeAcharPaginas(pags, ims, P);
-  pfeBarra();
+  /* 44.3: manda o nome/modelo junto — a ponte 7.14 confere se cada página é deste produto e, se as páginas não derem fotos, faz a busca de imagens */
+  const q = [r && r.nome, r && r.modelo && !String(r.nome || '').includes(r.modelo) ? r.modelo : ''].filter(Boolean).join(' ').trim() || pfeQ(null);
+  await pfeAcharPaginas(pags, ims, P, q);
+  if (PFE === P) P.fimBusca = true; pfeBarra();
 }
 /* v463: a pesquisa de preço fica SEMPRE à vista junto do custo e do preço — com a última pesquisa guardada (mínimo e máximo, loja e link)
    e o botão para pesquisar de novo a qualquer hora, sem abrir o navegador. Os links das lojas ficam só como conferência. */
@@ -21344,9 +21388,11 @@ ACT['ppr-usar'] = el => { const p = $('#p-preco'), v = +el.dataset.v; if (!p || 
 setTimeout(() => { try { ACT_PERM['ppr-usar'] = 'produtos'; ACT_PERM['ppr-pesq'] = 'produtos'; AJUDA['ppr-pesq'] = 'Pesquisa agora o preço deste produto nas lojas da internet e mostra o menor e o maior preço, com a loja e o link. Gasta 2 créditos da pesquisa.'; AJUDA['ppr-usar'] = 'Coloca este valor, achado nas lojas da internet, como preço à vista do produto.'; } catch { } }, 0);
 /* v405: pede à ponte as fotos que estão nas páginas (fabricante/lojas) */
 const PFE_OKU = u => /^https:\/\/[^\s"'<>]+$/i.test(String(u || '')) && !/\.(svg|gif)(\?|$)/i.test(u);
-async function pfeAcharPaginas(pags, ims, P) {
-  if (!PFE_AG() || !pags.length) return 0; let n = 0;
-  try { const idToken = await firebase.auth().currentUser.getIdToken(); const x = await fetchT(agPonte() + '/img/achar?empresa=' + encodeURIComponent(EMP_COD), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sistema: (EMP_CFG || {}).sistema || 'informatica', idToken, paginas: pags, imagens: ims || [] }) }, 30000); if (x.ok) { const j = await x.json(); try { (j.paginas || []).forEach(x => { if (x && x.u) FONTE_VER[x.u] = { ok: !!x.ok, final: x.final || '' }; }); fonteAtualizarLinks(); } catch { } if (PFE === P) pprAdd(j.precos, 'loja'); if (PFE === P) (j.imagens || []).forEach(m => { if (PFE_OKU(m.url)) { n++; pfeAdd({ url: m.url, origem: m.origem === 'pesquisa' ? '' : m.origem }); } }); } } catch { }
+async function pfeAcharPaginas(pags, ims, P, q) {
+  if (!PFE_AG() || (!pags.length && !(ims || []).length && !q)) return 0; let n = 0;
+  try { const idToken = await firebase.auth().currentUser.getIdToken(); const x = await fetchT(agPonte() + '/img/achar?empresa=' + encodeURIComponent(EMP_COD), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sistema: (EMP_CFG || {}).sistema || 'informatica', idToken, paginas: pags, imagens: ims || [], ...(q ? { q } : {}) }) }, 30000); if (x.ok) { const j = await x.json(); try { (j.paginas || []).forEach(x => { if (x && x.u) FONTE_VER[x.u] = { ok: !!x.ok, final: x.final || '', outro: x.outro || '' }; }); PF_FONTES = PF_FONTES.filter(u => !(FONTE_VER[u] && FONTE_VER[u].ok === false)); fonteAtualizarLinks(); } catch { } if (PFE === P) pprAdd(j.precos, 'loja'); if (PFE === P) (j.imagens || []).forEach(m => { if (PFE_OKU(m.url)) { n++; pfeAdd({ url: m.url, origem: m.origem === 'pesquisa' ? '' : m.origem }); } }); } } catch { }
+  /* 44.3: página que a ponte não conseguiu conferir (sem resposta, ponte antiga) não fica “conferindo” para sempre — conta como não confirmada */
+  try { pags.forEach(u => { if (!FONTE_VER[u]) FONTE_VER[u] = { ok: false, final: '' }; }); fonteAtualizarLinks(); } catch { }
   return n;
 }
 /* 44.2 PROTEÇÃO (itens do laudo/OS/orçamento sumiam depois de editar um produto): ao abrir o cadastro de produto POR CIMA de um documento
@@ -21366,13 +21412,15 @@ let PF_FONTES = [];
 setTimeout(() => { try { Object.assign(ACT_PERM, { 'pfe-abrir': 'produtos', 'pfe-tog': 'produtos', 'pfe-ok': 'produtos', 'pfe-ed': 'produtos' }); AJUDA['pfe-ed'] = 'Abre o editor para recortar, girar ou clarear esta foto antes de pôr no cadastro.'; Object.assign(AJUDA, { 'pfe-abrir': 'Mostra as fotos do produto achadas na internet e a foto que você usou na pesquisa, para escolher quais vão para o cadastro.', 'pfe-tog': 'Marca ou desmarca esta foto.', 'pfe-ok': 'Coloca as fotos marcadas no cadastro: a primeira vira a principal (se ainda não houver) e as outras vão para a galeria.' }); } catch { } }, 0);
 
 /* v405: produto já cadastrado (ou sem pesquisa): procura fotos pelo nome/marca/modelo, pelo código (barras/QR) ou pela foto que já está no cadastro */
-ACT['pfe-buscar'] = async (el, novo) => {
+ACT['pfe-buscar'] = async (el, novo) => { novo = novo === true; /* 44.3: o toque no botão passa o evento como 2º valor — antes isso contava como “pesquisa nova” e pulava os endereços já conhecidos */
   const P = pfeSessao(); if (!P) return; if (!(P.ov && P.ov.isConnected)) pfeAbrir(); else pfePintar();
   try { const pn = document.getElementById('pfe-in'); if (pn) setTimeout(() => pn.scrollIntoView({ block: 'start', behavior: 'smooth' }), 60); } catch { } /* 44.2: o quadro das fotos aparece à vista (antes abria lá embaixo e parecia que o botão não fazia nada) */
   const o = junObj('pfe'); if (!Object.keys(o).length) { const d = P.ov && P.ov.querySelector('.pfe-fonte'); if (d) d.open = true; toast('Junte o nome, o código ou uma foto do produto e toque em Pesquisar.', 6000); return; }
-  if (!novo && PF_FONTES.length && PFE_AG()) { P.erro = ''; P.busca = 'Procurando as fotos nas mesmas páginas de onde vieram os dados deste produto…'; pfePintar();
-    const n = await pfeAcharPaginas(PF_FONTES.slice(0, 6), [], P); if (PFE !== P) return; await new Promise(r => setTimeout(r, 300));
-    if (n) { P.busca = ''; P.fontesOk = true; pfePintar(); return; } }
+  /* 44.3 (usuário): começa pelos endereços onde este produto JÁ foi achado — os do cadastro e os guardados na base da empresa (pelo nome, modelo e código);
+     depois a busca de imagens pelo nome/modelo (ponte 7.14, sem crédito de IA); só então as etapas da pesquisa */
+  if (!novo && PFE_AG()) { const F = pfeFontesGuardadas(), q = pfeQ(o); P.erro = '';
+    if (F.pags.length || F.ims.length || q) { P.busca = F.pags.length ? 'Procurando as fotos nos endereços onde este produto já foi achado e, se faltar, numa busca de imagens pelo nome…' : `Procurando imagens de “${q}” na internet…`; pfePintar();
+      const n = await pfeAcharPaginas(F.pags, F.ims, P, q); if (PFE !== P) return; if (n) { P.busca = ''; P.fontesOk = !!F.pags.length; P.fimBusca = true; pfePintar(); pfeBarra(); return; } } }
   return pfeBuscar(o, Math.max(1, Math.min(3, +(el && el.dataset && el.dataset.nivel) || 1)), true);
 };
 /* pesquisa das fotos: etapas 1-2-3, com Parar (igual à pesquisa da OS) */
@@ -21386,8 +21434,19 @@ async function pfeBuscar(o, nivel, novo) {
   catch (e) { if (op.superada || P.op !== op) return; iaOpFim(op); P.erro = e && (e.code === 'ia_pausada' || e.code === 'ia_parado') ? 'Pesquisa parada.' : e && e.code === 'ia_lenta' ? 'A pesquisa demorou demais. Tente de novo.' : 'Não consegui pesquisar agora: ' + (typeof fotoErroMsg === 'function' ? fotoErroMsg(e) : 'tente de novo.'); if (e && e.code === 'ia_pausada') try { iaParar(true, op); } catch { } }
   /* 44.2: nada achado nas etapas sem internet: vai sozinha para a pesquisa com internet (etapa 3), que é onde as fotos aparecem */
   if (PFE === P && !P.erro && nivel < 3 && !P.c.some(c => c.ok !== false && !c.file) && !op.superada) { P.busca = `Nada achado na etapa ${nivel}. Procurando as fotos com a pesquisa na internet (etapa 3)…`; pfePintar(); return pfeBuscar(o, 3, novo); }
-  if (PFE === P) { P.busca = ''; P.op = null; if (!P.erro && !P.c.some(c => c.ok !== false)) P.erro = 'Não encontrei fotos deste produto na internet. Confira o nome ou tire a foto você mesmo.'; pfePintar(); }
+  /* 44.3: as etapas não trouxeram foto → busca de imagens pelo nome/modelo (ponte 7.14) antes de dizer que não achou */
+  if (PFE === P && !op.superada && P.erro !== 'Pesquisa parada.' && !P.c.some(c => c.ok !== false && !c.file) && PFE_AG()) { const q = pfeQ(o); if (q) { P.erro = ''; P.busca = `Procurando imagens de “${q}” na internet…`; pfePintar(); try { await pfeAcharPaginas([], [], P, q); } catch { } } }
+  if (PFE === P) { P.busca = ''; P.op = null; if (P.c.some(c => c.ok !== false && !c.file)) P.erro = ''; else if (!P.erro) P.erro = 'Não encontrei fotos deste produto na internet. Confira o nome ou tire a foto você mesmo.'; pfePintar(); }
 }
+/* 44.3: endereços e fotos de onde os dados deste produto já vieram: cadastro (fontesWeb) + base da empresa (nome, modelo e código) */
+function pfeFontesGuardadas() { const pags = [], ims = [], okU = u => PFE_OKU(u), addP = u => { if (okU(u) && !pags.includes(u)) pags.push(u); }, addI = u => { if (okU(u) && !ims.includes(u)) ims.push(u); };
+  try { PF_FONTES.forEach(addP); } catch { }
+  const nm = (($('#p-nome') || {}).value || '').trim(), mo = (($('#p-modelo') || {}).value || '').trim(), cd = (($('#p-cod') || {}).value || '').trim();
+  const L = []; try { const a = bkPorTexto(nm); if (a) L.push(a); } catch { } try { const b = mo && bkPorTexto(mo); if (b) L.push(b); } catch { } try { if (cd) L.push(...bkCandidatos(cd)); } catch { }
+  L.filter(x => x && !nomeInvalido(x.nome)).forEach(x => { addP(x.fonte_url); [].concat(x.imagens || []).forEach(addI); });
+  return { pags: pags.slice(0, 6), ims: ims.slice(0, 8) }; }
+/* texto da busca de imagens: nome + marca + modelo do cadastro (sem repetir), ou o que foi juntado na pesquisa */
+function pfeQ(o) { let q = ''; try { q = pprQ(); } catch { } if (!q && o) q = String(o.texto || '').trim(); return q.replace(/\s*\((exemplo)\)/ig, '').slice(0, 120); }
 setTimeout(() => { try { ACT_PERM['pfe-buscar'] = 'produtos'; ACT_PERM['pfe-mais'] = 'produtos'; AJUDA['pfe-mais'] = 'Faz uma pesquisa nova na internet (fabricante e lojas) atrás de mais fotos deste produto.'; AJUDA['pfe-buscar'] = 'Procura fotos deste produto na internet (pelo nome, pelo código de barras/QR ou pela foto do cadastro) e abre a janela para escolher quais entram na galeria.'; } catch { } }, 0);
 /* v371 REGRA: janela aberta a partir de outra abre POR CIMA; Cancelar/Fechar/× volta para a de baixo (igual a Ajustar estoque no produto).
    refazPai (opcional): quando a de cima fecha, a de baixo é refeita com os dados novos (ex.: ficha do cliente depois de editar). */
@@ -23572,9 +23631,12 @@ document.addEventListener('change', e => { if (e.target && e.target.id === 'wa-m
 ACT['wa-de-novo'] = el => { const F = M.waFalhou; if (!F) return; closeModal(); waEnviarDoc(F.D, F.url, null); };
 ACT['wa-so-texto'] = () => { const F = M.waFalhou; if (!F) return; closeModal(); M.envDoc = null; abrirExterno(waUrl(F.D.tel || '', F.D.txt || F.D.title)); };
 setTimeout(() => { try { ACT_PERM['wa-de-novo'] = ''; ACT_PERM['wa-so-texto'] = ''; } catch { } }, 0);
-ACT['wa-env'] = el => { const D = M.waD; if (!D) return; const txt = (($('#wa-ed') || {}).value || '').trim(); const D2 = { ...D, txt: txt || D.txt }; const tels = zapSelDest(D); if (tels === false) return; if (M.zapSalvar && M.zapCli && tels) zapGravaFav(M.zapCli, tels); closeModal();
+ACT['wa-env'] = el => { const D = M.waD; if (!D) return; let txt = (($('#wa-ed') || {}).value || '').trim();
+  /* 44.3: caixa “Enviar o link para o cliente autorizar” marcada → o link vai junto mesmo se não estiver no texto */
+  try { if (($('#ap-lnk-on') || {}).checked && M.waApLn && !apTemLink(txt)) txt = (txt + M.waApLn).trim(); } catch { } const D2 = { ...D, txt: txt || D.txt }; const tels = zapSelDest(D); if (tels === false) return; if (M.zapSalvar && M.zapCli && tels) zapGravaFav(M.zapCli, tels); closeModal();
   /* 44.2 (usuário): a prévia do documento aberta só para enviar (Enviar pelo WhatsApp do laudo, da entrada, do recibo…) fecha junto — volta para onde estava */
-  try { const pv = document.querySelector('#modals > .ov:last-child'); if (pv && pv._act && JAN_ENVIO.test(pv._act.act) && pv.querySelector('[data-act="doc-wa"]')) closeModal(); } catch { }
+  /* 44.3 (usuário): confirmou o envio → fecha também a prévia do documento de onde ele saiu (pelo “Enviar pelo WhatsApp?” ou pelo Imprimir → WhatsApp) e volta para a OS */
+  try { const pv = document.querySelector('#modals > .ov:last-child'); if (pv && pv.querySelector('[data-act="doc-wa"]')) closeModal(); } catch { }
   zapEnviar(D2, tels); };
 
 /* 28.6 REGRA (todo o aplicativo): numa lista com busca, Enter ou ↓ no campo de busca leva o cursor para o 1º item encontrado;

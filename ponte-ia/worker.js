@@ -1,4 +1,8 @@
 // Ponte única da Bancada Sistemas (IA, senha mestre e agenda Google das empresas).
+// Versão 7.14 (12/12/2026): confere se a página achada é MESMO do produto (o título precisa trazer o modelo, ex.: SD-638D); página de outro produto
+// (ex.: endereço do Mercado Livre inventado que cai num anúncio de lavadora) é recusada — sem link, sem fotos e sem preço dela.
+// Também: além das páginas achadas, faz uma BUSCA DE IMAGENS pelo nome/modelo (Bing Imagens; DuckDuckGo se o Bing falhar)
+// quando as páginas não deram fotos. Só aceita imagem cujo título/endereço traz o modelo do produto (ex.: SD-638D), para não trazer foto de outro produto.
 // Versão 7.13 (12/12/2026): fotos do produto pela página achada — pula a página inicial do site (que só tem a logomarca) e, no Mercado Livre,
 // pega TODAS as fotos da galeria do anúncio (não só a principal); em outros sites também pega as fotos ampliadas (data-zoom / data-old-hires).
 // Versão 7.12: junta a 7.11 com as mudanças feitas só na cópia 7.8 (resposta “parcpronto” da devolução pela parceira e pergunta do motivo quando o cliente não aprova).
@@ -24,7 +28,7 @@
 // bloqueia mais quem já entrou antes: confere a assinatura do login (chaves públicas do Google) e se esse usuário já
 // foi aprovado pelo Firebase nos últimos 30 dias (anotado no KV AGENDA). Assim o link do PDF e a agenda continuam funcionando.
 const ORIGENS = ['https://bancada-sistemas.github.io'];
-const PONTE_VERSAO = '7.13';
+const PONTE_VERSAO = '7.14';
 /* v7.9 (27/11/2026): NAVEGADOR DA EQUIPE. Um usuário logado no aplicativo pode marcar o navegador dele como “da equipe”
    (/eq/codigo → abre /eq/m/<código> nesse navegador; a ponte grava um cookie assinado só desta ponte, por 1 ano).
    Quando um link de resposta (/r/…) é aberto nesse navegador, a página avisa “Você é da equipe — está respondendo em nome do cliente?”
@@ -372,6 +376,7 @@ export default {
       }
       /* 7.13: página inicial de site (sem caminho) não tem fotos do produto — só a logomarca */
       const ehPagina = u => { try { const x = new URL(u); return x.pathname.replace(/\/+$/, '').length > 1 || x.search.length > 3; } catch { return false; } };
+      const qRel = String(b.q || '').trim().length >= 3 ? imgRelevante(String(b.q)) : null;
       const pags = (Array.isArray(b.paginas) ? b.paginas : []).map(okUrl).filter(Boolean).filter(ehPagina).slice(0, 6), achadas = [], vistos = new Set(), precos = [], pinfo = [];
       const preco = (v, moeda, loja, url) => { const n = typeof v === 'number' ? v : parseFloat(String(v || '').replace(/[^\d.,]/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.')); if (!(n > 0.5 && n < 1e6) || (moeda && !/BRL|R\$/i.test(moeda))) return; if (!precos.some(x => x.loja === loja)) precos.push({ loja, preco: Math.round(n * 100) / 100, url }); };
       const add = (u, base, origem) => { try { const x = new URL(String(u).replace(/&amp;/g, '&').trim(), base).href; if (!okUrl(x) || vistos.has(x) || /\.(svg|gif)(\?|$)|logo|sprite|icon|favicon|placeholder|banner/i.test(x)) return; vistos.add(x); achadas.push({ url: x, origem }); } catch { } };
@@ -380,6 +385,9 @@ export default {
         /* 7.13: conta ao aplicativo se a página existe e para onde ela foi (endereço inventado costuma cair na página inicial ou na busca do site) */
         const fim = r.url || p, mlFim = /mercadoli[vb]re/.test(fim), okP = r.ok && ehPagina(fim) && (!mlFim || /ML[A-Z]-?\d{6,}/i.test(fim)) && !/\/(?:busca|search|s)\?|lista\.mercadoli/i.test(fim); pinfo.push({ u: p, final: fim, ok: okP });
         if (!r.ok || !okP) return; const h = (await r.text()).slice(0, 600000), base = r.url || p, host = new URL(base).hostname.replace(/^www\./, '');
+        /* 7.14: a página precisa ser do produto pesquisado — o título (og:title / <title> / h1) tem que trazer o modelo */
+        if (qRel) { const tit = [(/<meta[^>]+property=["']og:title["'][^>]*content=["']([^"']+)["']/i.exec(h) || [])[1], (/<title[^>]*>([^<]{3,300})<\/title>/i.exec(h) || [])[1], (/<h1[^>]*>([\s\S]{3,400}?)<\/h1>/i.exec(h) || [])[1]].filter(Boolean).join(' ').replace(/<[^>]+>/g, ' ');
+          if (!qRel(tit, '', fim)) { const pi = pinfo.find(x => x.u === p); if (pi) { pi.ok = false; pi.outro = tit.replace(/\s+/g, ' ').trim().slice(0, 120); } return; } }
         for (const m of h.matchAll(/<meta[^>]+(?:property|name)=["'](?:og:image(?::secure_url)?|twitter:image(?::src)?)["'][^>]*>/gi)) { const c = /content=["']([^"']+)["']/i.exec(m[0]); if (c) add(c[1], base, host); }
         for (const m of h.matchAll(/<meta[^>]+content=["']([^"']+)["'][^>]+(?:property|name)=["'](?:og:image|twitter:image)["']/gi)) add(m[1], base, host);
         /* 7.13: Mercado Livre — todas as fotos da galeria do anúncio (cada foto uma vez, no tamanho grande “-O”) */
@@ -389,7 +397,10 @@ export default {
         for (const m of h.matchAll(/<script[^>]+application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)) { try { const pega = o => { if (!o || typeof o !== 'object') return; if (Array.isArray(o)) return o.forEach(pega); if (/Product/i.test(String(o['@type'] || ''))) { const of = [].concat(o.offers || []); for (const f of of) { if (!f) continue; preco(f.price != null ? f.price : f.lowPrice, f.priceCurrency, host, base); } const im = o.image; (Array.isArray(im) ? im : [im]).slice(0, 6).forEach(i => add(typeof i === 'string' ? i : i && (i.url || i.contentUrl), base, host)); } if (o['@graph']) pega(o['@graph']); }; pega(JSON.parse(m[1].trim())); } catch { } }
         if (!precos.some(x => x.loja === host)) { const a = /<meta[^>]+(?:property|itemprop)=["'](?:product:price:amount|og:price:amount|price)["'][^>]*content=["']([^"']+)["']/i.exec(h) || /<meta[^>]+content=["']([^"']+)["'][^>]+(?:property|itemprop)=["'](?:product:price:amount|og:price:amount|price)["']/i.exec(h); if (a) preco(a[1], '', host, base); }
       } catch { } }));
-      return json({ imagens: achadas.slice(0, 16), precos: precos.slice(0, 8), paginas: pinfo });
+      /* 7.14: busca de imagens pelo nome/modelo quando as páginas não deram fotos suficientes */
+      const q = String(b.q || '').replace(/\s+/g, ' ').trim().slice(0, 120); let busca = '';
+      if (q.length >= 3 && achadas.length < 4) { try { const R = await imgBuscar(q, UA, comTempo); busca = R.fonte; for (const x of R.L) { if (achadas.length >= 16) break; add(x.url, undefined, x.origem || 'busca de imagens'); } } catch (e) { busca = 'falhou: ' + (e && e.message || e); } }
+      return json({ imagens: achadas.slice(0, 16), precos: precos.slice(0, 8), paginas: pinfo, busca });
     }
 
     // 7.6 — Laudo pela empresa parceira: link para quem vai CONSERTAR preencher diagnóstico, solução, peças/serviços com valores e prazo.
@@ -619,3 +630,31 @@ export default {
     });
   }
 };
+
+/* 7.14: busca de imagens do produto pelo nome/modelo. Bing Imagens (cada resultado traz murl = foto, purl = página, t = título);
+   se falhar, DuckDuckGo Imagens. Só fica a imagem cujo título/foto/página traz o código do modelo (palavra com letra e número, ex.: SD-638D);
+   sem código no nome, pelo menos metade das palavras do nome precisam estar no título. */
+function imgRelevante(q) {
+  const nz = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  const pal = nz(q).split(/[^a-z0-9-]+/).filter(Boolean);
+  const cods = [...new Set(pal.filter(w => /[a-z]/.test(w) && /\d/.test(w) && w.replace(/-/g, '').length >= 3).map(w => w.replace(/-/g, '')))];
+  const fortes = pal.filter(w => w.length >= 4 && !/^(com|para|sem|tipo|modelo|produto)$/.test(w));
+  return (titulo, url, pag) => { const t = nz(titulo) + ' ' + nz(decodeURIComponent(String(url || ''))) + ' ' + nz(decodeURIComponent(String(pag || ''))), tj = t.replace(/[^a-z0-9]/g, '');
+    if (cods.length) return cods.some(c => tj.includes(c));
+    if (!fortes.length) return false; return fortes.filter(w => t.includes(w)).length >= Math.ceil(fortes.length / 2); };
+}
+function imgDeBing(h) {
+  const L = []; const des = s => s.replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+  for (const m of h.matchAll(/\sm=("|')(\{[^"']*?murl[^"']*?\})\1/g)) { try { const o = JSON.parse(des(m[2])); if (o && o.murl) L.push({ url: o.murl, pag: o.purl || '', titulo: o.t || o.desc || '' }); } catch { } }
+  return L;
+}
+async function imgBuscar(q, UA, comTempo) {
+  const ok = imgRelevante(q), dom = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
+  const filtra = L => { const vistos = new Set(), R = []; for (const x of L) { if (!/^https:\/\//i.test(x.url) || /\.(svg|gif)(\?|$)/i.test(x.url) || vistos.has(x.url) || !ok(x.titulo, x.url, x.pag)) continue; vistos.add(x.url); R.push({ url: x.url, origem: dom(x.pag) || dom(x.url) }); if (R.length >= 12) break; } return R; };
+  try { const r = await comTempo(fetch('https://www.bing.com/images/search?q=' + encodeURIComponent(q) + '&form=HDRSC2&first=1&setlang=pt-BR&cc=BR', { headers: { ...UA, Accept: 'text/html' } }), 9000);
+    if (r.ok) { const R = filtra(imgDeBing(await r.text())); if (R.length) return { fonte: 'bing', L: R }; } } catch { }
+  try { const p = await comTempo(fetch('https://duckduckgo.com/?q=' + encodeURIComponent(q) + '&iax=images&ia=images', { headers: { ...UA, Accept: 'text/html' } }), 8000); const h = await p.text(); const v = /vqd=["']?([\d-]+)["']?/.exec(h);
+    if (v) { const j = await comTempo(fetch('https://duckduckgo.com/i.js?l=br-pt&o=json&q=' + encodeURIComponent(q) + '&vqd=' + v[1] + '&f=,,,,,&p=1', { headers: { ...UA, Accept: 'application/json', Referer: 'https://duckduckgo.com/' } }), 8000).then(x => x.json()).catch(() => null);
+      const R = filtra(((j && j.results) || []).map(x => ({ url: x.image, pag: x.url, titulo: x.title }))); if (R.length) return { fonte: 'duckduckgo', L: R }; } } catch { }
+  return { fonte: 'nada', L: [] };
+}
