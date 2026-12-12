@@ -2871,10 +2871,10 @@ function avisoSemNuvem() {
 /* Versão: APP_VER é o número que aparece para as pessoas (uma versão por dia de atualizações: 15/10 = 1 … 01/11 = 12).
    APP_BUILD sobe a cada publicação e é o que os aparelhos comparam para baixar a versão nova.
    Compatibilidade com aparelhos que ainda estão nas versões antigas (que procuram o texto "const APP_VER = número;"): const APP_VER = 99999; */
-const APP_VER = 44, APP_BUILD = 645;
+const APP_VER = 44, APP_BUILD = 646;
 /* v415: número que as pessoas veem = versão do DIA + ponto + nº da atualização do dia (ex.: 18.1, 18.2…; no dia seguinte 19.1).
    APP_BUILD continua só por dentro (os aparelhos comparam por ele para baixar a versão nova). */
-const APP_SUB = 3, APP_ROT = APP_VER + '.' + APP_SUB;
+const APP_SUB = 4, APP_ROT = APP_VER + '.' + APP_SUB;
 /* 39.15: regra do aplicativo — ao entrar num campo de texto ou número, o cursor vai para o FIM do que já está escrito (depois do último caractere), e não no começo nem selecionando tudo */
 document.addEventListener('focusin', e => { const t = e.target; if (!t || !t.matches || !t.matches('input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=button]):not([type=submit]):not([type=date]):not([type=hidden]):not([type=range]):not([type=color]):not([type=time]), textarea')) return;
   setTimeout(() => { if (document.activeElement !== t) return; try { const n = (t.value || '').length; t.setSelectionRange(n, n); } catch { } }, 0); }, true);
@@ -15144,7 +15144,7 @@ async function pontePesq(a) { if (!buscaOk()) return null; a = a || {}; const av
   av(`Pesquisando na internet sem IA: “${q.slice(0, 60)}”…`);
   let r = null; try { r = await buscaSemIA('busca', { q }); } catch (e) { r = null; }
   const achou = !!(r && r.produto && r.produto.nome); PONTE_ULT.q = k; PONTE_ULT.t = Date.now(); PONTE_ULT.achou = achou;
-  return achou ? { ...r.produto, precos: r.precos || [], imagens: r.imagens || [], _fontes: (r.paginas || []).map(x => ({ url: x.url })), _semIA: true } : null; }
+  return achou ? { ...r.produto, precos: r.precos || [], imagens: r.imagens || [], _fontes: (r.paginas || []).map(x => ({ url: x.url, titulo: x.nome || '' })), _semIA: true } : null; }
 { const _pb = prodBuscarIA; prodBuscarIA = async function (a) { const nv = Math.max(1, +((a && a.nivel) || 1)); if (nv === 1 && buscaOk() && !(a && (a._semPonte || a._semIA))) { const r = await pontePesq(a); if (r) return r; } return _pb.apply(this, arguments); }; }
 ACT['eq-busca-novo'] = el => { const u = window.EQ_ULT || { p: el && el.dataset.p }; if (!u || !u.o) { toast('Não há pesquisa para repetir: leia o código, tire a foto ou digite de novo.'); return; } if (el && el.dataset.errado) eqDesfazer(u.p); eqBusca(u.p, u.o, +(el && el.dataset.nivel) || u.nivel || 1); };
 /* 24.3: “Não é este?” tira da tela o que a pesquisa preencheu (tipo, marca e modelo voltam ao que estavam antes; o nº de série que você leu fica)
@@ -21322,14 +21322,16 @@ async function prodFotosOferecer(r, file) {
   if (file && /^image\//.test(file.type || 'image/')) pfeAdd({ file });
   if (r && r.nome && pfeNaoTem('', r.nome)) { pfeBarra(); return; } /* 25.6: produto que você disse que não é: nada dele entra (fotos nem preços) */
   const okU = u => /^https:\/\/[^\s"'<>]+$/i.test(String(u || '')) && !/\.(svg|gif)(\?|$)/i.test(u);
-  const ims = [...(Array.isArray(r && r.imagens) ? r.imagens : []), r && r.foto].filter(okU).slice(0, 8);
+  let ims = [...(Array.isArray(r && r.imagens) ? r.imagens : []), r && r.foto].filter(okU).slice(0, 8);
+  /* 44.4: resultado da ponte de busca: as fotos vêm misturadas de todas as páginas lidas — só valem se todas as páginas são deste produto; página de outro produto sai */
+  if (r && r._semIA && (r._fontes || []).length) { const ok = pfeRelevante([r.nome, r.modelo].filter(Boolean).join(' ')), todas = r._fontes.every(f => f && ok(f.titulo, f.url)); if (!todas) { ims = []; r = { ...r, _fontes: r._fontes.filter(f => f && ok(f.titulo, f.url)) }; if (r.fonte_url && !r._fontes.some(f => f.url === r.fonte_url)) r.fonte_url = ''; } }
   ims.forEach(url => { let o = ''; try { o = new URL(url).hostname.replace(/^www\./, ''); } catch { } pfeAdd({ url, origem: o, nomeRes: (r && r.nome) || '' }); });
   const pags = [r && r.fonte_url, ...((r && r._fontes) || []).map(f => f && f.url)].filter(okU).filter((u, i, a) => a.indexOf(u) === i).slice(0, 6);
   pprAdd(r && r.precos, (PFE && PFE.nivel) || (r && r._fontes ? 3 : 1));
   pags.forEach(u => { if (!PF_FONTES.includes(u)) PF_FONTES.push(u); }); PF_FONTES = PF_FONTES.slice(-6);
   /* 44.3: manda o nome/modelo junto — a ponte 7.14 confere se cada página é deste produto e, se as páginas não derem fotos, faz a busca de imagens */
   const q = [r && r.nome, r && r.modelo && !String(r.nome || '').includes(r.modelo) ? r.modelo : ''].filter(Boolean).join(' ').trim() || pfeQ(null);
-  await pfeAcharPaginas(pags, ims, P, q);
+  await pfeAcharPaginas(pags, ims, P, q && !(P.qFeitas || []).includes(q) ? q : (pags.length ? q : ''));
   if (PFE === P) P.fimBusca = true; pfeBarra();
 }
 /* v463: a pesquisa de preço fica SEMPRE à vista junto do custo e do preço — com a última pesquisa guardada (mínimo e máximo, loja e link)
@@ -21390,7 +21392,7 @@ setTimeout(() => { try { ACT_PERM['ppr-usar'] = 'produtos'; ACT_PERM['ppr-pesq']
 const PFE_OKU = u => /^https:\/\/[^\s"'<>]+$/i.test(String(u || '')) && !/\.(svg|gif)(\?|$)/i.test(u);
 async function pfeAcharPaginas(pags, ims, P, q) {
   if (!PFE_AG() || (!pags.length && !(ims || []).length && !q)) return 0; let n = 0;
-  try { const idToken = await firebase.auth().currentUser.getIdToken(); const x = await fetchT(agPonte() + '/img/achar?empresa=' + encodeURIComponent(EMP_COD), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sistema: (EMP_CFG || {}).sistema || 'informatica', idToken, paginas: pags, imagens: ims || [], ...(q ? { q } : {}) }) }, 30000); if (x.ok) { const j = await x.json(); try { (j.paginas || []).forEach(x => { if (x && x.u) FONTE_VER[x.u] = { ok: !!x.ok, final: x.final || '', outro: x.outro || '' }; }); PF_FONTES = PF_FONTES.filter(u => !(FONTE_VER[u] && FONTE_VER[u].ok === false)); fonteAtualizarLinks(); } catch { } if (PFE === P) pprAdd(j.precos, 'loja'); if (PFE === P) (j.imagens || []).forEach(m => { if (PFE_OKU(m.url)) { n++; pfeAdd({ url: m.url, origem: m.origem === 'pesquisa' ? '' : m.origem }); } }); } } catch { }
+  try { const idToken = await firebase.auth().currentUser.getIdToken(); const x = await fetchT(agPonte() + '/img/achar?empresa=' + encodeURIComponent(EMP_COD), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sistema: (EMP_CFG || {}).sistema || 'informatica', idToken, paginas: pags, imagens: ims || [], ...(q ? { q } : {}) }) }, 30000); if (x.ok) { const j = await x.json(); try { if (q) (P.qFeitas = P.qFeitas || []).push(q); if (q) pfeTrilha(P, `busca de imagens: ${j.busca === undefined ? 'a ponte da IA ainda é antiga (instale a 7.14)' : /^bing|^duck/.test(j.busca) ? 'respondeu (' + j.busca + ')' : j.busca === 'nada' ? 'nenhuma imagem deste produto' : 'falhou'}`); if (pags.length) pfeTrilha(P, `endereços conferidos: ${(j.paginas || []).filter(z => z && z.ok).length} de ${pags.length} são deste produto`); } catch { } try { (j.paginas || []).forEach(x => { if (x && x.u) FONTE_VER[x.u] = { ok: !!x.ok, final: x.final || '', outro: x.outro || '' }; }); PF_FONTES = PF_FONTES.filter(u => !(FONTE_VER[u] && FONTE_VER[u].ok === false)); fonteAtualizarLinks(); } catch { } if (PFE === P) pprAdd(j.precos, 'loja'); if (PFE === P) (j.imagens || []).forEach(m => { if (PFE_OKU(m.url)) { n++; pfeAdd({ url: m.url, origem: m.origem === 'pesquisa' ? '' : m.origem }); } }); } } catch { }
   /* 44.3: página que a ponte não conseguiu conferir (sem resposta, ponte antiga) não fica “conferindo” para sempre — conta como não confirmada */
   try { pags.forEach(u => { if (!FONTE_VER[u]) FONTE_VER[u] = { ok: false, final: '' }; }); fonteAtualizarLinks(); } catch { }
   return n;
@@ -21413,7 +21415,7 @@ setTimeout(() => { try { Object.assign(ACT_PERM, { 'pfe-abrir': 'produtos', 'pfe
 
 /* v405: produto já cadastrado (ou sem pesquisa): procura fotos pelo nome/marca/modelo, pelo código (barras/QR) ou pela foto que já está no cadastro */
 ACT['pfe-buscar'] = async (el, novo) => { novo = novo === true; /* 44.3: o toque no botão passa o evento como 2º valor — antes isso contava como “pesquisa nova” e pulava os endereços já conhecidos */
-  const P = pfeSessao(); if (!P) return; if (!(P.ov && P.ov.isConnected)) pfeAbrir(); else pfePintar();
+  const P = pfeSessao(); if (!P) return; P.trilha = []; P.qFeitas = []; P.lojasFeitas = []; if (!(P.ov && P.ov.isConnected)) pfeAbrir(); else pfePintar();
   try { const pn = document.getElementById('pfe-in'); if (pn) setTimeout(() => pn.scrollIntoView({ block: 'start', behavior: 'smooth' }), 60); } catch { } /* 44.2: o quadro das fotos aparece à vista (antes abria lá embaixo e parecia que o botão não fazia nada) */
   const o = junObj('pfe'); if (!Object.keys(o).length) { const d = P.ov && P.ov.querySelector('.pfe-fonte'); if (d) d.open = true; toast('Junte o nome, o código ou uma foto do produto e toque em Pesquisar.', 6000); return; }
   /* 44.3 (usuário): começa pelos endereços onde este produto JÁ foi achado — os do cadastro e os guardados na base da empresa (pelo nome, modelo e código);
@@ -21421,6 +21423,8 @@ ACT['pfe-buscar'] = async (el, novo) => { novo = novo === true; /* 44.3: o toque
   if (!novo && PFE_AG()) { const F = pfeFontesGuardadas(), q = pfeQ(o); P.erro = '';
     if (F.pags.length || F.ims.length || q) { P.busca = F.pags.length ? 'Procurando as fotos nos endereços onde este produto já foi achado e, se faltar, numa busca de imagens pelo nome…' : `Procurando imagens de “${q}” na internet…`; pfePintar();
       const n = await pfeAcharPaginas(F.pags, F.ims, P, q); if (PFE !== P) return; if (n) { P.busca = ''; P.fontesOk = !!F.pags.length; P.fimBusca = true; pfePintar(); pfeBarra(); return; } } }
+  /* 44.4: depois, a ponte de busca (pesquisa sem IA, abre as lojas como um navegador) — antes a busca de fotos ia direto para a IA */
+  if (!novo) { const n = await pfeViaBusca(P, pfeQ(o)); if (PFE !== P) return; if (n) { P.busca = ''; P.fimBusca = true; pfePintar(); pfeBarra(); return; } }
   return pfeBuscar(o, Math.max(1, Math.min(3, +(el && el.dataset && el.dataset.nivel) || 1)), true);
 };
 /* pesquisa das fotos: etapas 1-2-3, com Parar (igual à pesquisa da OS) */
@@ -21435,9 +21439,27 @@ async function pfeBuscar(o, nivel, novo) {
   /* 44.2: nada achado nas etapas sem internet: vai sozinha para a pesquisa com internet (etapa 3), que é onde as fotos aparecem */
   if (PFE === P && !P.erro && nivel < 3 && !P.c.some(c => c.ok !== false && !c.file) && !op.superada) { P.busca = `Nada achado na etapa ${nivel}. Procurando as fotos com a pesquisa na internet (etapa 3)…`; pfePintar(); return pfeBuscar(o, 3, novo); }
   /* 44.3: as etapas não trouxeram foto → busca de imagens pelo nome/modelo (ponte 7.14) antes de dizer que não achou */
-  if (PFE === P && !op.superada && P.erro !== 'Pesquisa parada.' && !P.c.some(c => c.ok !== false && !c.file) && PFE_AG()) { const q = pfeQ(o); if (q) { P.erro = ''; P.busca = `Procurando imagens de “${q}” na internet…`; pfePintar(); try { await pfeAcharPaginas([], [], P, q); } catch { } } }
-  if (PFE === P) { P.busca = ''; P.op = null; if (P.c.some(c => c.ok !== false && !c.file)) P.erro = ''; else if (!P.erro) P.erro = 'Não encontrei fotos deste produto na internet. Confira o nome ou tire a foto você mesmo.'; pfePintar(); }
+  if (PFE === P && !op.superada && P.erro !== 'Pesquisa parada.' && !P.c.some(c => c.ok !== false && !c.file) && PFE_AG()) { const q = pfeQ(o); if (q && !(P.qFeitas || []).includes(q)) { P.erro = ''; P.busca = `Procurando imagens de “${q}” na internet…`; pfePintar(); try { await pfeAcharPaginas([], [], P, q); } catch { } } if (q && PFE === P && !P.c.some(c => c.ok !== false && !c.file)) try { await pfeViaBusca(P, q); } catch { } }
+  if (PFE === P) { P.busca = ''; P.op = null; if (P.c.some(c => c.ok !== false && !c.file)) P.erro = ''; else if (!P.erro) P.erro = 'Não encontrei fotos deste produto na internet. Confira o nome ou tire a foto você mesmo.' + ((P.trilha || []).length ? ' Onde procurei: ' + [...new Set(P.trilha)].join(' · ') + '.' : ''); pfePintar(); }
 }
+/* 44.4: a página/foto é deste produto? O título precisa trazer o código do modelo (palavra com letra e número, ex.: SD-638D);
+   sem código no nome, pelo menos metade das palavras do nome. A mesma regra da ponte 7.14 (nada de foto de outro produto). */
+function pfeRelevante(q) { const pal = norm(q || '').split(/[^a-z0-9-]+/).filter(Boolean), cods = [...new Set(pal.filter(w => /[a-z]/.test(w) && /\d/.test(w) && w.replace(/-/g, '').length >= 3).map(w => w.replace(/-/g, '')))], fortes = pal.filter(w => w.length >= 4 && !/^(com|para|sem|tipo|modelo|produto)$/.test(w));
+  return (...txt) => { const t = norm(txt.map(x => { try { return decodeURIComponent(String(x || '')); } catch { return String(x || ''); } }).join(' ')), tj = t.replace(/[^a-z0-9]/g, ''); if (cods.length) return cods.some(c => tj.includes(c)); if (!fortes.length) return false; return fortes.filter(w => t.includes(w)).length >= Math.ceil(fortes.length / 2); }; }
+/* 44.4: fotos pela ponte de busca: só as páginas DESTE produto; as fotos da galeria saem delas pela ponte da IA (que confere de novo) */
+const pfeTrilha = (P, t) => { try { (P.trilha = P.trilha || []).push(t); } catch { } };
+async function pfeViaBusca(P, q) { if (!q || q.length < 3 || typeof buscaOk !== 'function' || !buscaOk()) return 0; if ((P.lojasFeitas || (P.lojasFeitas = [])).includes(q)) return 0; P.lojasFeitas.push(q); /* uma vez por busca (gasta crédito) */
+  P.erro = ''; P.busca = `Procurando “${q}” nas lojas da internet (pesquisa sem IA)…`; pfePintar();
+  let R = null; try { R = await buscaSemIA('busca', { q }, 40000); } catch { return 0; } if (PFE !== P || !R) return 0;
+  const ok = pfeRelevante(q), pags = [], add = u => { if (PFE_OKU(u) && !pags.includes(u)) pags.push(u); };
+  (R.paginas || []).filter(x => x && ok(x.nome, x.url)).forEach(x => add(x.url)); (R.resultados || []).filter(x => x && ok(x.titulo || x.title, x.url)).forEach(x => add(x.url));
+  const todasDele = (R.paginas || []).length > 0 && (R.paginas || []).every(x => x && ok(x.nome, x.url)), ims = todasDele ? (R.imagens || []).filter(PFE_OKU) : [];
+  try { if (R.precos && todasDele) pprAdd(R.precos, 'loja'); } catch { }
+  pfeTrilha(P, `lojas (pesquisa sem IA): ${(R.paginas || []).length} página${(R.paginas || []).length === 1 ? '' : 's'} lida${(R.paginas || []).length === 1 ? '' : 's'}, ${pags.length} deste produto`);
+  if (!pags.length && !ims.length) return 0;
+  P.busca = `Achei ${pags.length} página${pags.length === 1 ? '' : 's'} deste produto nas lojas. Pegando as fotos…`; pfePintar();
+  if (PFE_AG()) return await pfeAcharPaginas(pags.slice(0, 6), ims, P, q);
+  ims.forEach(url => { let o = ''; try { o = new URL(url).hostname.replace(/^www\./, ''); } catch { } pfeAdd({ url, origem: o }); }); return ims.length; }
 /* 44.3: endereços e fotos de onde os dados deste produto já vieram: cadastro (fontesWeb) + base da empresa (nome, modelo e código) */
 function pfeFontesGuardadas() { const pags = [], ims = [], okU = u => PFE_OKU(u), addP = u => { if (okU(u) && !pags.includes(u)) pags.push(u); }, addI = u => { if (okU(u) && !ims.includes(u)) ims.push(u); };
   try { PF_FONTES.forEach(addP); } catch { }
