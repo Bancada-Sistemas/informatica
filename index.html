@@ -867,7 +867,7 @@ body #modals .ov:has(>.sheet.ftc-sheet),body:not(.sem-op) #modals .ov:has(>.shee
 /* 27.7: deitado (paisagem) — a imagem ocupa a tela toda; os controles vão para as laterais, como na câmera do celular (opção B, padrão).
    Opção A (.ftc-barras): barras de cima e de baixo bem finas. */
 .ftc2-v video{object-fit:contain}
-@media (orientation:landscape) and (max-height:620px){
+@media (orientation:landscape) and (max-height:620px), (orientation:landscape) and (pointer:coarse) and (max-height:1000px){
   .ftc2-v{min-height:100dvh}
   .ftc2:not(.ftc-barras) .ftc2-top{right:auto;bottom:0;width:64px;flex-direction:column;justify-content:flex-start;padding:calc(env(safe-area-inset-top) + 10px) 8px 10px calc(env(safe-area-inset-left) + 8px);background:linear-gradient(90deg,rgba(0,0,0,.55),transparent)}
   .ftc2:not(.ftc-barras) .ftc2-n{flex:0 0 auto;writing-mode:vertical-rl;transform:rotate(180deg);font-size:.75rem;max-height:60dvh}
@@ -1312,7 +1312,27 @@ input.tem-x,textarea.tem-x{padding-right:calc(32px + var(--rv,0px))!important}
 .fe-sheet .sheet-b{flex:1 1 auto;min-height:0}
 .fe-sheet .fe-area{position:relative}
 /* 27.7: previsão e prioridade lado a lado; a média de dias embaixo, de canto a canto */
-.fg.os-fim>.os-prev-med{grid-column:1/-1;display:block;margin:-4px 0 2px;font-size:.8rem;line-height:1.3;order:2}.fg.os-fim>*:has(#os-pri){order:2!important}.fg.os-fim>*:has(#os-tec){order:3!important}.os-fim .os-prev-med:empty{display:none}.jun-tp{border:1px solid var(--line);background:var(--bg);color:inherit;border-radius:999px;padding:1px 7px;font-size:.72rem;cursor:pointer;margin-right:3px}.fe-vzb{position:absolute;top:8px;right:8px;display:flex;gap:2px;background:rgba(0,0,0,.55);border-radius:999px;padding:3px;z-index:2}.fe-vzb button{background:none;border:0;color:#fff;min-width:38px;height:36px;border-radius:999px;font-size:1.15rem;font-weight:700;cursor:pointer}.fe-vzb #fe-vzv{font-size:.78rem;min-width:50px}.fe-vzb button:active{background:rgba(255,255,255,.2)}.fe-sheet .fe-dica{position:absolute;left:8px;right:8px;bottom:6px;margin:0;font-size:.72rem;color:#fff;background:rgba(0,0,0,.5);border-radius:8px;padding:3px 8px;pointer-events:none;text-align:center}
+.fg.os-fim>.os-prev-med{grid-column:1/-1;display:block;margin:-4px 0 2px;font-size:.8rem;line-height:1.3;order:2}.fg.os-fim>*:has(#os-pri){order:2!important}.fg.os-fim>*:has(#os-tec){order:3!important}.os-fim .os-prev-med:empty{display:none}.jun-tp{border:1px solid var(--line);background:var(--bg);color:inherit;border-radius:999px;padding:1px 7px;font-size:.72rem;cursor:pointer;margin-right:3px}.fe-vzb{position:absolute;top:8px;right:8px;display:flex;gap:2px;background:rgba(0,0,0,.55);border-radius:999px;padding:3px;z-index:2}
+/* 44.1: editor de foto com o celular DEITADO — ferramentas e botões numa coluna à esquerda, a foto ocupa todo o resto da tela (antes: 2 faixas em cima, 1 embaixo e a foto pequena) */
+@media (orientation:landscape) and (max-height:560px), (orientation:landscape) and (pointer:coarse) and (max-height:1000px){ /* 44.1: celular deitado de qualquer tamanho — ferramentas ao lado e a foto ocupando o resto da tela */
+html body #modals .ov:has(>.sheet.fe-sheet),html body:not(.sem-op) #modals .ov:has(>.sheet.fe-sheet){inset:0!important;top:0!important;bottom:0!important;padding:0!important;z-index:95}
+html body #modals .ov>.sheet.fe-sheet{display:grid!important;grid-template-columns:minmax(176px,220px) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;width:100vw!important;height:100dvh!important;max-height:100dvh!important;margin:0!important;padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+.fe-sheet .sheet-h{grid-column:1;grid-row:1;display:flex;flex-direction:column;flex-wrap:nowrap!important;align-items:stretch!important;justify-content:flex-start;overflow-y:auto;overflow-x:hidden;border-right:1px solid var(--line);border-bottom:0!important;padding:6px!important;gap:6px!important;min-height:0}
+.fe-sheet .sheet-h h2{display:none}
+.fe-sheet .sheet-h>[data-act="close"]{order:-1;align-self:flex-end;min-height:34px;padding:4px 10px}
+.fe-sheet .fe-hbar{flex:none!important;flex-direction:column!important;align-items:stretch!important;gap:6px!important}
+.fe-sheet .fe-tools{flex-direction:column!important;align-items:stretch!important}
+.fe-sheet .fe-tools .fe-tool{display:grid!important;grid-template-columns:1fr 1fr;gap:4px!important}
+.fe-sheet .fe-tools .fe-tool button{padding:6px 4px!important;font-size:.78rem!important;white-space:nowrap;justify-content:center}
+.fe-sheet .fe-acoes{display:grid!important;grid-template-columns:1fr 1fr;gap:4px!important}
+.fe-sheet .fe-acoes .btn{padding:6px 4px!important}
+.fe-sheet .sheet-b{grid-column:2;grid-row:1/3;padding:4px!important;gap:4px!important;min-height:0}
+.fe-sheet .fe-area{border-radius:6px;padding:4px}
+.fe-sheet .fe-dica{display:none}
+.fe-sheet .fe-baixo-d>summary{font-size:.76rem;padding:2px 0}
+.fe-sheet .sheet-f{grid-column:1;grid-row:2;flex-direction:column!important;flex-wrap:nowrap!important;align-items:stretch!important;gap:6px!important;padding:6px!important;border-top:1px solid var(--line);border-right:1px solid var(--line)}
+.fe-sheet .sheet-f .btn{margin:0!important;justify-content:center;min-height:38px;padding:6px 8px;font-size:.85rem}
+}.fe-vzb button{background:none;border:0;color:#fff;min-width:38px;height:36px;border-radius:999px;font-size:1.15rem;font-weight:700;cursor:pointer}.fe-vzb #fe-vzv{font-size:.78rem;min-width:50px}.fe-vzb button:active{background:rgba(255,255,255,.2)}.fe-sheet .fe-dica{position:absolute;left:8px;right:8px;bottom:6px;margin:0;font-size:.72rem;color:#fff;background:rgba(0,0,0,.5);border-radius:8px;padding:3px 8px;pointer-events:none;text-align:center}
 .fe-sheet .fe-baixo-d{flex:none;font-size:.85rem}.fe-sheet .fe-baixo-d>summary{cursor:pointer;color:var(--muted);padding:2px 4px;text-align:center}.fe-sheet .fe-area{min-height:60dvh}.fe-sheet .fe-area canvas{touch-action:none}
 .fe-sheet .fe-baixo{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:flex-end;justify-content:center;flex:none}
 .fe-sheet .fe-baixo .fe-linha{margin:0}.fe-sheet .fe-baixo .fe-linha .btn,.fe-sheet .fe-baixo .seg button{padding:4px 8px;font-size:.78rem}
@@ -1371,7 +1391,7 @@ div.f.ei-sig{display:flex;flex-direction:column;gap:4px;font-size:.8rem;font-wei
 .sheet.fe-sheet{height:calc(var(--vvh,100dvh) - var(--kbx,0px))!important;max-height:calc(var(--vvh,100dvh) - var(--kbx,0px))!important}
 @media (min-width:1100px){.sheet.xl{max-height:calc(var(--vvh,100dvh) - 4px)!important}.sheet.xl .xl-c{gap:6px}}
 /* toque (tablet/celular): a rolagem das janelas continua para a página do Claude quando chega ao fim — assim dá para ver o rodapé e os botões mesmo quando a tela do Claude é maior que a área visível */
-@media (pointer:coarse){.ov,.sheet-b,.sheet.full .sheet-b{overscroll-behavior:auto!important}}
+@media (pointer:coarse){.ov,.sheet-b,.sheet.full .sheet-b,textarea{overscroll-behavior:auto!important}}
 .sheet.full{height:calc(var(--vvh,100dvh) - var(--kbx,0px))!important;max-height:calc(var(--vvh,100dvh) - var(--kbx,0px))!important}
 html.jan-aberta,html.jan-aberta body{overflow:hidden!important;overscroll-behavior:none!important}
 /* entrada (usuário + senha) e funcionários */
@@ -2836,10 +2856,10 @@ function avisoSemNuvem() {
 /* Versão: APP_VER é o número que aparece para as pessoas (uma versão por dia de atualizações: 15/10 = 1 … 01/11 = 12).
    APP_BUILD sobe a cada publicação e é o que os aparelhos comparam para baixar a versão nova.
    Compatibilidade com aparelhos que ainda estão nas versões antigas (que procuram o texto "const APP_VER = número;"): const APP_VER = 99999; */
-const APP_VER = 43, APP_BUILD = 642;
+const APP_VER = 44, APP_BUILD = 643;
 /* v415: número que as pessoas veem = versão do DIA + ponto + nº da atualização do dia (ex.: 18.1, 18.2…; no dia seguinte 19.1).
    APP_BUILD continua só por dentro (os aparelhos comparam por ele para baixar a versão nova). */
-const APP_SUB = 11, APP_ROT = APP_VER + '.' + APP_SUB;
+const APP_SUB = 1, APP_ROT = APP_VER + '.' + APP_SUB;
 /* 39.15: regra do aplicativo — ao entrar num campo de texto ou número, o cursor vai para o FIM do que já está escrito (depois do último caractere), e não no começo nem selecionando tudo */
 document.addEventListener('focusin', e => { const t = e.target; if (!t || !t.matches || !t.matches('input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=button]):not([type=submit]):not([type=date]):not([type=hidden]):not([type=range]):not([type=color]):not([type=time]), textarea')) return;
   setTimeout(() => { if (document.activeElement !== t) return; try { const n = (t.value || '').length; t.setSelectionRange(n, n); } catch { } }, 0); }, true);
@@ -4309,6 +4329,9 @@ function feDraw() {
     /* dentro do quadro, o que sobra em volta da foto sai branco na foto salva */
     g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.fillStyle = '#fff'; g.fillRect(x, y, w, h); g.drawImage(b, ix, iy, iw, ih); g.restore();
     g.strokeStyle = '#3DC496'; g.lineWidth = Math.max(2, cv.width / 300); g.strokeRect(x, y, w, h);
+    if (FE.tool === 'crop' && !FE.prop) { /* alças para puxar as bordas e os cantos */ const dpr2 = Math.min(2, window.devicePixelRatio || 1), qq = Math.round(16 * dpr2);
+      g.fillStyle = '#fff'; g.strokeStyle = '#3DC496'; g.lineWidth = Math.max(2, cv.width / 400);
+      [[x, y], [x + w / 2, y], [x + w, y], [x, y + h / 2], [x + w, y + h / 2], [x, y + h], [x + w / 2, y + h], [x + w, y + h]].forEach(([hx, hy]) => { g.fillRect(hx - qq / 2, hy - qq / 2, qq, qq); g.strokeRect(hx - qq / 2, hy - qq / 2, qq, qq); }); }
   }
   const zv = $('#fe-zv'); if (zv) zv.textContent = Math.round((FE.zoom || 1) * 100) + '%'; const vzv = $('#fe-vzv'); if (vzv) vzv.textContent = Math.round((FE.vz || 1) * 100) + '%';
   if (area) area.classList.toggle('mover', FE.tool === 'mover');
@@ -4339,9 +4362,17 @@ function feCropProp(a, p) {
   return { x: sx > 0 ? a.x : a.x - w, y: sy > 0 ? a.y : a.y - h, w, h };
 }
 const fePos = e => { const cv = $('#fe-cv'), r = cv.getBoundingClientRect(), V = FE.Vd || feView(), px = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), py = Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)); return { x: V.x + px * V.w, y: V.y + py * V.h }; };
-const FE_DICAS = { crop: 'Um dedo marca o recorte; dois dedos aproximam ou afastam (não precisa trocar de ferramenta). Arraste para marcar a parte que fica. Depois, arraste DENTRO do recorte para recortar de novo (um recorte dentro do outro) — a tela aproxima a cada recorte. Fora do recorte marca outro do zero. Para mover a foto, use ✋ Mover; Desfazer volta um recorte.', lapis: 'Desenhe sobre a foto para marcar ou sinalizar.', circulo: 'Arraste para circular uma área.', seta: 'Arraste do início até a ponta da seta.', mover: 'Afaste ou junte dois dedos (ou a rodinha do mouse) para ampliar e arraste para olhar a foto. Quando quiser cortar, toque em ✂ Recortar.' };
+const FE_DICAS = { crop: 'Puxe as BORDAS ou os CANTOS (quadradinhos brancos) para aumentar ou diminuir o recorte. Um dedo marca o recorte; dois dedos aproximam ou afastam (não precisa trocar de ferramenta). Arraste para marcar a parte que fica. Depois, arraste DENTRO do recorte para recortar de novo (um recorte dentro do outro) — a tela aproxima a cada recorte. Fora do recorte marca outro do zero. Para mover a foto, use ✋ Mover; Desfazer volta um recorte.', lapis: 'Desenhe sobre a foto para marcar ou sinalizar.', circulo: 'Arraste para circular uma área.', seta: 'Arraste do início até a ponta da seta.', mover: 'Afaste ou junte dois dedos (ou a rodinha do mouse) para ampliar e arraste para olhar a foto. Quando quiser cortar, toque em ✂ Recortar.' };
+/* 44.1: no Recortar (livre), puxar as BORDAS ou os CANTOS do recorte com o dedo aumenta ou diminui a área (quadradinhos nos cantos e no meio dos lados) */
+function feBordaEm(e) { const c = FE.crop; if (FE.tool !== 'crop' || FE.prop || !c || !(c.w > .01 && c.h > .01)) return null; const cv = $('#fe-cv'), r = cv.getBoundingClientRect(), V = FE.Vd || feView();
+  const X = v => r.left + (v - V.x) / V.w * r.width, Y = v => r.top + (v - V.y) / V.h * r.height, xl = X(c.x), xr = X(c.x + c.w), yt = Y(c.y), yb = Y(c.y + c.h), tol = e.pointerType === 'mouse' ? 12 : 26;
+  const dentroY = e.clientY > yt - tol && e.clientY < yb + tol, dentroX = e.clientX > xl - tol && e.clientX < xr + tol;
+  const B = { L: dentroY && Math.abs(e.clientX - xl) < tol, R: dentroY && Math.abs(e.clientX - xr) < tol, T: dentroX && Math.abs(e.clientY - yt) < tol, B: dentroX && Math.abs(e.clientY - yb) < tol };
+  if (B.L && B.R) { if (Math.abs(e.clientX - xl) < Math.abs(e.clientX - xr)) B.R = false; else B.L = false; } if (B.T && B.B) { if (Math.abs(e.clientY - yt) < Math.abs(e.clientY - yb)) B.B = false; else B.T = false; }
+  return B.L || B.R || B.T || B.B ? B : null; }
 document.addEventListener('pointerdown', e => {
   if (e.target.id !== 'fe-cv') return; e.preventDefault(); try { e.target.setPointerCapture(e.pointerId); } catch { }
+  const bd = feBordaEm(e); if (bd) { FE.antes = feEstado(); FE.Vfix = FE.Vd || feView(); FE.rs = { ...bd, c0: { ...FE.crop } }; FE.drag = fePos(e); return; }
   const p = fePos(e), c = FE.crop; FE.antes = feEstado(); FE.mov = null; FE.pan = null;
   const dentro = c && c.w > .01 && p.x >= c.x && p.x <= c.x + c.w && p.y >= c.y && p.y <= c.y + c.h;
   if (FE.tool === 'mover' || (FE.tool === 'crop' && c && FE.prop)) { /* 36.2: no Recortar (sem formato fixo), arrastar DENTRO do recorte faz um recorte novo dentro dele (recorte em cima de recorte); mover a foto é no ✋ Mover */
@@ -4354,6 +4385,10 @@ document.addEventListener('pointerdown', e => {
 });
 document.addEventListener('pointermove', e => {
   if (!FE.drag || e.target.id !== 'fe-cv') return;
+  if (FE.rs) { const R = FE.rs, c0 = R.c0, V = FE.Vfix || FE.Vd || feView(), cv = $('#fe-cv'), r = cv.getBoundingClientRect(), px = V.x + (e.clientX - r.left) / r.width * V.w, py = V.y + (e.clientY - r.top) / r.height * V.h, mn = .03;
+    let x1 = c0.x, x2 = c0.x + c0.w, y1 = c0.y, y2 = c0.y + c0.h;
+    if (R.L) x1 = Math.max(0, Math.min(px, x2 - mn)); if (R.R) x2 = Math.min(1, Math.max(px, x1 + mn)); if (R.T) y1 = Math.max(0, Math.min(py, y2 - mn)); if (R.B) y2 = Math.min(1, Math.max(py, y1 + mn));
+    FE.crop = { x: x1, y: y1, w: x2 - x1, h: y2 - y1 }; feDraw(); return; }
   if (FE.pan) { const P = FE.pan, c = P.c0; FE.crop = { ...c, x: feLim(c.x - (e.clientX - P.sx) * P.kx, c.w), y: feLim(c.y - (e.clientY - P.sy) * P.ky, c.h) }; feDraw(); return; }
   const p = fePos(e), a = FE.drag;
   if (FE.tool === 'crop' && FE.prop) FE.crop = feCropProp(a, p);
@@ -4362,7 +4397,8 @@ document.addEventListener('pointermove', e => {
   feDraw();
 });
 document.addEventListener('pointerup', () => {
-  if (!FE.drag) return; FE.drag = null; const pan = FE.pan; FE.pan = null; FE.Vfix = null;
+  if (!FE.drag) return; if (FE.rs) { FE.drag = null; FE.rs = null; FE.Vfix = null; if (FE.antes && FE.antes !== feEstado()) feGuardar(FE.antes); FE.antes = null; feDraw(); return; }
+  FE.drag = null; const pan = FE.pan; FE.pan = null; FE.Vfix = null;
   if (FE.tool === 'crop' && !pan) { if (!FE.crop || FE.crop.w < .015 || FE.crop.h < .015) FE.crop = FE.cropAnt || null; FE.cropAnt = null; FE.cropDentro = false; FE.zoom = 1; if (!FE.crop) feCropMax(); }
   else if (FE.tmp) { FE.strokes.push(FE.tmp); FE.tmp = null; }
   if (FE.antes && FE.antes !== feEstado()) feGuardar(FE.antes); FE.antes = null;
@@ -14571,7 +14607,7 @@ document.addEventListener('input', e => {
 
 /* v357: identifica o produto (foto, código de barras, QR Code ou texto) e busca as características na internet:
    primeiro no site do fabricante; se não achar, nas lojas que vendem o produto */
-const PROD_IA_JSON = '{"nome": "nome comercial curto em português, com modelo/capacidade", "marca": "", "modelo": "", "categoria": "categoria geral (ex.: Impressoras, Monitores, Notebooks, Memória RAM, Cabos e adaptadores, Periféricos)", "subcategoria": "", "cor": "", "voltagem": "", "tamanho": "tamanho, polegadas ou capacidade", "peso": "", "material": "", "ficha": {"chave": "valor"} (ficha técnica do fabricante deste modelo: use como chaves os nomes das características do tipo do produto, como Processador, Memória RAM, Armazenamento, Placa de vídeo, Tamanho da tela, Bateria, Peso, Resolução, Tipo de painel, Taxa de atualização, Tensão, Potência, Capacidade, Padrão Wi-Fi, Velocidade, Bandas, Portas, Cor, Volume (ml), Rendimento (páginas), Impressoras compatíveis, Tipo de impressora, Funções, Rolo térmico, Rolo adesivo, Cor da fita (ribbon), Largura da fita (mm), Comprimento da fita (m), Compatível com; inclua também outras características que o produto tiver; não invente), "garantia": "garantia do fabricante", "compativel": "modelos compatíveis, se for peça ou suprimento", "caracteristicas": "principais especificações técnicas, uma por linha (Item: valor)", "codigo_barras": "EAN/GTIN se encontrar", "tipo": "produto ou servico", "fonte": "nome do site de onde vieram os dados", "fonte_url": "endereço da página", "confianca": "alta, media ou baixa"}';
+const PROD_IA_JSON = '{"nome": "nome comercial curto em português, com modelo/capacidade", "marca": "", "modelo": "", "categoria": "categoria geral (ex.: Impressoras, Monitores, Notebooks, Memória RAM, Cabos e adaptadores, Periféricos)", "subcategoria": "", "cor": "", "voltagem": "", "tamanho": "tamanho, polegadas ou capacidade", "peso": "", "material": "", "ficha": {"chave": "valor"} (ficha técnica do fabricante deste modelo: use como chaves os nomes das características do tipo do produto, como Processador, Memória RAM, Armazenamento, Placa de vídeo, Tamanho da tela, Bateria, Peso, Resolução, Tipo de painel, Taxa de atualização, Tensão, Potência, Capacidade, Padrão Wi-Fi, Velocidade, Bandas, Portas, Cor, Volume (ml), Rendimento (páginas), Impressoras compatíveis, Tipo de impressora, Funções, Rolo térmico, Rolo adesivo, Cor da fita (ribbon), Largura da fita (mm), Comprimento da fita (m), Compatível com; inclua também outras características que o produto tiver; não invente), "garantia": "garantia do fabricante", "compativel": "modelos compatíveis, se for peça ou suprimento", "caracteristicas": "principais especificações técnicas, uma por linha (Item: valor)", "codigo_barras": "EAN/GTIN se encontrar", "tipo": "produto ou servico", "fonte": "nome do site de onde vieram os dados", "fonte_url": "endereço COMPLETO da página DO PRODUTO onde os dados foram achados (o link do anúncio ou da ficha do produto, NÃO a página inicial do site)", "confianca": "alta, media ou baixa"}';
 /* v17: três níveis de pesquisa — 1 rápida (a IA pensa pouco, sem pesquisar na internet), 2 aprofundada (pensa mais),
    3 a mais aprofundada (pensa mais e pesquisa no Google, quando a chave permite). A pessoa escolhe passar ao próximo nível ou parar. */
 let IA_NIVEL = 1;
@@ -14626,11 +14662,25 @@ function prodAplicarIA(r, forcar) {
   const cb = String(r.codigo_barras || '').replace(/\D/g, ''); if (cb.length >= 8 && cb.length <= 14) { const c = $('#p-cod'); if (c && (!c.value.trim() || c.value === c.dataset.auto)) { c.value = cb; c.dataset.auto = cb; feitos.push('código de barras'); } }
   return feitos;
 }
+/* 44.1: o link da fonte vai para a PÁGINA do produto que a pesquisa achou (a mais específica entre as achadas); se só houver a página inicial
+   do site (ex.: mercadolivre.com.br), vai para a busca daquele produto dentro do site — nunca para a página inicial */
+/* 44.1: no Mercado Livre só é página de produto o endereço com o código do anúncio (MLB…); e a ponte confere se a página existe e para onde
+   ela vai (endereço inventado cai na página inicial ou na busca) — o que ela disser vale (FONTE_VER) */
+const FONTE_VER = {};
+function urlPagina(u) { try { const v = FONTE_VER[u]; if (v) return !!v.ok; const x = new URL(u); if (!/^https?:$/.test(x.protocol)) return false; if (/mercadoli[vb]re/.test(x.hostname)) return /ML[A-Z]-?\d{6,}/i.test(x.pathname + x.search) && !/^lista\./.test(x.hostname); return (x.pathname.replace(/\/+$/, '').length > 1) || x.search.length > 3; } catch { return false; } }
+function urlFonte(r) { const L = [r && r.fonte_url, ...((r && r._fontes) || []).map(f => f && f.url)].filter(Boolean).map(String); const p = L.find(urlPagina); if (p) { const v = FONTE_VER[p]; return { url: v && v.ok && v.final ? v.final : p, busca: false }; }
+  const u0 = L[0]; if (!u0) return { url: '', busca: false }; let host = ''; try { host = new URL(u0).hostname.replace(/^www\./, ''); } catch { return { url: '', busca: false }; }
+  const q = [r.nome, r.modelo && !String(r.nome || '').includes(r.modelo) ? r.modelo : ''].filter(Boolean).join(' ').trim(); if (!q) return { url: u0, busca: false };
+  const slug = norm(q).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''), e = encodeURIComponent(q);
+  const url = /mercadoli[vb]re/.test(host) ? `https://lista.mercadolivre.com.br/${slug}` : /amazon\./.test(host) ? `https://www.amazon.com.br/s?k=${e}` : /magazineluiza|magalu/.test(host) ? `https://www.magazineluiza.com.br/busca/${e}/` : /shopee/.test(host) ? `https://shopee.com.br/search?keyword=${e}` : /kabum/.test(host) ? `https://www.kabum.com.br/busca/${slug}` : /aliexpress/.test(host) ? `https://pt.aliexpress.com/w/wholesale-${slug}.html` : `https://www.google.com/search?q=${encodeURIComponent('site:' + host + ' ' + q)}`;
+  return { url, busca: true }; }
 function prodIAResumo(r, feitos) {
-  const f = (r._fontes || [])[0], fonte = r.fonte_url || (f && f.url) || '', nomeF = r.fonte || (f && f.titulo) || '';
+  const f = (r._fontes || [])[0], uf = urlFonte(r), fonte = uf.url, nomeF = (r.fonte || (f && f.titulo) || '') + (uf.busca ? ' (busca deste produto no site — a pesquisa não trouxe o endereço exato da página)' : '');
   return `<span class="grow"><b>${r.nome ? 'Encontrado: ' + esc(r.nome) : 'Produto identificado'}</b>${r.marca ? ' · ' + esc(r.marca) : ''}${r.confianca === 'baixa' ? ' <b>(pouca certeza — confira)</b>' : ''}. ${feitos.length ? 'Preenchido: ' + esc(feitos.join(', ')) + '.' : 'Os campos já estavam preenchidos.'}${nomeF ? ` Fonte: ${fonte ? `<a href="${esc(fonte)}" target="_blank" rel="noopener">${esc(nomeF)}</a>` : esc(nomeF)}.` : ''}${r._base ? ` <b>Da base da empresa</b>${r.origem ? ' (' + esc(r.origem) + (r.at ? ' em ' + dBR(dayISO(r.at)) : '') + ')' : ''}, sem gastar créditos.` : ''} Confira antes de salvar.</span>${feitos.length < 4 ? '<button type="button" class="btn sm" data-act="p-ia-forcar">Usar todos os dados encontrados</button>' : ''}`;
 }
 let PROD_IA_ULT = null;
+/* depois que a ponte confere a página: o link “Fonte” do resultado passa a apontar para a página certa (ou para a busca do produto no site) */
+function fonteAtualizarLinks() { try { const r = PROD_IA_ULT; if (!r) return; const uf = urlFonte(r); document.querySelectorAll('#p-busca a[target="_blank"]').forEach(a => { if (a.closest('.busca-nao')) return; if (uf.url && a.href !== uf.url) { a.href = uf.url; if (uf.busca && !/busca deste produto/.test(a.textContent)) a.textContent += ' (busca deste produto no site — a página exata não foi confirmada)'; } }); } catch { } }
 ACT['p-ia-forcar'] = () => { if (!PROD_IA_ULT) return; const f = prodAplicarIA(PROD_IA_ULT, true), box = $('#p-busca'); if (box) box.innerHTML = prodIAResumo(PROD_IA_ULT, f); };
 /* ======== 43.8: CONFERÊNCIA DOS PRODUTOS DE UMA NOTA DE COMPRA ========
    Depois de lançar a compra (ou depois, pela compra em Contas a pagar), abre produto por produto o cadastro completo com:
@@ -17376,7 +17426,8 @@ ACT['ftc-virar'] = async () => { if (!FTC) return; const face = FTC.face === 'en
   const v = $('#ftc-v'); if (v) { v.srcObject = st; v.classList.toggle('espelho', face === 'user'); try { await v.play(); } catch { } } ftcZoomAplica(); ftcFlashPinta(); };
 ACT['ftc-foto'] = async () => { const v = $('#ftc-v'); if (!v || !v.videoWidth || !FTC || FTC.ocup) return; FTC.ocup = true; const disp = document.querySelector('.ftc2-disp'); if (disp) disp.classList.add('ocup');
   try { let b = null; const fl = FTC.flash === 'foto';
-    if (FTC.ic && FTC.dz <= 1.001) { try { b = await FTC.ic.takePhoto(fl ? { fillLightMode: 'flash' } : {}); } catch { b = null; } }
+    /* 44.1 CORREÇÃO (o que se vê não era o que se fotografava): a “foto de verdade” do aparelho (takePhoto) pega o sensor inteiro e, em muitos
+       celulares, ignora o zoom — a foto saía bem mais aberta que a imagem na tela. Agora a foto é o próprio quadro que está na tela (com o zoom). */
     if (!b) { if (fl) { await ftcTorch(true); await new Promise(ok => setTimeout(ok, 450)); }
       const z = FTC.dz || 1, vw = v.videoWidth, vh = v.videoHeight, sw = vw / z, sh = vh / z, cv = document.createElement('canvas'); cv.width = Math.round(sw); cv.height = Math.round(sh);
       const g = cv.getContext('2d'); if (FTC.face === 'user') { g.translate(cv.width, 0); g.scale(-1, 1); } g.drawImage(v, (vw - sw) / 2, (vh - sh) / 2, sw, sh, 0, 0, cv.width, cv.height); b = await toBlob(cv, .92);
@@ -18684,7 +18735,13 @@ ACT['pend-cfg'] = () => { closeAll(); S.cfgTab = 'aparencia'; go('config'); };
 setTimeout(() => { try { Object.assign(ACT_PERM, { 'pend-abrir': '', 'pend-ver': '', 'pend-cfg': '', 'pend-modo': '' }); Object.assign(AJUDA, { 'pend-abrir': 'Mostra quais são as pendências somadas no número do ícone do aplicativo, com o botão para abrir cada uma.' }); } catch { } }, 0);
 function alrAbrir(k) { try { if (k === 'waq') return ACT['waq-abrir'](); if (PEND_EXTRA[k]) return PEND_EXTRA[k].abre(); closeAll(); /* 37.5: abre a lista direto, sem passar pela tela de Indicadores (antes ela aparecia no meio, na ida e na volta) */ if (typeof indListaHTML === 'function' && indListaHTML(k)) { ACT['ind-lista']({ dataset: { k } }); return; } go('indicadores'); setTimeout(() => { const b = document.querySelector(`.ind-al-i[data-k="${k}"]`); if (b) b.click(); }, 500); } catch { } }
 try { navigator.serviceWorker && navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.tipo === 'bancada-notif') alrAbrir(e.data.k); }); } catch { }
-setInterval(alrTick, 15000); document.addEventListener('visibilitychange', () => setTimeout(alrTick, 300)); setTimeout(alrTick, 4000);
+/* 44.1 CORREÇÃO (rolagem travando 5–10 s): a conta das pendências (o número do sino) roda a cada 15 s e, com muitos dados, prende o celular
+   por alguns segundos — se cair no meio de uma rolagem, a tela “congela”. Agora ela espera a pessoa parar de mexer na tela (4 s sem tocar/rolar/digitar)
+   e roda quando o aparelho está livre; e a cada 30 s em vez de 15 s. */
+var ULT_TOQUE = 0; ['touchstart', 'touchmove', 'wheel', 'pointerdown', 'keydown'].forEach(t => document.addEventListener(t, () => { ULT_TOQUE = Date.now(); }, { passive: true, capture: true })); document.addEventListener('scroll', () => { ULT_TOQUE = Date.now(); }, { passive: true, capture: true });
+let ALR_AG = 0; function alrAgendar(atraso) { if (ALR_AG) return; ALR_AG = setTimeout(function vez() { if (document.hidden) { ALR_AG = 0; return; } if (Date.now() - ULT_TOQUE < 4000) { ALR_AG = setTimeout(vez, 2500); return; }
+  const rodar = () => { ALR_AG = 0; if (Date.now() - ULT_TOQUE < 4000) { alrAgendar(2500); return; } alrTick(); }; if (window.requestIdleCallback) requestIdleCallback(rodar, { timeout: 4000 }); else rodar(); }, atraso || 0); }
+setInterval(() => alrAgendar(), 30000); document.addEventListener('visibilitychange', () => { if (!document.hidden) alrAgendar(300); }); setTimeout(() => alrAgendar(), 4000);
 async function alrPedir() { if (!alrSuporte()) { toast('Este navegador não mostra alertas do sistema. No celular, instale o aplicativo na tela inicial; no computador, use o Chrome ou o Edge.', 7000); return; }
   let p = Notification.permission; if (p === 'default') { try { p = await Notification.requestPermission(); } catch { } }
   if (p === 'granted') { alrSalvar({ ...alrCfg(), on: true }); await alrNotificar([], 0, true); toastOk('Alertas ativados neste aparelho.'); }
@@ -21264,7 +21321,7 @@ setTimeout(() => { try { ACT_PERM['ppr-usar'] = 'produtos'; ACT_PERM['ppr-pesq']
 const PFE_OKU = u => /^https:\/\/[^\s"'<>]+$/i.test(String(u || '')) && !/\.(svg|gif)(\?|$)/i.test(u);
 async function pfeAcharPaginas(pags, ims, P) {
   if (!PFE_AG() || !pags.length) return 0; let n = 0;
-  try { const idToken = await firebase.auth().currentUser.getIdToken(); const x = await fetchT(agPonte() + '/img/achar?empresa=' + encodeURIComponent(EMP_COD), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sistema: (EMP_CFG || {}).sistema || 'informatica', idToken, paginas: pags, imagens: ims || [] }) }, 30000); if (x.ok) { const j = await x.json(); if (PFE === P) pprAdd(j.precos, 'loja'); if (PFE === P) (j.imagens || []).forEach(m => { if (PFE_OKU(m.url)) { n++; pfeAdd({ url: m.url, origem: m.origem === 'pesquisa' ? '' : m.origem }); } }); } } catch { }
+  try { const idToken = await firebase.auth().currentUser.getIdToken(); const x = await fetchT(agPonte() + '/img/achar?empresa=' + encodeURIComponent(EMP_COD), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sistema: (EMP_CFG || {}).sistema || 'informatica', idToken, paginas: pags, imagens: ims || [] }) }, 30000); if (x.ok) { const j = await x.json(); try { (j.paginas || []).forEach(x => { if (x && x.u) FONTE_VER[x.u] = { ok: !!x.ok, final: x.final || '' }; }); fonteAtualizarLinks(); } catch { } if (PFE === P) pprAdd(j.precos, 'loja'); if (PFE === P) (j.imagens || []).forEach(m => { if (PFE_OKU(m.url)) { n++; pfeAdd({ url: m.url, origem: m.origem === 'pesquisa' ? '' : m.origem }); } }); } } catch { }
   return n;
 }
 let PF_FONTES = [];
