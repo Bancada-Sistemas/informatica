@@ -2836,10 +2836,10 @@ function avisoSemNuvem() {
 /* Versão: APP_VER é o número que aparece para as pessoas (uma versão por dia de atualizações: 15/10 = 1 … 01/11 = 12).
    APP_BUILD sobe a cada publicação e é o que os aparelhos comparam para baixar a versão nova.
    Compatibilidade com aparelhos que ainda estão nas versões antigas (que procuram o texto "const APP_VER = número;"): const APP_VER = 99999; */
-const APP_VER = 43, APP_BUILD = 641;
+const APP_VER = 43, APP_BUILD = 642;
 /* v415: número que as pessoas veem = versão do DIA + ponto + nº da atualização do dia (ex.: 18.1, 18.2…; no dia seguinte 19.1).
    APP_BUILD continua só por dentro (os aparelhos comparam por ele para baixar a versão nova). */
-const APP_SUB = 10, APP_ROT = APP_VER + '.' + APP_SUB;
+const APP_SUB = 11, APP_ROT = APP_VER + '.' + APP_SUB;
 /* 39.15: regra do aplicativo — ao entrar num campo de texto ou número, o cursor vai para o FIM do que já está escrito (depois do último caractere), e não no começo nem selecionando tudo */
 document.addEventListener('focusin', e => { const t = e.target; if (!t || !t.matches || !t.matches('input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=button]):not([type=submit]):not([type=date]):not([type=hidden]):not([type=range]):not([type=color]):not([type=time]), textarea')) return;
   setTimeout(() => { if (document.activeElement !== t) return; try { const n = (t.value || '').length; t.setSelectionRange(n, n); } catch { } }, 0); }, true);
@@ -14582,11 +14582,11 @@ const nivelBtn = (act, n, extra = '') => n < 3 ? `<button type="button" class="b
 /* v409: a identificação voltou ao pedido curto de antes (pedir fotos e preços junto deixava a IA lenta: estourava o tempo e gastava o limite do dia).
    Fotos e preços vêm das páginas que a IA achou (ponte 7.7, sem gastar IA); o pedido com fotos e preços só no botão Internet das fotos. */
 const PROD_IA_EXTRAS = ', "precos": [{"loja": "nome da loja do Brasil", "preco": "preço à vista do produto NOVO em reais, só o número (ex.: 389.90)", "url": "endereço da página do produto na loja"}], "imagens": ["endereços https diretos (terminados em .jpg, .png ou .webp) de até 6 fotos do produto, do site do fabricante ou das lojas"]';
-async function prodBuscarIA({ file, files, codigo, texto, aviso, nivel, extras }) {
+async function prodBuscarIA({ file, files, codigo, texto, aviso, nivel, extras, evitar }) {
   const fotosPI = files && files.length ? files : (file ? [file] : []); file = fotosPI[0] || null;
   nivel = Math.max(1, Math.min(3, +nivel || 1)); IA_NIVEL = nivel;
   const sample = await iaSample(); if (!sample) throw { code: 'sem_claude' };
-  const alvo = [file ? 'Identifique o produto da FOTO (embalagem, etiqueta ou o próprio produto).' : '', codigo ? `Código lido do produto (pode ser código de barras EAN/GTIN, conteúdo de QR Code, part number ou número de série): "${String(codigo).slice(0, 300)}".` : '', texto ? `Texto informado: "${String(texto).slice(0, 300)}".` : ''].filter(Boolean).join(' ');
+  const alvo = [file ? 'Identifique o produto da FOTO (embalagem, etiqueta ou o próprio produto).' : '', codigo ? `Código lido do produto (pode ser código de barras EAN/GTIN, conteúdo de QR Code, part number ou número de série): "${String(codigo).slice(0, 300)}".` : '', texto ? `Texto informado: "${String(texto).slice(0, 300)}".` : '', Array.isArray(evitar) && evitar.length ? `ATENÇÃO: a pessoa já conferiu e o produto NÃO é nenhum destes: ${evitar.slice(0, 8).map(n => '"' + String(n).slice(0, 80) + '"').join(', ')}. O mesmo código de barras pode estar em produtos diferentes; identifique pelo que está ESCRITO e se VÊ na foto e não responda nenhum desses.` : ''].filter(Boolean).join(' ');
   const pedido = `Você é assistente de cadastro de produtos de uma loja de informática no Brasil (que também vende outros itens). ${alvo}
 Descubra exatamente qual é o produto e PESQUISE NA INTERNET as características dele: primeiro no site oficial do FABRICANTE; se não encontrar lá, em lojas e marketplaces que vendem o produto (ex.: Mercado Livre, Amazon, Magazine Luiza, KaBuM!, Kalunga, Americanas) e em bases de códigos de barras (ex.: Cosmos/Bluesoft).
 Responda SOMENTE com um JSON neste formato (valores em português; deixe "" o que não encontrar — não invente):
@@ -14915,7 +14915,11 @@ async function buscaNucleo(cfg, o, nivel, op, aviso) {
     aviso('Procurando código de barras ou QR nas fotos…');
     let cod = ''; for (const ff of fotosP) { try { const c = await comPrazo(lerCodigo(ff), 8000, 'ia_lenta'); if (c && !cod) cod = String(c).trim(); } catch (e) { if (e && e.code === 'ia_parado') throw e; } }
     /* 41.2: o código da etiqueta (QR, código de barras ou número) também pode ser o nº de série; se não achar um produto com ele, vira o nº de série */
-    if (cod) { if (/^\d{8,14}$/.test(cod)) { const r = await comPrazo(buscarProdutoNet(cod), 15000, 'ia_lenta').catch(() => null); if (r && r.nome) return { r, extra: {} }; } serie = cod; }
+    /* 43.11 CORREÇÃO (a causa do “repete sempre o mesmo achado”): o código de barras lido NA FOTO era procurado nas bases em TODAS as etapas
+       e o achado voltava na hora, sem conferir nada — as etapas 2 e 3 nunca chegavam à IA. Agora só na etapa 1, e com as mesmas conferências
+       (descartado nesta pesquisa, nome de loja/site, combina com o nome digitado/atual). */
+    if (cod) { if (nivel === 1 && /^\d{8,14}$/.test(cod) && cod !== String(o.codigo || '')) { const r = await comPrazo(buscarProdutoNet(cod), 15000, 'ia_lenta').catch(() => null); const ref = o.texto || o._nomeRef;
+        if (r && r.nome && !buscaNaoTem(cfg.tela, r) && !nomeInvalido(r.nome) && !(ref && !bkConfere(r, ref))) return { r, extra: {} }; } serie = cod; }
     const extraP = (o.texto ? ` Texto informado: "${o.texto}".` : '') + (o.codigo ? ` Código informado: "${o.codigo}".` : '') + (lensTxt ? ` Uma pesquisa de imagem na internet sugeriu: "${lensTxt}" (pode estar errado; confirme pela etiqueta da foto).` : '');
     if (cfg.lerEtiqueta) { aviso('Lendo a etiqueta (modelo e nº de série)…'); try { const r0 = normJ(await comPrazo(iaComEspera(() => claudeLerFoto(fotosP, `Foto de um equipamento de informática/eletrônico (ou da etiqueta dele) para uma ordem de serviço no Brasil. Responda SOMENTE um JSON com: "tipo" (um destes: ${TIPOS_EQ.join(', ')}), "marca", "modelo" (modelo comercial ou código de modelo da etiqueta), "serie" (o número de série impresso na etiqueta, marcado como S/N, Serial, Serial Number, Nº de série ou Service Tag; copie os caracteres exatamente como estão escritos, sem espaços extras), "confianca" ("alta", "media" ou "baixa"), "ficha" (objeto com as características técnicas que você conhece com segurança deste modelo: chaves = nomes como Tipo de impressora, Funções, USB / rede, Wi-Fi, Bluetooth, Fonte de energia (Interna ou Externa), Tamanho da tela, Processador, Memória RAM, Armazenamento, Bateria, Peso. Em "Compatível com", para impressora, liste algumas referências e marcas de tinta, cartucho ou toner compatíveis com o modelo; deixe fora o que não souber). Deixe vazio o que não der para ler. Não invente.` + extraP, aviso), aviso), 150000, 'ia_lenta'));
       serie = String(r0.serie || '').replace(/\s+/g, '') || serie;
@@ -14932,12 +14936,15 @@ async function buscaNucleo(cfg, o, nivel, op, aviso) {
       }
     } catch (e) { if (e && /^ia_(parado|pausada)$/.test(e.code)) throw e; } }
     aviso('Identificando pela pesquisa de produtos…');
-    const r = normIA(await comPrazo(prodBuscarIA({ files: fotosP, codigo: o.codigo, texto: o.texto, aviso, nivel, semBase: true, _semPonte: true }), 100000, 'ia_lenta'));
+    /* 43.11: o que a pessoa descartou vai para a IA como “não é este”; com foto e descartes, o código (que pode estar em vários produtos) não vai — a IA identifica pelo que está escrito na foto */
+    const evitar = BUSCA_NAO[cfg.tela] ? [...BUSCA_NAO[cfg.tela].values()].map(x => x.nome).filter(Boolean) : [];
+    const r = normIA(await comPrazo(prodBuscarIA({ files: fotosP, codigo: evitar.length ? '' : o.codigo, texto: o.texto, evitar, aviso, nivel, semBase: true, _semPonte: true }), 100000, 'ia_lenta'));
     if (r.nome || r.modelo || r.marca) return { r, extra: { serie } };
     throw { code: 'nada' };
   }
   aviso(o.codigo ? 'Não está nas bases públicas: pesquisando pela IA…' : 'Pesquisando pelo nome…');
-  const r = normIA(await comPrazo(prodBuscarIA({ codigo: o.codigo, texto: o.texto, aviso, nivel, semBase: true, _semPonte: true }), 100000, 'ia_lenta'));
+  const evitar0 = BUSCA_NAO[cfg.tela] ? [...BUSCA_NAO[cfg.tela].values()].map(x => x.nome).filter(Boolean) : [];
+  const r = normIA(await comPrazo(prodBuscarIA({ codigo: o.codigo, texto: o.texto, evitar: evitar0, aviso, nivel, semBase: true, _semPonte: true }), 100000, 'ia_lenta'));
   if (!r.nome && !r.modelo && !r.marca) throw { code: 'nada' };
   return { r, extra: { serie: o.codigo && !/^\d{8,14}$/.test(o.codigo) ? o.codigo : '' } };
 }
