@@ -1,4 +1,6 @@
 // Ponte única da Bancada Sistemas (IA, senha mestre e agenda Google das empresas).
+// Versão 7.13 (12/12/2026): fotos do produto pela página achada — pula a página inicial do site (que só tem a logomarca) e, no Mercado Livre,
+// pega TODAS as fotos da galeria do anúncio (não só a principal); em outros sites também pega as fotos ampliadas (data-zoom / data-old-hires).
 // Versão 7.12: junta a 7.11 com as mudanças feitas só na cópia 7.8 (resposta “parcpronto” da devolução pela parceira e pergunta do motivo quando o cliente não aprova).
 // Versão 7.11: cópia de segurança diária no Google Drive (rota /backup), pedido do acesso ao Drive na ligação do Google, e mensagem que explica a recusa do Drive ao criar a pasta.
 // Atende todos os sistemas e todas as empresas: cada empresa tem a sua chave
@@ -22,7 +24,7 @@
 // bloqueia mais quem já entrou antes: confere a assinatura do login (chaves públicas do Google) e se esse usuário já
 // foi aprovado pelo Firebase nos últimos 30 dias (anotado no KV AGENDA). Assim o link do PDF e a agenda continuam funcionando.
 const ORIGENS = ['https://bancada-sistemas.github.io'];
-const PONTE_VERSAO = '7.12';
+const PONTE_VERSAO = '7.13';
 /* v7.9 (27/11/2026): NAVEGADOR DA EQUIPE. Um usuário logado no aplicativo pode marcar o navegador dele como “da equipe”
    (/eq/codigo → abre /eq/m/<código> nesse navegador; a ponte grava um cookie assinado só desta ponte, por 1 ano).
    Quando um link de resposta (/r/…) é aberto nesse navegador, a página avisa “Você é da equipe — está respondendo em nome do cliente?”
@@ -368,17 +370,26 @@ export default {
           const buf = await r.arrayBuffer(); if (buf.byteLength > 8e6 || buf.byteLength < 800) return json({ erro: 'tamanho' }, 413);
           return new Response(buf, { headers: { ...cors, 'Content-Type': ct, 'Cache-Control': 'private, max-age=600' } }); } catch (e) { return json({ erro: 'falhou: ' + (e && e.message || e) }, 502); }
       }
-      const pags = (Array.isArray(b.paginas) ? b.paginas : []).map(okUrl).filter(Boolean).slice(0, 6), achadas = [], vistos = new Set(), precos = [];
+      /* 7.13: página inicial de site (sem caminho) não tem fotos do produto — só a logomarca */
+      const ehPagina = u => { try { const x = new URL(u); return x.pathname.replace(/\/+$/, '').length > 1 || x.search.length > 3; } catch { return false; } };
+      const pags = (Array.isArray(b.paginas) ? b.paginas : []).map(okUrl).filter(Boolean).filter(ehPagina).slice(0, 6), achadas = [], vistos = new Set(), precos = [], pinfo = [];
       const preco = (v, moeda, loja, url) => { const n = typeof v === 'number' ? v : parseFloat(String(v || '').replace(/[^\d.,]/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.')); if (!(n > 0.5 && n < 1e6) || (moeda && !/BRL|R\$/i.test(moeda))) return; if (!precos.some(x => x.loja === loja)) precos.push({ loja, preco: Math.round(n * 100) / 100, url }); };
       const add = (u, base, origem) => { try { const x = new URL(String(u).replace(/&amp;/g, '&').trim(), base).href; if (!okUrl(x) || vistos.has(x) || /\.(svg|gif)(\?|$)|logo|sprite|icon|favicon|placeholder|banner/i.test(x)) return; vistos.add(x); achadas.push({ url: x, origem }); } catch { } };
       (Array.isArray(b.imagens) ? b.imagens : []).slice(0, 8).forEach(u => add(u, undefined, 'pesquisa'));
-      await Promise.all(pags.map(async p => { try { const r = await comTempo(fetch(p, { headers: { ...UA, Accept: 'text/html' }, redirect: 'follow' }), 8000); if (!r.ok) return; const h = (await r.text()).slice(0, 600000), base = r.url || p, host = new URL(base).hostname.replace(/^www\./, '');
+      await Promise.all(pags.map(async p => { try { const r = await comTempo(fetch(p, { headers: { ...UA, Accept: 'text/html' }, redirect: 'follow' }), 8000);
+        /* 7.13: conta ao aplicativo se a página existe e para onde ela foi (endereço inventado costuma cair na página inicial ou na busca do site) */
+        const fim = r.url || p, mlFim = /mercadoli[vb]re/.test(fim), okP = r.ok && ehPagina(fim) && (!mlFim || /ML[A-Z]-?\d{6,}/i.test(fim)) && !/\/(?:busca|search|s)\?|lista\.mercadoli/i.test(fim); pinfo.push({ u: p, final: fim, ok: okP });
+        if (!r.ok || !okP) return; const h = (await r.text()).slice(0, 600000), base = r.url || p, host = new URL(base).hostname.replace(/^www\./, '');
         for (const m of h.matchAll(/<meta[^>]+(?:property|name)=["'](?:og:image(?::secure_url)?|twitter:image(?::src)?)["'][^>]*>/gi)) { const c = /content=["']([^"']+)["']/i.exec(m[0]); if (c) add(c[1], base, host); }
         for (const m of h.matchAll(/<meta[^>]+content=["']([^"']+)["'][^>]+(?:property|name)=["'](?:og:image|twitter:image)["']/gi)) add(m[1], base, host);
+        /* 7.13: Mercado Livre — todas as fotos da galeria do anúncio (cada foto uma vez, no tamanho grande “-O”) */
+        if (/mercadoli[vb]re|mlstatic/.test(host + ' ' + base)) { const ids = new Set(), gi = h.indexOf('ui-pdp-gallery'), hg = gi >= 0 ? h.slice(gi, gi + 120000) : h.slice(0, 250000); /* só a galeria do anúncio (não as recomendações de outros produtos mais abaixo) */ for (const m of hg.matchAll(/https?:\\?\/\\?\/http2\.mlstatic\.com\\?\/D_(?:NQ_NP_|Q_NP_|NP_)?(?:2X_)?([0-9]{5,}-[A-Z]{3}[0-9]+_[0-9]+)-[A-Z]\.(?:webp|jpg|jpeg|png)/gi)) { const id = m[1]; if (ids.has(id) || ids.size >= 10) continue; ids.add(id); add(`https://http2.mlstatic.com/D_NQ_NP_${id}-O.webp`, base, host); } }
+        /* 7.13: outros sites — fotos ampliadas da galeria */
+        for (const m of h.matchAll(/(?:data-zoom(?:-image)?|data-old-hires|data-large(?:-image)?|data-full(?:size)?)=["']([^"']+\.(?:jpe?g|png|webp)[^"']*)["']/gi)) { if (achadas.length >= 12) break; add(m[1], base, host); }
         for (const m of h.matchAll(/<script[^>]+application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)) { try { const pega = o => { if (!o || typeof o !== 'object') return; if (Array.isArray(o)) return o.forEach(pega); if (/Product/i.test(String(o['@type'] || ''))) { const of = [].concat(o.offers || []); for (const f of of) { if (!f) continue; preco(f.price != null ? f.price : f.lowPrice, f.priceCurrency, host, base); } const im = o.image; (Array.isArray(im) ? im : [im]).slice(0, 6).forEach(i => add(typeof i === 'string' ? i : i && (i.url || i.contentUrl), base, host)); } if (o['@graph']) pega(o['@graph']); }; pega(JSON.parse(m[1].trim())); } catch { } }
         if (!precos.some(x => x.loja === host)) { const a = /<meta[^>]+(?:property|itemprop)=["'](?:product:price:amount|og:price:amount|price)["'][^>]*content=["']([^"']+)["']/i.exec(h) || /<meta[^>]+content=["']([^"']+)["'][^>]+(?:property|itemprop)=["'](?:product:price:amount|og:price:amount|price)["']/i.exec(h); if (a) preco(a[1], '', host, base); }
       } catch { } }));
-      return json({ imagens: achadas.slice(0, 12), precos: precos.slice(0, 8) });
+      return json({ imagens: achadas.slice(0, 16), precos: precos.slice(0, 8), paginas: pinfo });
     }
 
     // 7.6 — Laudo pela empresa parceira: link para quem vai CONSERTAR preencher diagnóstico, solução, peças/serviços com valores e prazo.
