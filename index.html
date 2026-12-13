@@ -2919,10 +2919,10 @@ function avisoSemNuvem() {
 /* Versão: APP_VER é o número que aparece para as pessoas (uma versão por dia de atualizações: 15/10 = 1 … 01/11 = 12).
    APP_BUILD sobe a cada publicação e é o que os aparelhos comparam para baixar a versão nova.
    Compatibilidade com aparelhos que ainda estão nas versões antigas (que procuram o texto "const APP_VER = número;"): const APP_VER = 99999; */
-const APP_VER = 45, APP_BUILD = 652;
+const APP_VER = 45, APP_BUILD = 653;
 /* v415: número que as pessoas veem = versão do DIA + ponto + nº da atualização do dia (ex.: 18.1, 18.2…; no dia seguinte 19.1).
    APP_BUILD continua só por dentro (os aparelhos comparam por ele para baixar a versão nova). */
-const APP_SUB = 0, APP_ROT = APP_VER + '.' + APP_SUB;
+const APP_SUB = 1, APP_ROT = APP_VER + '.' + APP_SUB;
 /* 39.15: regra do aplicativo — ao entrar num campo de texto ou número, o cursor vai para o FIM do que já está escrito (depois do último caractere), e não no começo nem selecionando tudo */
 document.addEventListener('focusin', e => { const t = e.target; if (!t || !t.matches || !t.matches('input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=button]):not([type=submit]):not([type=date]):not([type=hidden]):not([type=range]):not([type=color]):not([type=time]), textarea')) return;
   setTimeout(() => { if (document.activeElement !== t) return; try { const n = (t.value || '').length; t.setSelectionRange(n, n); } catch { } }, 0); }, true);
@@ -10555,7 +10555,7 @@ async function cartIaRodar(web) {
     const pedido = cartIaPedido(texto, web, E.op.nome, c.nome); let r;
     if (web) r = await IA_PONTE.buscar(pedido, {}); else r = await IA_PONTE.json(pedido, { images: F });
     E.ia = { canais: cartIaNorm(r), o: web ? 'p' : 'c', fontes: (r && r._fontes) || [] };
-  } catch (e) { E.iaRodando = false; E.ia = null; const w2 = $('#cart-ia-res'); if (w2) w2.innerHTML = `<div class="banner" style="background:var(--red-soft)">${esc(typeof iaErroMsg === 'function' && e && /^ia_/.test(e.code || '') ? iaErroMsg(e) : (e && e.message) || 'Não consegui ler.')}</div>`; return; }
+  } catch (e) { E.iaRodando = false; E.ia = null; const w2 = $('#cart-ia-res'); if (w2) w2.innerHTML = `<div class="banner" style="background:var(--red-soft)">${esc(typeof iaErroMsg === 'function' && e && /^ia_/.test(e.code || '') ? iaErroMsg(e) : (e && e.message) || 'Não consegui ler.')}${iaDetHTML(e)}</div>`; return; }
   E.iaRodando = false; const w = $('#cart-ia-res'); if (w) w.innerHTML = cartIaResHTML(E.ia);
 }
 function cartIaAplicar() {
@@ -11775,7 +11775,7 @@ function despCfg(o) { return {
     despLerAviso(`<span class="grow">✅ <b>Conta lida</b> (${NOTA_ETAPA[nivel]}, ${Math.round((Date.now() - t0) / 1000)} s)${x.valor ? ': ' + brl(x.valor) : ''}${venc ? ', vence em <b>' + dBR(venc) + '</b>' : ''}. ${fo ? '🏢 Favorecido <b>' + esc(empRot(fo)) + '</b> escolhido.' : (r.favorecido ? '⚠️ <b>' + esc(r.favorecido) + '</b> não está no cadastro: confira.' : 'Favorecido não identificado: escolha ou cadastre.')} Confira os campos antes de salvar.</span>${etapasHTML('desp', nivel, '', false)}`, 'ok');
   },
   sucesso: () => { },
-  erro: (msg, oo, e, nivel) => despLerAviso(`<span class="grow">❌ Não consegui ler a conta (${NOTA_ETAPA[nivel]}): ${esc(iaErroMsg(e || {}))} Tente a próxima etapa, outra foto (reta e com luz) ou digite os dados.</span>${etapasHTML('desp', Math.min(3, nivel + 1), '', false)}`, 'warn'),
+  erro: (msg, oo, e, nivel) => despLerAviso(`<span class="grow">❌ Não consegui ler a conta (${NOTA_ETAPA[nivel]}): ${esc(iaErroMsg(e || {}))} Tente a próxima etapa, outra foto (reta e com luz) ou digite os dados.${iaDetHTML(e)}</span>${etapasHTML('desp', Math.min(3, nivel + 1), '', false)}`, 'warn'),
   acoes: () => '',
 }; }
 setTimeout(() => { JUN_FN.desp = async (k, o) => {
@@ -15397,10 +15397,15 @@ async function iaComEspera(fn, aviso) { let tent = 0; for (;;) { try { return aw
 /* 44.9: “free_tier_requests” aparece nos dois limites (minuto e dia) e fazia o limite por MINUTO ser mostrado como “acabou a cota do DIA”; o modelo saía “gemini-api” (pego do endereço da ajuda). Agora lê o quotaId, o quotaValue e o “model” do próprio erro */
 function iaCotaMsg(m) { const t = String(m || ''), dia = /PerDay/i.test(t), min = /PerMinute|per.minute/i.test(t), lim = /"quotaValue":\s*"(\d+)"/i.exec(t) || /limit:\s*(\d+)/i.exec(t), mod = /"model":\s*"([\w.\-]+)"/i.exec(t) || /model:\s*([\w.\-]+)/i.exec(t) || /\b(gemini-\d[\w.\-]*)/i.exec(t), seg = /retry in\s*([\d.]+)s/i.exec(t) || /"retryDelay":\s*"(\d+)s"/i.exec(t);
   let por = lim && +lim[1] === 0 ? `este modelo${mod ? ' (' + mod[1] + ')' : ''} NÃO tem cota gratuita para esta chave (limite 0) — não é falta de uso: a ponte precisa usar outro modelo ou a chave precisa de cobrança ativada no Google` : dia ? `acabou a cota gratuita do DIA${lim ? ' (' + lim[1] + ' pedidos gratuitos por dia)' : ''}${mod ? ' do modelo ' + mod[1] : ''}; volta amanhã` : min ? `passou do limite por MINUTO${lim ? ' (' + lim[1] + ' pedidos por minuto)' : ''}${mod ? ' do modelo ' + mod[1] : ''} — não é o limite do dia; espere ${seg ? Math.ceil(+seg[1]) + ' segundos' : 'um minuto'} e tente de novo`
-    : /plan and billing/i.test(t) ? 'a cota de uso da chave de IA no Google acabou (o Google pede para conferir o plano e a cobrança da chave). Não é o limite por minuto: tentar de novo agora não resolve. A cota gratuita volta quando o Google renovar o limite do dia; para não depender disso, a chave precisa de cobrança ativada no Google'
+    : /plan and billing/i.test(t) ? 'o Google recusou o pedido por cota e pediu para conferir o plano e a cobrança da chave de IA, sem dizer qual limite foi atingido. Tentar de novo agora não resolve. Confira o uso e a cobrança da chave no Google AI Studio (ai.dev/rate-limit, endereço indicado pelo próprio Google)'
     : 'o Google recusou por limite de uso' + (mod ? ' do modelo ' + mod[1] : '') + '; tente de novo em alguns minutos';
   /* 44.9: tirada a dica da “etapa 1 · Rápida” / Google Lens — essa etapa não existe mais e a mensagem aparece em todas as telas que usam a IA (taxas, notas, fotos…) */
   return `Limite da IA do Google (erro 429): ${por}.`; }
+/* 45.1: a resposta completa do Google no erro de limite (429), para conferir qual limite e qual modelo — sem adivinhar */
+function iaDetHTML(e) { const m = String((e && e.message) || ''); if (!e || e.code !== 'ia_cota' || m.length < 60) return '';
+  let txt = m; try { const j = JSON.parse(m.slice(m.indexOf('{'))); txt = JSON.stringify(j, null, 1); } catch { }
+  if (e.modelo) txt = 'Modelo usado pela ponte: ' + e.modelo + '\n\n' + txt;
+  return `<details class="ia-det" style="margin-top:6px"><summary style="cursor:pointer;font-weight:600">Ver a resposta completa do Google</summary><pre style="white-space:pre-wrap;word-break:break-word;font-size:.72rem;max-height:260px;overflow:auto;margin:6px 0 0">${esc(txt)}</pre></details>`; }
 function iaErroMsg(e) { const m = String((e && e.message) || ''), st = e && e.status;
   if (e.code === 'ia_parado') return 'Pesquisa parada.';
   if (e.code === 'ia_rede') return 'Sem conexão com a internet neste aparelho.';
@@ -21393,7 +21398,7 @@ function notaCfg(k, o, info) { return {
   notaDiverg();
   },
   sucesso: () => { },
-  erro: (msg, oo, e, nivel) => notaSt(`<span class="grow">❌ Não consegui ler a nota (${NOTA_ETAPA[nivel]}): ${esc(iaErroMsg(e || {}))} Tente a próxima etapa, outra foto (bem de perto, reta e com luz) ou digite os itens.</span>${etapasHTML('cp-nota', Math.min(3, nivel + 1), '', false)}`, 'warn'),
+  erro: (msg, oo, e, nivel) => notaSt(`<span class="grow">❌ Não consegui ler a nota (${NOTA_ETAPA[nivel]}): ${esc(iaErroMsg(e || {}))} Tente a próxima etapa, outra foto (bem de perto, reta e com luz) ou digite os itens.${iaDetHTML(e)}</span>${etapasHTML('cp-nota', Math.min(3, nivel + 1), '', false)}`, 'warn'),
   acoes: () => '',
 }; }
 function notaDiverg() {
@@ -28965,7 +28970,7 @@ async function pontePost0(url, corpo, sinal) {
     const t = await r.text(); iaModeloAnotar(r);
     if (r.ok) return t;
     if (r.status === 400 && /bancadaNivel/.test(t) && corpo !== tiraNivel(corpo)) { try { localStorage.setItem(SEM_NIVEL_K, String(Date.now())); } catch { } corpo = tiraNivel(corpo); k--; continue; }
-    ult = { code: r.status === 403 ? 'ia_negado' : r.status === 429 ? 'ia_cota' : 'ia_erro', status: r.status, message: t.slice(0, r.status === 429 ? 8000 : 400) }; /* 44.9: o 429 guardava só 400 letras e perdia QUAL limite acabou (por minuto/dia) e o tempo pedido pelo Google — o diagnóstico saía errado */
+    ult = { code: r.status === 403 ? 'ia_negado' : r.status === 429 ? 'ia_cota' : 'ia_erro', status: r.status, message: t.slice(0, r.status === 429 ? 8000 : 400), modelo: (() => { try { return r.headers.get('X-Bancada-Modelo') || ''; } catch { return ''; } })() }; /* 44.9: o 429 guardava só 400 letras e perdia QUAL limite acabou (por minuto/dia) e o tempo pedido pelo Google — o diagnóstico saía errado */
     if (r.status === 429 && n429 < 3) { const w = ia429Minuto(t); if (w) { n429++; k--; for (let s2 = w; s2 > 0; s2--) { if (sinal && sinal.aborted) throw { code: 'ia_parado' }; try { IA_ESPERA = { s: s2, n: n429 }; const pediu = /retry in\s*[\d.]+s|"retryDelay"/i.test(t); document.querySelectorAll('.ia-espera').forEach(x => x.textContent = pediu ? `⏳ O Google pediu para esperar (limite de pedidos por minuto): tentando de novo sozinho em ${s2} s (${n429}ª de 3)…` : `⏳ O Google recusou por limite de uso: tentando de novo sozinho em ${s2} s (${n429}ª de 3)…`); if (s2 === w) toast(pediu ? `O Google pediu para esperar ${w} s (limite de pedidos por minuto). Vou tentar de novo sozinho.` : `O Google recusou por limite de uso. Vou tentar de novo sozinho em ${w} s.`, 4000); } catch { } await new Promise(ok => setTimeout(ok, 1000)); } IA_ESPERA = null; continue; } }
     if (!(r.status >= 500)) throw ult; /* v445: 429 do DIA ou sem cota não tenta de novo — cada tentativa gastava mais cota */
   }
