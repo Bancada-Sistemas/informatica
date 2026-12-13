@@ -1,4 +1,6 @@
 // Ponte única da Bancada Sistemas (IA, senha mestre e agenda Google das empresas).
+// Versão 7.15 (13/12/2026): a rota /backup devolve o endereço da pasta da cópia no Google Drive e o da cópia de hoje (pasta e arquivo),
+// para o aplicativo mostrar os links “Abrir a pasta” e “Abrir a cópia de hoje”. Só ver/abrir: nada é restaurado.
 // Versão 7.14 (12/12/2026): confere se a página achada é MESMO do produto (o título precisa trazer o modelo, ex.: SD-638D); página de outro produto
 // (ex.: endereço do Mercado Livre inventado que cai num anúncio de lavadora) é recusada — sem link, sem fotos e sem preço dela.
 // Também: além das páginas achadas, faz uma BUSCA DE IMAGENS pelo nome/modelo (Bing Imagens; DuckDuckGo se o Bing falhar)
@@ -28,7 +30,7 @@
 // bloqueia mais quem já entrou antes: confere a assinatura do login (chaves públicas do Google) e se esse usuário já
 // foi aprovado pelo Firebase nos últimos 30 dias (anotado no KV AGENDA). Assim o link do PDF e a agenda continuam funcionando.
 const ORIGENS = ['https://bancada-sistemas.github.io'];
-const PONTE_VERSAO = '7.14';
+const PONTE_VERSAO = '7.15';
 /* v7.9 (27/11/2026): NAVEGADOR DA EQUIPE. Um usuário logado no aplicativo pode marcar o navegador dele como “da equipe”
    (/eq/codigo → abre /eq/m/<código> nesse navegador; a ponte grava um cookie assinado só desta ponte, por 1 ano).
    Quando um link de resposta (/r/…) é aberto nesse navegador, a página avisa “Você é da equipe — está respondendo em nome do cliente?”
@@ -302,8 +304,14 @@ export default {
       if (!env.AGENDA) return json({ bkp: true, erro: 'Falta ligar o KV AGENDA nesta ponte.' }, 500);
       const hoje = diaBR();
       const autorizado = !!((JSON.parse((await env.AGENDA.get('rt:' + empresa)) || 'null') || {}).drive);
-      if (b.apenasVer) return json({ bkp: true, ja: (await env.AGENDA.get('bkp:dia:' + empresa)) === hoje, autorizado, dia: hoje });
-      if ((await env.AGENDA.get('bkp:dia:' + empresa)) === hoje) return json({ bkp: true, ok: true, ja: true, dia: hoje });
+      /* 7.15: endereço da pasta e da cópia de hoje (o id do arquivo fica guardado; cópia feita antes da 7.15 é procurada pelo nome na pasta) */
+      const links = async ja => { const pasta = await env.AGENDA.get('bkp:pasta:' + empresa); if (!pasta) return {}; const o = { pasta, pastaUrl: 'https://drive.google.com/drive/folders/' + pasta };
+        if (!ja) return o; let a = null; try { a = JSON.parse((await env.AGENDA.get('bkp:arq:' + empresa)) || 'null'); } catch { }
+        if (!a || a.dia !== hoje) { try { const tk = await tokenGoogle(env, empresa); if (tk) { const nm = 'bancada-' + empresa.toLowerCase() + '-' + hoje + '.json'; const r = await fetch('https://www.googleapis.com/drive/v3/files?q=' + encodeURIComponent("'" + pasta + "' in parents and trashed = false and name = '" + nm + "'") + '&fields=files(id,name)&pageSize=1', { headers: { Authorization: 'Bearer ' + tk } }); const j = r.ok ? await r.json() : null; const f = j && j.files && j.files[0]; if (f) { a = { dia: hoje, id: f.id, nome: f.name }; await env.AGENDA.put('bkp:arq:' + empresa, JSON.stringify(a)); } } } catch { } }
+        if (a && a.dia === hoje && a.id) { o.arquivoId = a.id; o.arquivoUrl = 'https://drive.google.com/file/d/' + a.id + '/view'; o.arquivo = a.nome || ''; }
+        return o; };
+      if (b.apenasVer) { const ja = (await env.AGENDA.get('bkp:dia:' + empresa)) === hoje; return json({ bkp: true, ja, autorizado, dia: hoje, ...(await links(ja)) }); }
+      if ((await env.AGENDA.get('bkp:dia:' + empresa)) === hoje) return json({ bkp: true, ok: true, ja: true, dia: hoje, ...(await links(true)) });
       const rec = JSON.parse((await env.AGENDA.get('rt:' + empresa)) || 'null');
       if (!rec || !rec.drive) return json({ bkp: true, erro: 'O Google Drive ainda não foi autorizado. Toque em Ligar agenda do Google e autorize também o Drive.' }, 412);
       const tok = await tokenGoogle(env, empresa);
@@ -329,9 +337,10 @@ export default {
       const uj = await up.json().catch(() => null);
       if (!uj || !uj.id) return json({ bkp: true, erro: 'O Drive não aceitou o arquivo.', detalhe: (uj && uj.error && uj.error.message) || '' }, 502);
       await env.AGENDA.put('bkp:dia:' + empresa, hoje);
+      await env.AGENDA.put('bkp:arq:' + empresa, JSON.stringify({ dia: hoje, id: uj.id, nome }));
       const L = await (await G('files?q=' + encodeURIComponent("'" + pasta + "' in parents and trashed = false") + '&orderBy=createdTime%20desc&fields=files(id,name)&pageSize=200')).json().catch(() => ({ files: [] }));
       for (const f of (L.files || []).slice(30)) await G('files/' + f.id, { method: 'DELETE' });
-      return json({ bkp: true, ok: true, dia: hoje, arquivo: nome });
+      return json({ bkp: true, ok: true, dia: hoje, arquivo: nome, pasta, pastaUrl: 'https://drive.google.com/drive/folders/' + pasta, arquivoId: uj.id, arquivoUrl: 'https://drive.google.com/file/d/' + uj.id + '/view' });
     }
     if (rota === '/doc/ping') return json({ doc: true, kv: !!env.AGENDA, versao: 6 });
     if (rota === '/doc') {

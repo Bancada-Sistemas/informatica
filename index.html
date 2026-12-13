@@ -2299,7 +2299,7 @@ input.doc-bad{border-color:var(--red)!important}
 .nf-prev{border:1px dashed var(--line);border-radius:10px;padding:12px 14px;margin-bottom:10px;background:#fff;color:#111;font-size:1.5rem;text-align:center;overflow-wrap:anywhere}
 .nf-est{margin-top:4px}.nf-est button{cursor:pointer}.nf-est button.on{background:var(--accent)!important;color:var(--accent-ink,#fff)!important}
 .nf-cor{display:flex;gap:8px;align-items:center}
-.bkp-sit{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:4px 0 8px;font-size:.88rem}.bkp-sit.ok{background:var(--verde-soft);border-color:var(--verde-borda);color:inherit}.bkp-sit.warn{background:var(--amber-soft);color:inherit}.bkp-sit.bad{background:var(--red-soft);color:inherit}
+.bkp-sit{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:4px 0 8px;font-size:.88rem}.bkp-sit.ok{background:var(--verde-soft);border-color:var(--verde-borda);color:inherit}.bkp-sit.warn{background:var(--amber-soft);color:inherit}.bkp-sit.bad{background:var(--red-soft);color:inherit}.bkp-lk{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:6px}.bkp-lk .lnk{display:inline-flex;align-items:center;gap:5px;font-weight:600}.bkp-lk .i{width:16px;height:16px}
 .nf-lin{display:flex;gap:10px;align-items:flex-end;margin-top:8px}.nf-lin>.f{flex:none;margin:0}.nf-lin>.nf-est{flex:1;margin:0;min-width:0}.nf-lin>.nf-est button{flex:1;white-space:nowrap;padding-left:6px;padding-right:6px}#nf-box>.fg{align-items:start}.nf-pc>.btn{width:100%;justify-content:center;min-height:40px}
 @media (min-width:641px){#modals .fg.emp-id{grid-template-columns:repeat(2,minmax(0,1fr))!important;align-items:start}#modals .fg.emp-id>*{grid-column:1/-1!important;order:2}#modals .fg.emp-id>.ei-fant,#modals .fg.emp-id>.ei-raz{order:1}#modals .fg.emp-id>.ei-doc:not(:has(#e-regime)),#modals .fg.emp-id>.ei-ie{grid-column:span 1!important;order:1}}
 @media (max-width:640px){.logo-forma>.seg{flex:1 1 100%;display:flex}.logo-forma>.seg>button{flex:1;justify-content:center;white-space:nowrap}}
@@ -2922,10 +2922,10 @@ function avisoSemNuvem() {
 /* Versão: APP_VER é o número que aparece para as pessoas (uma versão por dia de atualizações: 15/10 = 1 … 01/11 = 12).
    APP_BUILD sobe a cada publicação e é o que os aparelhos comparam para baixar a versão nova.
    Compatibilidade com aparelhos que ainda estão nas versões antigas (que procuram o texto "const APP_VER = número;"): const APP_VER = 99999; */
-const APP_VER = 45, APP_BUILD = 655;
+const APP_VER = 45, APP_BUILD = 656;
 /* v415: número que as pessoas veem = versão do DIA + ponto + nº da atualização do dia (ex.: 18.1, 18.2…; no dia seguinte 19.1).
    APP_BUILD continua só por dentro (os aparelhos comparam por ele para baixar a versão nova). */
-const APP_SUB = 3, APP_ROT = APP_VER + '.' + APP_SUB;
+const APP_SUB = 4, APP_ROT = APP_VER + '.' + APP_SUB;
 /* 39.15: regra do aplicativo — ao entrar num campo de texto ou número, o cursor vai para o FIM do que já está escrito (depois do último caractere), e não no começo nem selecionando tudo */
 document.addEventListener('focusin', e => { const t = e.target; if (!t || !t.matches || !t.matches('input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=button]):not([type=submit]):not([type=date]):not([type=hidden]):not([type=range]):not([type=color]):not([type=time]), textarea')) return;
   setTimeout(() => { if (document.activeElement !== t) return; try { const n = (t.value || '').length; t.setSelectionRange(n, n); } catch { } }, 0); }, true);
@@ -5357,6 +5357,10 @@ async function bkpDiario() {
 }
 setTimeout(bkpDiario, 20000);
 /* 45.3: situação da cópia automática de hoje, na tela Exportar (pergunta à ponte, sem enviar nada) */
+/* 45.4: links do Google Drive vindos da ponte (7.15) — só abrem para ver; nada é restaurado. Sem o endereço vindo da ponte, não mostra link (nada montado de cabeça) */
+const bkpOkUrl = u => /^https:\/\/drive\.google\.com\/(drive\/folders|file\/d)\/[\w-]+(\/view)?$/.test(String(u || ''));
+function bkpLinks(v) { if (!v) return ''; const a = []; if (bkpOkUrl(v.pastaUrl)) a.push(`<a class="lnk" href="${esc(v.pastaUrl)}" target="_blank" rel="noopener">${ic('cloud')}Abrir a pasta no Google Drive</a>`); if (bkpOkUrl(v.arquivoUrl)) a.push(`<a class="lnk" href="${esc(v.arquivoUrl)}" target="_blank" rel="noopener">${ic('down')}Abrir a cópia de hoje</a>`);
+  return a.length ? `<div class="bkp-lk">${a.join('')}</div><div class="muted" style="font-size:.78rem;margin-top:4px">Os links só abrem na conta Google dona do Drive (ou no e-mail do supervisor). Abrir só mostra o arquivo: nada volta para o aplicativo.</div>` : ''; }
 async function bkpSituacao() {
   const el = document.getElementById('bkp-sit'); if (!el || el.dataset.ok === '1') return; el.dataset.ok = '1';
   const pinta = (cls, t) => { const e = document.getElementById('bkp-sit'); if (e) { e.className = 'bkp-sit ' + cls; e.innerHTML = t; e.dataset.ok = '1'; } };
@@ -5369,8 +5373,9 @@ async function bkpSituacao() {
     const dia = v && v.dia ? dBR(v.dia) : 'hoje';
     if (!v) return pinta('warn', '⚠️ A ponte não respondeu: não consegui conferir a cópia de hoje. Toque em “Fazer a cópia… agora” para ver a mensagem exata.');
     if (!v.autorizado) return pinta('bad', `❌ O Google Drive não está autorizado na ponte: a cópia automática <b>não está sendo feita</b>. Toque em “Fazer a cópia… agora” para ver a mensagem exata.`);
-    if (v.ja) return pinta('ok', `✅ Cópia de ${dia} <b>já está salva</b> na pasta “Backup Bancada - ${esc(EMP_COD)}” do Google Drive da empresa.`);
-    pinta('warn', `⏳ A cópia de ${dia} <b>ainda não foi feita</b>. Ela é feita sozinha quando o sistema abre com internet; para fazer agora, toque em “Fazer a cópia… agora”.`);
+    const lk = bkpLinks(v);
+    if (v.ja) return pinta('ok', `✅ Cópia de ${dia} <b>já está salva</b> na pasta “Backup Bancada - ${esc(EMP_COD)}” do Google Drive da empresa.${lk}`);
+    pinta('warn', `⏳ A cópia de ${dia} <b>ainda não foi feita</b>. Ela é feita sozinha quando o sistema abre com internet; para fazer agora, toque em “Fazer a cópia… agora”.${lk}`);
   } catch (e) { pinta('warn', '⚠️ Não consegui conferir a cópia de hoje (' + esc((e && e.message) || 'erro') + ').'); }
 }
 new MutationObserver(() => { const el = document.getElementById('bkp-sit'); if (el && el.dataset.ok !== '1') bkpSituacao(); }).observe(document.body, { childList: true, subtree: true });
@@ -5388,7 +5393,7 @@ setTimeout(() => { ACT['bkp-agora'] = async () => {
     const r = await fetchT(agPonte() + '/backup?empresa=' + encodeURIComponent(EMP_COD), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sistema, idToken, supervisor: (S.empresa || {}).emailSupervisor || '', dados }) }, 180000);
     const j = await r.json().catch(() => null);
     if (j && j.ok) { const e = document.getElementById('bkp-sit'); if (e) { e.dataset.ok = ''; setTimeout(bkpSituacao, 300); } }
-    if (j && j.ok) ok(j.ja ? 'A cópia de hoje já estava salva' : 'Cópia salva no Google Drive', `<p>${j.ja ? 'A cópia de hoje já existe na pasta da empresa no Google Drive.' : 'Arquivo: <b>' + esc(j.arquivo || '') + '</b>, na pasta “Backup Bancada - ' + esc(EMP_COD) + '” do Google Drive da empresa.'}</p>`);
+    if (j && j.ok) ok(j.ja ? 'A cópia de hoje já estava salva' : 'Cópia salva no Google Drive', `<p>${j.ja ? 'A cópia de hoje já existe na pasta da empresa no Google Drive.' : 'Arquivo: <b>' + esc(j.arquivo || '') + '</b>, na pasta “Backup Bancada - ' + esc(EMP_COD) + '” do Google Drive da empresa.'}</p>${bkpLinks(j)}`);
     else ok('A cópia não foi salva', `<p>${esc((j && j.erro) || ('A ponte não respondeu como esperado (código ' + r.status + ').'))}</p>${j && j.detalhe ? `<p class="muted" style="font-size:.85rem">${esc(j.detalhe)}</p>` : ''}`);
   } catch (e) { ok('A cópia não foi salva', `<p>Não consegui falar com a ponte (${esc((e && e.message) || 'sem internet')}).</p>`); }
 }; }, 0);
