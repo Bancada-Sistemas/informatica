@@ -1722,6 +1722,7 @@ body.teste-restrito [data-act^="nuvem-"],body.teste-restrito [data-act="nu-print
 .fx-bar{display:flex;flex-direction:column;gap:8px;margin:0 0 12px}.fx-top{display:flex;gap:8px;align-items:center}.fx-top .search{flex:1 1 auto;min-width:0;margin:0}.fx-btn{white-space:nowrap;flex:none}.fx-btn.on{background:var(--acc,#6d8ee8);color:#0b1430;border-color:transparent}.fx-n{display:inline-flex;min-width:20px;height:20px;border-radius:999px;background:rgba(0,0,0,.18);align-items:center;justify-content:center;font-size:.75rem;margin-left:4px;padding:0 5px}.fx-exp,.fx-qr{flex:none;padding-left:11px!important;padding-right:11px!important}.fx-exp svg,.fx-qr svg{margin:0!important}
 .fx-chips,.fx-favs{display:flex;gap:6px;flex-wrap:wrap}
 .totals .cat-tit{margin-top:4px;font-weight:600}.totals .cat-l{padding-left:12px;font-size:.92rem;gap:10px}.totals .cat-l>span:first-child{min-width:0;overflow-wrap:anywhere}.totals .cat-l>span:last-child{white-space:nowrap;flex:none}
+.rpf.rl-filt .rpf-g{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))!important;gap:8px}.rl-filt .rpf-g>.f{min-width:0;margin:0}.rl-filt .rpf-g select{min-width:0;width:100%;box-sizing:border-box;text-overflow:ellipsis}.rl-filt .rpf-g>.f:has(select[data-stf="tela"]){grid-column:1/-1}
 .st-busca{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 8px}.st-busca .st-q{grid-column:1/-1}.st-busca input{min-width:0;width:100%;box-sizing:border-box}
 .st-per{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.st-per-r{grid-column:1/-1;font-size:.8rem;color:var(--muted)}.st-per input{min-width:0;width:100%;box-sizing:border-box}
 .uni-barra{position:fixed;left:0;right:0;bottom:calc(var(--bnav-h,64px) + env(safe-area-inset-bottom,0px));z-index:45;display:flex;align-items:center;gap:8px;padding:10px 12px;background:var(--bg,#fff);border-top:2px solid var(--acc,#6d8ee8);box-shadow:0 -6px 18px rgba(0,0,0,.18)}
@@ -2896,10 +2897,10 @@ function avisoSemNuvem() {
 /* Versão: APP_VER é o número que aparece para as pessoas (uma versão por dia de atualizações: 15/10 = 1 … 01/11 = 12).
    APP_BUILD sobe a cada publicação e é o que os aparelhos comparam para baixar a versão nova.
    Compatibilidade com aparelhos que ainda estão nas versões antigas (que procuram o texto "const APP_VER = número;"): const APP_VER = 99999; */
-const APP_VER = 44, APP_BUILD = 650;
+const APP_VER = 44, APP_BUILD = 651;
 /* v415: número que as pessoas veem = versão do DIA + ponto + nº da atualização do dia (ex.: 18.1, 18.2…; no dia seguinte 19.1).
    APP_BUILD continua só por dentro (os aparelhos comparam por ele para baixar a versão nova). */
-const APP_SUB = 8, APP_ROT = APP_VER + '.' + APP_SUB;
+const APP_SUB = 9, APP_ROT = APP_VER + '.' + APP_SUB;
 /* 39.15: regra do aplicativo — ao entrar num campo de texto ou número, o cursor vai para o FIM do que já está escrito (depois do último caractere), e não no começo nem selecionando tudo */
 document.addEventListener('focusin', e => { const t = e.target; if (!t || !t.matches || !t.matches('input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=button]):not([type=submit]):not([type=date]):not([type=hidden]):not([type=range]):not([type=color]):not([type=time]), textarea')) return;
   setTimeout(() => { if (document.activeElement !== t) return; try { const n = (t.value || '').length; t.setSelectionRange(n, n); } catch { } }, 0); }, true);
@@ -6280,7 +6281,7 @@ function agtAtualiza() { const X = M.agt; if (!X) return; X.q = ($('#agt-q') || 
 document.addEventListener('input', e => { if (e.target && e.target.id === 'agt-q') agtAtualiza(); });
 document.addEventListener('change', e => { if (e.target && /^agt-(per|tipo|sit|per-de|per-ate)$/.test(e.target.id)) agtAtualiza(); });
 ACT['agt-ord'] = el => { const X = M.agt; if (!X) return; const k = el.dataset.k; if (X.ord === k) X.dir = -(X.dir || -1); else { X.ord = k; X.dir = k === 'd' || k === 'v' ? -1 : 1; } agtAtualiza(); };
-ACT['ag-tab-pr'] = el => agTab(el.dataset.k, true);
+ACT['ag-tab-pr'] = el => { agTab(el.dataset.k, true); semJanelaDeBaixo(document.querySelector('#modals > .ov:last-child')); };
 ACT['agt-print'] = () => {
   const X = M.agt; if (!X) return; const L = agtDados(), tot = sum(L.filter(e => e.v != null), e => e.v);
   const f = [X.per === 'per' ? perDtTxt(X.r) : AGT_PER.find(p => p[0] === X.per)[1], X.tipo ? AG_TIPO_NOME[X.tipo] : '', X.sit ? AGT_SIT.find(p => p[0] === X.sit)[1] : '', X.q ? 'busca: ' + X.q : ''].filter(Boolean).join(' · ');
@@ -6303,14 +6304,14 @@ function stTabDef(k) {
   const sitDef = ops => ['sit', 'Situação', ops.map(([v, l]) => [v, l]), (x, v) => (ops.find(o => o[0] === v) || [, , () => true])[2](x)];
   if (k.startsWith('desp-')) {
     const base = S.despesas.filter(d => !d.cancelada).sort((a, b) => (a.pago ? a.pago.data : a.vencimento || '').localeCompare(b.pago ? b.pago.data : b.vencimento || ''));
-    const sit = [['', 'Todas', () => true], ['atehoje', 'Em aberto até hoje (vencidas + vencem hoje)', d => !d.pago && !!d.vencimento && d.vencimento <= h], ['hoje', 'Vencem hoje', d => !d.pago && d.vencimento === h], ['aberto', 'A pagar (todas em aberto)', d => !d.pago], ['vencida', 'Vencidas', d => !d.pago && d.vencimento < h], ['avencer', 'A vencer', d => !d.pago && !(d.vencimento < h)], ['7', 'Vencem em 7 dias', d => !d.pago && d.vencimento >= h && d.vencimento <= addDays(h, 7)], ['pagas', 'Pagas', d => !!d.pago], ['pagasmes', 'Pagas neste mês', d => !!d.pago && d.pago.data.slice(0, 7) === mes]];
+    const sit = [['', 'Todas', () => true], ['atehoje', 'Em aberto até hoje (vencidas + vencem hoje)', d => !d.pago && !!d.vencimento && d.vencimento <= h], ['fimmes', 'Em aberto até o fim do mês (vencidas + vencem até o último dia do mês)', d => !d.pago && !!d.vencimento && d.vencimento <= diaFimMes()], ['hoje', 'Vencem hoje', d => !d.pago && d.vencimento === h], ['aberto', 'A pagar (todas em aberto)', d => !d.pago], ['vencida', 'Vencidas', d => !d.pago && d.vencimento < h], ['avencer', 'A vencer', d => !d.pago && !(d.vencimento < h)], ['7', 'Vencem em 7 dias', d => !d.pago && d.vencimento >= h && d.vencimento <= addDays(h, 7)], ['pagas', 'Pagas', d => !!d.pago], ['pagasmes', 'Pagas neste mês', d => !!d.pago && d.pago.data.slice(0, 7) === mes]];
     return { nome: 'Contas a pagar', base, defs: [sitDef(sit), ...rfXDefs('desp')], cat: d => d.categoria || 'Outras', dt: d => d.pago ? d.pago.data : d.vencimento, dtRot: 'Período (vencimento; nas pagas, data do pagamento)', txt: d => [d.descricao, favorecido(d), d.categoria, d.docNum, d.obs, d.pago && d.pago.forma].filter(Boolean).join(' '),
       cols: [['Vencimento', d => dBR(d.vencimento), 'mono'], ['Descrição', d => esc(d.descricao) + (d.parcela ? ` (${d.parcela.n}/${d.parcela.total})` : '')], ['Categoria', d => esc(d.categoria || 'Outras'), 'opt'], ['Favorecido', d => esc(favorecido(d) || '—')], ['Situação', d => d.pago ? 'Paga em ' + dBR(d.pago.data) + (d.pago.forma ? ' · ' + esc(d.pago.forma) : '') : despSt(d).t]],
       val: d => num(d.pago ? d.pago.valor : d.valor), late: d => !d.pago && d.vencimento < h, act: d => ['desp-view', d.id] };
   }
   const ab = contasAbertas().map(x => ({ ...x, rc: null })), rcb = S.receber.filter(r => r.recebido).map(r => ({ tipo: 'manual', id: r.id, numero: '', clienteId: r.clienteId, saldo: num(r.recebido.valor), venc: r.vencimento || '', descricao: r.descricao, categoria: r.categoria, rc: r.recebido, vencida: false }));
   const base = [...ab, ...rcb].sort((a, b) => ((a.rc ? a.rc.data : a.venc) || '9').localeCompare((b.rc ? b.rc.data : b.venc) || '9'));
-  const sit = [['', 'Todas', () => true], ['atehoje', 'Em aberto até hoje (vencidas + vencem hoje + sem vencimento)', x => !x.rc && (!x.venc || x.venc <= h)], ['aberto', 'Todas em aberto', x => !x.rc], ['vencida', 'Vencidas', x => !x.rc && x.vencida], ['avencer', 'A vencer', x => !x.rc && !x.vencida && !!x.venc], ['semvenc', 'Em aberto sem vencimento', x => !x.rc && !x.venc], ['recebidas', 'Recebidas (contas lançadas)', x => !!x.rc], ['recmes', 'Recebidas neste mês (contas lançadas)', x => !!x.rc && x.rc.data.slice(0, 7) === mes]];
+  const sit = [['', 'Todas', () => true], ['atehoje', 'Em aberto até hoje (vencidas + vencem hoje + sem vencimento)', x => !x.rc && (!x.venc || x.venc <= h)], ['fimmes', 'Em aberto até o fim do mês (vencidas + vencem até o último dia do mês + sem vencimento)', x => !x.rc && (!x.venc || x.venc <= diaFimMes())], ['aberto', 'Todas em aberto', x => !x.rc], ['vencida', 'Vencidas', x => !x.rc && x.vencida], ['avencer', 'A vencer', x => !x.rc && !x.vencida && !!x.venc], ['semvenc', 'Em aberto sem vencimento', x => !x.rc && !x.venc], ['recebidas', 'Recebidas (contas lançadas)', x => !!x.rc], ['recmes', 'Recebidas neste mês (contas lançadas)', x => !!x.rc && x.rc.data.slice(0, 7) === mes]];
   return { nome: 'Contas a receber', base, cat: x => catReceberDe(x) || 'Sem categoria', dt: x => x.rc ? x.rc.data : x.venc, dtRot: 'Período (vencimento; nas recebidas, data do recebimento)', txt: x => [x.descricao, x.clienteId && cliNome(x.clienteId), catReceberDe(x), x.numero && pad(x.numero), x.tipo === 'venda' ? 'venda' : x.tipo === 'manual' ? '' : 'aluguel'].filter(Boolean).join(' '),
     defs: [sitDef(sit), ['orig', 'Origem', [['', 'Todas'], ['venda', 'Saldos de vendas'], ['aluguel', 'Saldos de aluguéis'], ['manual', 'Contas lançadas']], (x, v) => x.tipo === v],
       ['cat', 'Categoria', [['', 'Todas'], ...uniq(base.map(x => catReceberDe(x) || 'Sem categoria')).map(c => [c, c])], (x, v) => (catReceberDe(x) || 'Sem categoria') === v],
@@ -6322,6 +6323,7 @@ function stTabDef(k) {
 function stTabCalc(k, f) {
   const T = stTabDef(k), dtX = T.dt || (x => ''), qn = norm(f.q || ''), vmin = String(f.vmin || '').trim() === '' ? null : num(f.vmin), vmax = String(f.vmax || '').trim() === '' ? null : num(f.vmax);
   const rows = T.base.filter(x => T.defs.every(([c, , , fn]) => !f[c] || fn(x, f[c])) && (!f.de && !f.ate || (() => { const d = String(dtX(x) || '').slice(0, 10); return !!d && (!f.de || d >= f.de) && (!f.ate || d <= f.ate); })())
+    && (f.tela !== '1' || !(M.stT && M.stT.idsTela) || M.stT.idsTela.has(x.id))
     && (!qn || !T.txt || qn.split(/\s+/).every(w => norm(T.txt(x)).includes(w))) && (vmin == null || r2(T.val(x)) >= vmin - 0.004) && (vmax == null || r2(T.val(x)) <= vmax + 0.004));
   const total = r2(sum(rows, T.val)), late = rows.filter(T.late), cats = {};
   rows.forEach(x => { const c = T.cat(x); cats[c] = r2((cats[c] || 0) + T.val(x)); });
@@ -6330,6 +6332,7 @@ function stTabCalc(k, f) {
   if (late.length && f.sit !== 'vencida' && !/extras/.test(f.sit || '')) resumo.push([T.lateTxt || 'Vencidas', `${late.length} · ${brl(sum(late, T.val))}`]);
   const catL = Object.entries(cats).sort((a, b) => b[1] - a[1]);
   const extra = T.defs.filter(([c]) => f[c] && c !== 'sit').map(([c, l, ops]) => `${l.replace(/ \(.*\)$/, '').toLowerCase()}: ${(ops.find(o => o[0] === f[c]) || [, f[c]])[1]}`);
+  if (f.tela === '1' && M.stT && M.stT.idsTela) extra.push('só as da lista da tela');
   if (qn) extra.push(`busca: “${f.q}”`); if (vmin != null || vmax != null) extra.push(`valor: ${vmin != null ? brl(vmin) : 'R$ 0,00'} a ${vmax != null ? brl(vmax) : 'qualquer'}`);
   if (f.de || f.ate) extra.push(`${(T.dtRot || 'período').toLowerCase()}: ${f.de ? dBR(f.de) : 'início'} a ${f.ate ? dBR(f.ate) : 'hoje em diante'}`);
   return { T, rows, total, resumo, catL, sub: rows.length + ' ' + (rows.length === 1 ? U[2] : U[3]) + (extra.length ? ' · ' + extra.join(' · ') : '') };
@@ -6339,13 +6342,14 @@ function stTabRes(C) {
   return `<p class="muted" style="font-size:.85rem;margin:0">Toque em uma linha para abrir.</p><div class="tbl-wrap"><table class="t"><thead><tr>${T.cols.map(([l]) => `<th>${l}</th>`).join('')}<th class="r">Valor</th></tr></thead><tbody>${rows.map(x => { const [a, id] = T.act(x); return `<tr class="click${T.late(x) ? ' late' : ''}" data-act="${a}" data-id="${esc(id)}">${T.cols.map(([, fn, c]) => `<td${c === 'mono' ? ' class="mono"' : ''}>${fn(x)}</td>`).join('')}<td class="r mono">${brl(T.val(x))}</td></tr>`; }).join('')}</tbody></table></div>
   <div class="totals">${C.resumo.map(([a, b]) => `<div class="l"><span>${esc(a)}</span><span class="mono">${esc(b)}</span></div>`).join('')}${C.catL.length > 1 ? `<div class="l cat-tit"><span>Por categoria</span></div>${C.catL.map(([c, v]) => `<div class="l cat-l"><span>${esc(c)}</span><span class="mono">${brl(v)}${C.total ? ` <small class="muted">(${fmtNum(r2(v / C.total * 100))}%)</small>` : ''}</span></div>`).join('')}` : ''}<div class="l big"><span>Total</span><span>${brl(C.total)}</span></div></div>`;
 }
-function stTab(k) {
-  M.stT = { k, f: { sit: ST_SIT0[k] || '' } };
+function stTab(k, sit0, idsTela) {
+  M.stT = { k, f: { sit: sit0 != null ? sit0 : (ST_SIT0[k] || ''), ...(idsTela ? { tela: '1' } : {}) }, idsTela: idsTela || null };
   const C = stTabCalc(k, M.stT.f), G = C.T.defs;
   const per = C.T.dt ? `<div class="st-per"><span class="st-per-r">${esc(C.T.dtRot || 'Período')}</span><label class="f"><span>De</span><input type="date" data-stf="de"></label><label class="f"><span>Até</span><input type="date" data-stf="ate"></label></div>` : '';
   /* 44.8 (usuário): busca por texto (nome da conta, favorecido/cliente, categoria) e valor de/até no mesmo quadro de filtros */
   const busca = C.T.txt ? `<div class="st-busca"><label class="f st-q"><span>Buscar</span><input type="search" data-stf="q" placeholder="${k.startsWith('desp') ? 'Nome da conta, favorecido, categoria, nº do documento' : 'Descrição, cliente, categoria, nº'}" autocomplete="off"></label><label class="f"><span>Valor de (R$)</span><input data-stf="vmin" inputmode="decimal" placeholder="0,00"></label><label class="f"><span>Até (R$)</span><input data-stf="vmax" inputmode="decimal" placeholder="qualquer"></label></div>` : '';
-  const filt = `<fieldset class="rpf rl-filt"><legend>${ic('search')}Filtros</legend>${busca}<div class="rpf-g">${G.map(([c, l, ops]) => `<label class="f"><span>${l}</span><select data-stf="${c}">${ops.map(([ov, ol]) => `<option value="${esc(ov)}"${(M.stT.f[c] || '') === ov ? ' selected' : ''}>${esc(ol)}</option>`).join('')}</select></label>`).join('')}</div>${per}</fieldset>`;
+  const tela = M.stT.idsTela ? `<label class="f"><span>Quais contas</span><select data-stf="tela"><option value="1" selected>Só as que estão na lista da tela (com os filtros de lá)</option><option value="">Todas</option></select></label>` : '';
+  const filt = `<fieldset class="rpf rl-filt"><legend>${ic('search')}Filtros</legend>${busca}<div class="rpf-g">${tela}${G.map(([c, l, ops]) => `<label class="f"><span>${l}</span><select data-stf="${c}">${ops.map(([ov, ol]) => `<option value="${esc(ov)}"${(M.stT.f[c] || '') === ov ? ' selected' : ''}>${esc(ol)}</option>`).join('')}</select></label>`).join('')}</div>${per}</fieldset>`;
   openModal(`${C.T.tit} · ${C.sub}`, `${filt}<div id="st-res">${stTabRes(C)}</div>`, `<button type="button" class="btn" data-act="close">Fechar</button><button type="button" class="btn primary" data-act="st-tab-print">${ic('print')}Imprimir lista</button>`, { wide: true });
 }
 let ST_QT = 0; document.addEventListener('input', e => { const t = e.target; if (!t || !t.dataset || !/^(q|vmin|vmax)$/.test(t.dataset.stf || '') || !M.stT) return; M.stT.f = { ...M.stT.f, [t.dataset.stf]: t.value }; clearTimeout(ST_QT); ST_QT = setTimeout(() => t.dispatchEvent(new Event('change', { bubbles: true })), 250); });
@@ -6363,7 +6367,30 @@ ACT['st-tab-print'] = () => {
     <div class="tot">${C.resumo.map(([a, b]) => `<div><span>${esc(a)}</span><span class="m">${esc(b)}</span></div>`).join('')}<div class="g"><span>Total</span><span class="m">${brl(C.total)}</span></div></div>` : '<p class="cl">Nenhuma conta neste filtro.</p>'}${docFoot()}</div>`;
   previewRel(T.tit, html, RT_CSS, semAcento(T.tit).replace(/\W+/g, '-') + '_' + today() + '.pdf');
 };
-ACT['st-lista-pr'] = el => { stTab(el.dataset.k); const h = [...document.querySelectorAll('#modals .sheet-h h2')].pop(); if (h) h.textContent = 'Imprimir — ' + h.textContent; };
+/* 44.9 (usuário, regra do app inteiro): CARTÃO → tocar no cartão abre o cartão (lista com filtros); tocar na IMPRESSORA abre direto a prévia de
+   impressão do que o cartão mostra naquele momento (sem passar pelos filtros). “Em aberto até hoje” imprime o que o cartão informa: até hoje + até o fim do mês. */
+const ST_SIT_PR = { 'desp-aberto': 'fimmes', 'rec-aberto': 'fimmes' };
+ACT['st-lista-pr'] = el => { const k = el.dataset.k; M.stT = { k, f: { sit: ST_SIT_PR[k] || ST_SIT0[k] || '' } }; ACT['st-tab-print'](); };
+/* 44.9: impressoras dos cartões do Início e da tela Relatórios (relatório com filtros, por período e caixa) — também direto, com o que o cartão mostra */
+const ST_PR_FILT = { os: 'abertas', alug: 'ativos', orc: 'aberto' };
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('.stat .st-print[data-act="rel-filtro"], .stat .st-print[data-act="rel-per"], .stat .st-print[data-act="rel-cx"]'); if (!b) return;
+  e.preventDefault(); e.stopImmediatePropagation(); const a = b.dataset.act, t = b.dataset.t || '';
+  try {
+    if (a === 'rel-filtro') {
+      if (t === 'rec' || t === 'desp') return ACT['st-lista-pr']({ dataset: { k: t === 'rec' ? 'rec-venc' : 'desp-aberto' } }); /* Início: “Contas a receber vencidas” e “A pagar neste mês” */
+      const f = ST_PR_FILT[t] || (REL_FILT[t] && REL_FILT[t].f[0] && REL_FILT[t].f[0][0]); if (!f) return;
+      RF_DE = ''; RF_ATE = ''; RF_X = {}; RF_BUSCA = null; const { titulo, html } = relFiltroHtml(t, f); AUTO_PRINT = Date.now();
+      return previewRel(titulo, html, RT_CSS, semAcento(titulo).replace(/\s+/g, '-') + '_' + today() + '.pdf'); }
+    if (a === 'rel-per') { const naIni = S.route === 'inicio' || S.route === 'dashboard', p = naIni ? (t === 'vendas' ? 'hoje' : 'mes') : ((S.rel && S.rel.p) || 'mes');
+      const antes = S.rel ? { ...S.rel } : null; ACT['rel-per']({ dataset: { t } });
+      if (p === 'custom' && S.rel) { const a1 = $('#rp-de'), a2 = $('#rp-ate'); if (a1 && S.rel.de) a1.value = S.rel.de; if (a2 && S.rel.ate) a2.value = S.rel.ate; }
+      const ok = document.querySelector(`#modals > .ov:last-child [data-act="rel-per-ok"][data-p="${p}"]`); if (ok) ok.click();
+      if (naIni && antes) setTimeout(() => { S.rel = { ...S.rel, p: antes.p, de: antes.de, ate: antes.ate }; }, 3000); /* o período da tela Relatórios não muda por causa do cartão */
+      return; }
+    if (a === 'rel-cx') { const cx = caixaAberto(); if (!cx) { toast('O caixa está fechado.'); return; } cxFiltro(cx.id); const f = document.querySelector('#modals > .ov:last-child form[data-form="cxFiltro"]'); if (f) f.requestSubmit(); return; }
+  } catch (er) { console.warn('impressora do cartão', er); } }, true);
+/* quando a prévia precisa da janela do cartão para ser montada, a janela sai de baixo assim que a prévia aparece */
+function semJanelaDeBaixo(ov) { if (!ov) return; const t0 = Date.now(); const tick = () => { const top = document.querySelector('#modals > .ov:last-child'); if (top && top !== ov && ov.isConnected) { ov.remove(); try { document.documentElement.classList.toggle('has-modal', !!document.querySelector('#modals .ov')); } catch { } return; } if (ov.isConnected && Date.now() - t0 < 8000) setTimeout(tick, 120); }; setTimeout(tick, 120); }
 { const stOrig = ACT['st-lista']; ACT['st-lista'] = el => /^(rec|desp|ctr)-/.test(el.dataset.k || '') ? stTab(el.dataset.k) : stOrig(el); }
 ACT['vh-limpar'] = () => { VH.sit = 'todas'; VH.forma = ''; VH.por = ''; render(); };
 /* sobre o aplicativo: versão e contatos (vêm de Empresa → Dados da empresa) */
@@ -10483,7 +10510,7 @@ function cartIaHTML() {
 function cartIaResHTML(R) {
   if (!R.canais.length) return `<div class="banner">Não achei taxas nesse material.</div>`;
   const nv = c => Object.keys(c.t).length;
-  return `<div class="banner info" style="display:block"><b>Li ${R.canais.length} canal(is). Confira antes de aplicar:</b>${R.canais.map(c => `<div style="margin-top:6px"><b>${esc(c.nome || 'Canal atual')}</b>: ${nv(c)} taxas${Object.keys(c.cli).length ? ', ' + Object.keys(c.cli).length + ' do cliente' : ''}${c.aluguel ? ', aluguel ' + brl(c.aluguel) : ''}<div class="muted" style="font-size:.82rem">${Object.entries(c.t).map(([k, v]) => `${k === 'pix' ? 'Pix' : k === 'deb' ? 'Débito' : k === '1' ? 'À vista' : k + '×'} ${fmtNum(v)}%`).join(' · ')}</div></div>`).join('')}
+  return `<div class="banner info" style="display:block"><b>Li ${R.canais.length} canal(is). Confira antes de aplicar:</b>${R.canais.map(c => `<div style="margin-top:6px"><b>${esc(c.nome || 'Canal atual')}</b>: ${nv(c)} taxas${c.modo ? ' · parcelamento: ' + (c.modo === 'cliente' ? 'o cliente paga' : 'você paga') : ''}${Object.keys(c.cli).length ? ', ' + Object.keys(c.cli).length + ' do cliente' : ''}${c.aluguel ? ', aluguel ' + brl(c.aluguel) : ''}<div class="muted" style="font-size:.82rem">${Object.entries(c.t).map(([k, v]) => `${k === 'pix' ? 'Pix' : k === 'deb' ? 'Débito' : k === '1' ? 'À vista' : k + '×'} ${fmtNum(v)}%`).join(' · ')}</div></div>`).join('')}
     ${R.fontes && R.fontes.length ? `<div class="muted" style="font-size:.8rem;margin-top:6px">Fontes: ${R.fontes.slice(0, 4).map(f => esc(f.titulo || f.url)).join(' · ')}</div>` : ''}
     <p class="muted" style="font-size:.82rem;margin:6px 0">${R.o === 'p' ? 'Valores da internet entram em laranja (públicos).' : 'Valores de prints e texto entram em verde (do seu contrato).'} O que você já tinha nos mesmos campos é trocado.</p>
     <button type="button" class="btn primary sm" data-act="cart-ia-ok">Aplicar na tabela</button> <button type="button" class="btn sm ghost" data-act="cart-ia-no">Descartar</button></div>`;
@@ -10491,22 +10518,23 @@ function cartIaResHTML(R) {
 const cartIaPedido = (texto, web, nomeOp, nomeCanal) => `Você é um leitor de tabelas de taxas de operadoras de cartão no Brasil. Operadora: "${nomeOp}". Canal em edição: "${nomeCanal}".
 ${web ? 'Pesquise na internet as taxas públicas atuais desta operadora (site oficial) para cada canal (maquininha, Tap/celular, QR Code, link de pagamento, checkout).' : 'Leia os prints anexados' + (texto ? ' e o texto abaixo' : '') + '.'}
 ${texto ? '\nTEXTO:\n' + texto + '\n' : ''}
-Regras: percentuais como número (3,26% vira 3.26). "t" = taxa que a operadora desconta de quem vende: chaves "pix", "deb" (débito), "1" (crédito à vista) e "2" a "18" (parcelas). "cli" = juros do parcelamento pagos pelo cliente, só chaves "2" a "18", e só se a tela mostrar isso. Se uma taxa vale para várias parcelas ("2x a 12x 3,26%"), repita em cada parcela. "aluguel" = mensalidade da maquininha em reais (0 se não houver). Um objeto por canal; "nome" vazio se for o canal em edição. Não invente: omita o que não aparece. Responda só este JSON: {"canais":[{"nome":"","modo":"lojista ou cliente","aluguel":0,"aluguelObs":"","t":{"pix":0,"deb":0,"1":0,"2":0},"cli":{"12":0}}]}`;
+Regras: percentuais como número (3,26% vira 3.26). "t" = taxa que a operadora desconta de quem vende: chaves "pix", "deb" (débito), "1" (crédito à vista) e "2" a "18" (parcelas). "modo" = quem paga o parcelamento: "lojista" se quem vende paga a taxa de cada parcela, "cliente" se os juros são cobrados do comprador; "" (vazio) se a tela não disser. "cli" = juros do parcelamento pagos pelo cliente, só chaves "2" a "18", e só se a tela mostrar isso. Se uma taxa vale para várias parcelas ("2x a 12x 3,26%"), repita em cada parcela. "aluguel" = mensalidade da maquininha em reais (0 se não houver). Um objeto por canal; "nome" vazio se for o canal em edição. Não invente: omita o que não aparece. Responda só este JSON: {"canais":[{"nome":"","modo":"","aluguel":0,"aluguelObs":"","t":{"pix":0,"deb":0,"1":0,"2":0},"cli":{"12":0}}]}`;
 function cartIaNorm(r) {
   const nn = o => { const x = {}; Object.entries(o || {}).forEach(([k, v]) => { const n = typeof v === 'number' ? v : parseFloat(String(v).replace('%', '').replace(',', '.')); if (isFinite(n) && n >= 0 && n < 100 && (k === 'pix' || k === 'deb' || (/^\d{1,2}$/.test(k) && +k >= 1 && +k <= 18))) x[k] = n; }); return x; };
-  return (r && Array.isArray(r.canais) ? r.canais : []).map(c => ({ nome: String(c.nome || '').trim(), modo: c.modo === 'cliente' ? 'cliente' : 'lojista', aluguel: num(c.aluguel), aluguelObs: String(c.aluguelObs || ''), t: nn(c.t), cli: Object.fromEntries(Object.entries(nn(c.cli)).filter(([k]) => +k >= 2)) })).filter(c => Object.keys(c.t).length || Object.keys(c.cli).length || c.aluguel);
+  return (r && Array.isArray(r.canais) ? r.canais : []).map(c => ({ nome: String(c.nome || '').trim(), modo: c.modo === 'cliente' ? 'cliente' : c.modo === 'lojista' ? 'lojista' : '', aluguel: num(c.aluguel), aluguelObs: String(c.aluguelObs || ''), t: nn(c.t), cli: Object.fromEntries(Object.entries(nn(c.cli)).filter(([k]) => +k >= 2)) })).filter(c => Object.keys(c.t).length || Object.keys(c.cli).length || c.aluguel);
 }
 async function cartIaRodar(web) {
   const E = M.cartEd; if (!E) return; cartEdLer(); E.iaTexto = ($('#cart-ia-t') || {}).value || ''; const F = E.fotos || [], texto = E.iaTexto.trim();
   if (!web && !F.length && !texto) { toast('Anexe um print ou cole o texto da tabela.'); return; }
   if (BASE_TESTE && !(window.claude && window.claude.use)) { toast(IA_EXEMPLO_MSG); return; }
-  const c = E.op.canais[E.ci]; E.iaAberto = true; const res = $('#cart-ia-res'); if (res) res.innerHTML = `<p class="muted">⏳ Lendo… pode levar alguns segundos.</p>`;
-  try {
+  if (E.iaRodando) { toast('A leitura anterior ainda está em andamento.'); return; }
+  const c = E.op.canais[E.ci]; E.iaAberto = true; const res = $('#cart-ia-res'); if (res) res.innerHTML = `<p class="muted ia-espera">⏳ Lendo… pode levar alguns segundos.</p>`;
+  E.iaRodando = true; try {
     const pedido = cartIaPedido(texto, web, E.op.nome, c.nome); let r;
     if (web) r = await IA_PONTE.buscar(pedido, {}); else r = await IA_PONTE.json(pedido, { images: F });
     E.ia = { canais: cartIaNorm(r), o: web ? 'p' : 'c', fontes: (r && r._fontes) || [] };
-  } catch (e) { E.ia = null; const w2 = $('#cart-ia-res'); if (w2) w2.innerHTML = `<div class="banner" style="background:var(--red-soft)">${esc(typeof iaErroMsg === 'function' && e && /^ia_/.test(e.code || '') ? iaErroMsg(e) : (e && e.message) || 'Não consegui ler.')}</div>`; return; }
-  const w = $('#cart-ia-res'); if (w) w.innerHTML = cartIaResHTML(E.ia);
+  } catch (e) { E.iaRodando = false; E.ia = null; const w2 = $('#cart-ia-res'); if (w2) w2.innerHTML = `<div class="banner" style="background:var(--red-soft)">${esc(typeof iaErroMsg === 'function' && e && /^ia_/.test(e.code || '') ? iaErroMsg(e) : (e && e.message) || 'Não consegui ler.')}</div>`; return; }
+  E.iaRodando = false; const w = $('#cart-ia-res'); if (w) w.innerHTML = cartIaResHTML(E.ia);
 }
 function cartIaAplicar() {
   const E = M.cartEd; if (!E || !E.ia) return; cartEdLer(); const op = E.op, o = E.ia.o; let primeiro = -1;
@@ -10515,7 +10543,7 @@ function cartIaAplicar() {
     if (i < 0) { op.canais.push({ id: 'c' + uid().slice(0, 5), nome: x.nome, modo: x.modo, aluguel: { v: 0, obs: '' }, fonte: o === 'p' ? 'Pesquisa na internet' : 'Lido de prints ou texto', t: {}, cli: {} }); i = op.canais.length - 1; }
     const c = op.canais[i]; c.t = c.t || {}; c.cli = c.cli || {}; if (primeiro < 0) primeiro = i;
     Object.entries(x.t).forEach(([k, v]) => c.t[k] = { v, o }); Object.entries(x.cli).forEach(([k, v]) => c.cli[k] = { v, o });
-    if (Object.keys(x.cli).length) c.modo = 'cliente'; else if (x.nome && x.modo) c.modo = x.modo;
+    if (Object.keys(x.cli).length) c.modo = 'cliente'; else if (x.modo) c.modo = x.modo; /* 44.9: valia só para canal com nome; o canal em edição nunca recebia */
     if (x.aluguel) c.aluguel = { v: x.aluguel, obs: x.aluguelObs || (c.aluguel || {}).obs || '' };
   });
   E.ia = null; E.fotos = []; E.iaTexto = ''; E.ci = Math.max(0, primeiro); const w = $('#cart-ed'); if (w) w.innerHTML = cartEdForm(op, E.ci); toast('Taxas aplicadas. Confira a tabela e toque em Salvar.');
@@ -10967,7 +10995,7 @@ function rfXDefs(t) {
   if (t === 'desp') { const L = S.despesas.filter(d => !d.cancelada); return [
     ['cat', 'Categoria', [['', 'Todas'], ...uniq(L.map(d => d.categoria || 'Outras')).map(c => [c, c])], (d, v) => (d.categoria || 'Outras') === v],
     ['fav', 'Favorecido', [['', 'Todos'], ...uniq(L.map(d => favorecido(d) || 'Sem favorecido')).map(c => [c, c])], (d, v) => (favorecido(d) || 'Sem favorecido') === v],
-    ['forma', 'Forma de pagamento (contas pagas)', [['', 'Todas'], ...uniq([...formasUsadas(), ...L.map(d => d.pago && d.pago.forma)]).map(c => [c, c])], (d, v) => !!d.pago && d.pago.forma === v],
+    ['forma', 'Forma de pagamento', [['', 'Todas'], ...uniq([...formasUsadas(), ...L.map(d => d.pago && d.pago.forma)]).map(c => [c, c])], (d, v) => !!d.pago && d.pago.forma === v],
     ['orig', 'Tipo de conta', [['', 'Todas'], ['avulsa', 'Só despesas'], ['func', 'Só funcionários'], ['compra', 'Só compras de mercadorias'], ['parc', 'Só parceladas']], (d, v) => v === 'func' ? !!d.funcionarioId : v === 'compra' ? d.categoria === 'Compra de mercadorias' : v === 'parc' ? !!d.parcela : !d.funcionarioId && d.categoria !== 'Compra de mercadorias']]; }
   if (t === 'rec') { const L = contasAbertas(); return [
     ['orig', 'Origem', [['', 'Todas'], ['venda', 'Saldos de vendas'], ['aluguel', 'Saldos de aluguéis'], ['manual', 'Contas lançadas']], (x, v) => x.tipo === v],
@@ -15344,9 +15372,13 @@ async function claudeLerFoto(file, pedido, aviso) {
 async function iaComEspera(fn, aviso) { let tent = 0; for (;;) { try { return await fn(); } catch (e) { const m = String((e && e.message) || ''); const cota = /429|RESOURCE_EXHAUSTED|quota/i.test(m) || (e && e.status === 429); if (!cota || /PerDay/i.test(m) || (e && e.code === 'ia_parado') || tent >= 1) throw e;
   tent++; const seg = /retry in\s*([\d.]+)s/i.exec(m) || /"retryDelay":\s*"(\d+)s"/i.exec(m); const sec = Math.min(25, Math.max(5, Math.ceil(seg ? +seg[1] : 20)));
   aviso && aviso(`Limite de uso da IA por minuto: esperando ${sec} s e tentando de novo (${tent} de 1)…`); await new Promise(r => setTimeout(r, sec * 1000)); } } }
-function iaCotaMsg(m) { const t = String(m || ''), dia = /PerDay|free_tier_requests/i.test(t), min = /PerMinute|per.minute/i.test(t), lim = /limit:\s*(\d+)/i.exec(t), mod = /model:\s*([\w.\-]+)/i.exec(t) || /(gemini-[\w.\-]+)/i.exec(t), seg = /retry in\s*([\d.]+)s/i.exec(t) || /"retryDelay":\s*"(\d+)s"/i.exec(t);
-  let por = lim && +lim[1] === 0 ? `este modelo${mod ? ' (' + mod[1] + ')' : ''} NÃO tem cota gratuita para esta chave (limite 0) — não é falta de uso: a ponte precisa usar outro modelo ou a chave precisa de cobrança ativada no Google` : dia ? `acabou a cota gratuita do DIA${lim ? ' (' + lim[1] + ' pedidos gratuitos por dia)' : ''}${mod ? ' do modelo ' + mod[1] : ''}; volta amanhã` : min ? `passou do limite por MINUTO${lim ? ' (' + lim[1] + ' pedidos por minuto)' : ''}${mod ? ' do modelo ' + mod[1] : ''} — não é o limite do dia; espere ${seg ? Math.ceil(+seg[1]) + ' segundos' : 'um minuto'} e tente de novo` : 'o Google recusou por limite de uso' + (mod ? ' do modelo ' + mod[1] : '') + ' (resposta: ' + t.replace(/\s+/g, ' ').slice(0, 600) + ')';
-  return `Limite da IA do Google (erro 429): ${por}. Enquanto isso, toque na etapa “1 · Rápida” (pesquisa sem IA) ou use o Google Lens.`; }
+/* 44.9: “free_tier_requests” aparece nos dois limites (minuto e dia) e fazia o limite por MINUTO ser mostrado como “acabou a cota do DIA”; o modelo saía “gemini-api” (pego do endereço da ajuda). Agora lê o quotaId, o quotaValue e o “model” do próprio erro */
+function iaCotaMsg(m) { const t = String(m || ''), dia = /PerDay/i.test(t), min = /PerMinute|per.minute/i.test(t), lim = /"quotaValue":\s*"(\d+)"/i.exec(t) || /limit:\s*(\d+)/i.exec(t), mod = /"model":\s*"([\w.\-]+)"/i.exec(t) || /model:\s*([\w.\-]+)/i.exec(t) || /\b(gemini-\d[\w.\-]*)/i.exec(t), seg = /retry in\s*([\d.]+)s/i.exec(t) || /"retryDelay":\s*"(\d+)s"/i.exec(t);
+  let por = lim && +lim[1] === 0 ? `este modelo${mod ? ' (' + mod[1] + ')' : ''} NÃO tem cota gratuita para esta chave (limite 0) — não é falta de uso: a ponte precisa usar outro modelo ou a chave precisa de cobrança ativada no Google` : dia ? `acabou a cota gratuita do DIA${lim ? ' (' + lim[1] + ' pedidos gratuitos por dia)' : ''}${mod ? ' do modelo ' + mod[1] : ''}; volta amanhã` : min ? `passou do limite por MINUTO${lim ? ' (' + lim[1] + ' pedidos por minuto)' : ''}${mod ? ' do modelo ' + mod[1] : ''} — não é o limite do dia; espere ${seg ? Math.ceil(+seg[1]) + ' segundos' : 'um minuto'} e tente de novo`
+    : /plan and billing/i.test(t) ? 'a cota de uso da chave de IA no Google acabou (o Google pede para conferir o plano e a cobrança da chave). Não é o limite por minuto: tentar de novo agora não resolve. A cota gratuita volta quando o Google renovar o limite do dia; para não depender disso, a chave precisa de cobrança ativada no Google'
+    : 'o Google recusou por limite de uso' + (mod ? ' do modelo ' + mod[1] : '') + '; tente de novo em alguns minutos';
+  /* 44.9: tirada a dica da “etapa 1 · Rápida” / Google Lens — essa etapa não existe mais e a mensagem aparece em todas as telas que usam a IA (taxas, notas, fotos…) */
+  return `Limite da IA do Google (erro 429): ${por}.`; }
 function iaErroMsg(e) { const m = String((e && e.message) || ''), st = e && e.status;
   if (e.code === 'ia_parado') return 'Pesquisa parada.';
   if (e.code === 'ia_rede') return 'Sem conexão com a internet neste aparelho.';
@@ -19538,7 +19570,9 @@ const tercFiltra = (k, L) => { const v = (S.tercF || {})[k] || ''; if (!v) retur
    Lista filtrada: Imprimir, PDF e Excel. Cada lista registra o seu FX[k] = { titulo, grupos:[{id,nome,ops:[[id,rótulo,fn]]}], ord:{id:rótulo}, itens(), cols:[[título, fn]] } */
 const FX = {}, FX_LS = 'bancada-fx';
 /* 42.8: tocar em “A pagar” ou “Já pago” no rodapé de Contas a pagar abre a lista dessas contas (com os filtros da tela), cada uma abre a conta */
-ACT['desp-tot'] = el => { const w = el.dataset.w, pg = w === 'pagas', L = FX.desp.itens().filter(x => !!x.pago === pg).sort((a, b) => (a.vencimento || '').localeCompare(b.vencimento || '')), oc = valOcultos(), v = x => pg ? num((x.pago || {}).valor != null ? x.pago.valor : x.valor) : num(x.valor), tot = r2(sum(L, v));
+/* 44.9 (usuário): “Já pago” / “A pagar” do rodapé abrem a lista COMPLETA (situação, categoria, favorecido, forma, tipo, busca, valor, período, resumo e imprimir) */
+ACT['desp-tot'] = el => { const pg = el.dataset.w === 'pagas'; let ids = null; try { ids = new Set(FX.desp.itens().map(x => x.id)); } catch { } stTab('desp-aberto', pg ? 'pagas' : 'aberto', ids); };
+ACT['desp-tot-antigo'] = el => { const w = el.dataset.w, pg = w === 'pagas', L = FX.desp.itens().filter(x => !!x.pago === pg).sort((a, b) => (a.vencimento || '').localeCompare(b.vencimento || '')), oc = valOcultos(), v = x => pg ? num((x.pago || {}).valor != null ? x.pago.valor : x.valor) : num(x.valor), tot = r2(sum(L, v));
   const rows = L.map(x => `<div class="row click" data-act="desp-view" data-id="${esc(x.id)}" role="button" tabindex="0" style="gap:10px;align-items:flex-start"><div class="grow" style="min-width:0"><b>${esc(descParc(x, 'despesas'))}</b><div class="muted" style="font-size:.85rem">${pg ? 'Pago em ' + dBR((x.pago || {}).data) : (x.vencimento < today() ? '<span style="color:var(--red,#c0392b)">Venceu ' + dBR(x.vencimento) + '</span>' : 'Vence ' + dBR(x.vencimento))}${favorecido(x) ? ' · ' + esc(favorecido(x)) : ''}</div></div><span class="mono" style="white-space:nowrap">${oc ? '*****' : brl(v(x))}</span></div>`).join('');
   openModal(pg ? 'Contas já pagas' : 'Contas a pagar em aberto', `<p class="muted" style="margin:0 0 6px">${L.length} ${L.length === 1 ? 'conta' : 'contas'} · total <b>${oc ? '*****' : brl(tot)}</b>${fxAtivos('desp').length ? `<br><span style="font-size:.8rem">Filtros: ${esc(fxAtivos('desp').map(a => a.t).join(' · '))}</span>` : ''}</p><div class="list">${rows || '<div class="empty">Nenhuma conta.</div>'}</div>`, '<button type="button" class="btn" data-act="close">Fechar</button>', { wide: true }); };
 setTimeout(() => { try { ACT_PERM['desp-tot'] = ''; AJUDA['desp-tot'] = 'Abre a lista das contas que formam este valor; toque numa conta para abrir.'; } catch { } }, 0);
@@ -19913,7 +19947,10 @@ const PCOM_K = 'parc-comissao', PCOM_FECH = 'parc-com-fech', PCOM_CAT = 'Comiss�
 /* 29.6: cartão “Comissões” em Contas a pagar: a do mês (a fechar) e as já lançadas em aberto */
 function pcomCardHTML() { try { const G = pcomMes(today().slice(0, 7)), mes = r2(sum(G, g => g.tot)), ab = (S.despesas || []).filter(d => !d.cancelada && !d.pago && d.categoria === PCOM_CAT), abT = r2(sum(ab, d => num(d.valor)));
     if (!mes && !ab.length && !(S.despesas || []).some(d => d.categoria === PCOM_CAT) && !pcomDocs().length) return '';
-    return `<div class="stat click" data-act="pcom-abrir" role="button" title="Comissões das empresas parceiras: o mês, o relatório e o fechamento"><span class="eyebrow">🤝 Comissões</span><span class="v">${brl(mes)}</span><span class="s">deste mês${G.some(g => g.pend > 0.004) ? ' (a fechar: ' + brl(r2(sum(G, g => g.pend))) + ')' : ''}${ab.length ? ` · ${brl(abT)} lançada${ab.length === 1 ? '' : 's'} a pagar` : ''}</span></div>`; } catch { return ''; } }
+    return `<div class="stat click" data-act="pcom-abrir" role="button" title="Comissões das empresas parceiras: o mês, o relatório e o fechamento"><button type="button" class="icon-btn st-print" data-act="pcom-pr" title="Imprimir as comissões deste mês" aria-label="Imprimir">${ic('print')}</button><span class="eyebrow">🤝 Comissões</span><span class="v">${brl(mes)}</span><span class="s">deste mês${G.some(g => g.pend > 0.004) ? ' (a fechar: ' + brl(r2(sum(G, g => g.pend))) + ')' : ''}${ab.length ? ` · ${brl(abT)} lançada${ab.length === 1 ? '' : 's'} a pagar` : ''}</span></div>`; } catch { return ''; } }
+/* 44.9 (usuário): impressora no cartão Comissões — abre direto a prévia das comissões do mês (todas as parceiras) */
+ACT['pcom-pr'] = () => { M.pcomYm = today().slice(0, 7); M.pcomPid = ''; M.pcomPids = null; ACT['pcom-print'](); };
+setTimeout(() => { try { ACT_PERM['pcom-pr'] = ACT_PERM['pcom-print'] || ACT_PERM['pcom-abrir'] || ''; AJUDA['pcom-pr'] = 'Abre direto a impressão das comissões deste mês. Para escolher o mês ou a parceira, toque no quadro.'; } catch { } }, 0);
 ACT['pcom-filtro'] = () => { const s = fxSel('desp'), on = (s.cat || []).join() === PCOM_CAT; S.despCat = ''; if (on) delete s.cat; else { s.cat = [PCOM_CAT]; s.sit = ['avencer', 'vencidas']; perV('desp'); S.perF.desp = 'todos'; } fxGuardar(); render(); };
 const pcomTem = v => v !== undefined && v !== null && String(v).trim() !== '';
 const pcomPad = () => { const d = get('ajustes', PCOM_K) || {}; return { base: d.base || 'total', tipo: d.tipo || 'pct', direta: num(d.direta), nota: num(d.nota), auto: d.auto || '', autoDia: num(d.autoDia) || 5, pagDia: num(d.pagDia) || 0 }; };
@@ -25096,7 +25133,7 @@ function cdDoc(c, f) {
 }
 Object.assign(ACT, {
   'cd-box': el => { const id = M.ctrV && M.ctrV.id, k = el.dataset.k; if (!id) return; if (k === 'mensal') return ctrForm(id); if (k === 'equip') return ctrEquipAbrir(id); ctrDet(id, CD_PRE[k] || {}); },
-  'cd-pr': el => { const id = M.ctrV && M.ctrV.id; if (id) ctrDet(id, CD_PRE[el.dataset.k] || {}, true); },
+  'cd-pr': el => { const id = M.ctrV && M.ctrV.id; if (!id) return; ctrDet(id, CD_PRE[el.dataset.k] || {}); const ov = document.querySelector('#modals > .ov:last-child'); ACT['cd-print'](); semJanelaDeBaixo(ov); },
   'cd-print': () => { const c = M.cd && get('contratos', M.cd.id); if (!c) return; const { titulo, html } = cdDoc(c, M.cd); previewRel(titulo, html, RT_CSS, semAcento(titulo).replace(/\W+/g, '-') + '_' + today() + '.pdf'); },
   'cd-mes': el => { const id = M.cd && M.cd.id; if (id) ctrView(id, el.dataset.ym); }
 });
@@ -25756,10 +25793,10 @@ const AJUDA = {
   'ctr-hor-salvar': 'Guarda os dias e horas marcados como um horário pronto, para escolher rapidamente em outros contratos.',
   'ctr-mes': 'Passa para o mês anterior ou o seguinte, mostrando os atendimentos e valores daquele mês.',
   'atd-new': 'Registra um atendimento do contrato (visita presencial ou remoto). O sistema avisa se passou da franquia do mês e calcula taxa extra e deslocamento.',
-  'cd-pr': 'Imprime este assunto com filtros: período (mês, semana, ano, contrato inteiro ou datas), tipo, cobrança, técnico e equipamento.',
+  'cd-pr': 'Abre direto a impressão deste assunto como está no quadro. Para escolher filtros (período, tipo, cobrança, técnico, equipamento), toque no quadro.',
   'cd-box': 'Abre o detalhe deste assunto com filtros. Na mensalidade, abre a edição do contrato.',
   'st-lista': 'Abre a lista que forma este valor, com filtros de situação e impressão.',
-  'st-lista-pr': 'Imprime a lista deste quadro, escolhendo antes os filtros.',
+  'st-lista-pr': 'Abre direto a impressão do que este quadro mostra. Para escolher filtros, toque no quadro.',
   'rel-filtro': 'Imprimir relatório: escolha a situação e o período e gere o relatório desta área para imprimir ou salvar em PDF.',
   'rel-per': 'Relatório do período com filtros próprios, para imprimir ou salvar em PDF.',
   'jf-print': 'Imprime o que está aparecendo nesta janela, já com o filtro aplicado.',
@@ -28882,7 +28919,9 @@ async function iaJobId(corpo) { const d = new Uint8Array(await crypto.subtle.dig
    Limite do DIA ou modelo sem cota (limite 0) continuam avisando na hora, sem insistir (insistir só gastaria cota). */
 let IA_FILA = Promise.resolve(), IA_ULT_T = 0;
 const iaFila = fn => { const p = IA_FILA.then(async () => { const g = 900 - (Date.now() - IA_ULT_T); if (g > 0) await new Promise(r => setTimeout(r, g)); try { return await fn(); } finally { IA_ULT_T = Date.now(); } }); IA_FILA = p.catch(() => { }); return p; };
-const ia429Minuto = t => { const m = String(t || ''); if (/PerDay/i.test(m) || /limit:\s*0\b/i.test(m)) return 0; const sg = /retry in\s*([\d.]+)s/i.exec(m) || /"retryDelay":\s*"(\d+)s"/i.exec(m); return Math.min(60, Math.max(8, sg ? Math.ceil(+sg[1]) + 1 : 20)); };
+const ia429Minuto = t => { const m = String(t || ''); if (/PerDay/i.test(m) || /limit:\s*0\b/i.test(m) || /"quotaValue":\s*"0"/i.test(m)) return 0;
+  /* 44.9: “exceeded your current quota… plan and billing” sem dizer que é por minuto = a cota da chave acabou; esperar 20 s e repetir só gastava tempo */
+  if (/plan and billing/i.test(m) && !/PerMinute|per.minute|retryDelay|retry in/i.test(m)) return 0; const sg = /retry in\s*([\d.]+)s/i.exec(m) || /"retryDelay":\s*"(\d+)s"/i.exec(m); return Math.min(60, Math.max(8, sg ? Math.ceil(+sg[1]) + 1 : 20)); };
 async function pontePost(url, corpo, sinal) { return iaFila(() => pontePost0(url, corpo, sinal)); }
 async function pontePost0(url, corpo, sinal) {
   let ult = null, n429 = 0, JB = null; if (semNivel()) corpo = tiraNivel(corpo);
@@ -28904,8 +28943,8 @@ async function pontePost0(url, corpo, sinal) {
     const t = await r.text(); iaModeloAnotar(r);
     if (r.ok) return t;
     if (r.status === 400 && /bancadaNivel/.test(t) && corpo !== tiraNivel(corpo)) { try { localStorage.setItem(SEM_NIVEL_K, String(Date.now())); } catch { } corpo = tiraNivel(corpo); k--; continue; }
-    ult = { code: r.status === 403 ? 'ia_negado' : r.status === 429 ? 'ia_cota' : 'ia_erro', status: r.status, message: t.slice(0, 400) };
-    if (r.status === 429 && n429 < 3) { const w = ia429Minuto(t); if (w) { n429++; k--; for (let s2 = w; s2 > 0; s2--) { if (sinal && sinal.aborted) throw { code: 'ia_parado' }; try { IA_ESPERA = { s: s2, n: n429 }; document.querySelectorAll('.ia-espera').forEach(x => x.textContent = `⏳ O Google pediu para esperar (limite de pedidos por minuto): tentando de novo sozinho em ${s2} s (${n429}ª vez)…`); if (s2 === w) toast(`O Google pediu para esperar ${w} s (limite de pedidos por minuto). Vou tentar de novo sozinho.`, 4000); } catch { } await new Promise(ok => setTimeout(ok, 1000)); } IA_ESPERA = null; continue; } }
+    ult = { code: r.status === 403 ? 'ia_negado' : r.status === 429 ? 'ia_cota' : 'ia_erro', status: r.status, message: t.slice(0, r.status === 429 ? 8000 : 400) }; /* 44.9: o 429 guardava só 400 letras e perdia QUAL limite acabou (por minuto/dia) e o tempo pedido pelo Google — o diagnóstico saía errado */
+    if (r.status === 429 && n429 < 3) { const w = ia429Minuto(t); if (w) { n429++; k--; for (let s2 = w; s2 > 0; s2--) { if (sinal && sinal.aborted) throw { code: 'ia_parado' }; try { IA_ESPERA = { s: s2, n: n429 }; const pediu = /retry in\s*[\d.]+s|"retryDelay"/i.test(t); document.querySelectorAll('.ia-espera').forEach(x => x.textContent = pediu ? `⏳ O Google pediu para esperar (limite de pedidos por minuto): tentando de novo sozinho em ${s2} s (${n429}ª de 3)…` : `⏳ O Google recusou por limite de uso: tentando de novo sozinho em ${s2} s (${n429}ª de 3)…`); if (s2 === w) toast(pediu ? `O Google pediu para esperar ${w} s (limite de pedidos por minuto). Vou tentar de novo sozinho.` : `O Google recusou por limite de uso. Vou tentar de novo sozinho em ${w} s.`, 4000); } catch { } await new Promise(ok => setTimeout(ok, 1000)); } IA_ESPERA = null; continue; } }
     if (!(r.status >= 500)) throw ult; /* v445: 429 do DIA ou sem cota não tenta de novo — cada tentativa gastava mais cota */
   }
   throw ult;
