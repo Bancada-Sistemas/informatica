@@ -2922,10 +2922,10 @@ function avisoSemNuvem() {
 /* Versão: APP_VER é o número que aparece para as pessoas (uma versão por dia de atualizações: 15/10 = 1 … 01/11 = 12).
    APP_BUILD sobe a cada publicação e é o que os aparelhos comparam para baixar a versão nova.
    Compatibilidade com aparelhos que ainda estão nas versões antigas (que procuram o texto "const APP_VER = número;"): const APP_VER = 99999; */
-const APP_VER = 45, APP_BUILD = 658;
+const APP_VER = 45, APP_BUILD = 659;
 /* v415: número que as pessoas veem = versão do DIA + ponto + nº da atualização do dia (ex.: 18.1, 18.2…; no dia seguinte 19.1).
    APP_BUILD continua só por dentro (os aparelhos comparam por ele para baixar a versão nova). */
-const APP_SUB = 6, APP_ROT = APP_VER + '.' + APP_SUB;
+const APP_SUB = 7, APP_ROT = APP_VER + '.' + APP_SUB;
 /* 39.15: regra do aplicativo — ao entrar num campo de texto ou número, o cursor vai para o FIM do que já está escrito (depois do último caractere), e não no começo nem selecionando tudo */
 document.addEventListener('focusin', e => { const t = e.target; if (!t || !t.matches || !t.matches('input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=button]):not([type=submit]):not([type=date]):not([type=hidden]):not([type=range]):not([type=color]):not([type=time]), textarea')) return;
   setTimeout(() => { if (document.activeElement !== t) return; try { const n = (t.value || '').length; t.setSelectionRange(n, n); } catch { } }, 0); }, true);
@@ -22630,7 +22630,7 @@ function rescCalc(a, d) {
   const contratado = r2(sum(P, x => x.valor)), cap = culpa === 'locatario' ? (rc.pf ? 30 : 50) : (rc.pf ? 30 : 50), pct = Math.min(Math.max(0, num(cfg.multaPct)), cap), baseM = rc.baseMulta === 'total' ? contratado : remanescente;
   let multaBase = culpa === 'acordo' || remanescente <= 0.004 ? 0 : rc.baseMulta === 'fixa' ? r2(num(rc.multaFixa)) : r2(baseM * pct / 100);
   const multaLocatario = culpa === 'locatario' ? multaBase : 0, pctLoc = Math.min(num(rc.multaLoc) > 0 ? num(rc.multaLoc) : pct, cap), multaLocador = culpa === 'locador' && remanescente > 0.004 && rc.locadorPaga !== false ? (rc.baseMulta === 'fixa' ? r2(num(rc.multaFixa)) : r2(baseM * pctLoc / 100)) : 0;
-  const encargos = r2(moraTot + multaMoraTot), brutoReceber = r2(usoAbertoTot + extrasAberto + encargos + multaLocatario), cashDisp = Math.max(0, r2(pagoCaixa - (usoTot + extras + (culpa === 'locatario' ? multaBase : 0)))), compensado = r2(Math.min(credito, brutoReceber)), aReceber = r2(brutoReceber - compensado), devolver = r2(Math.min(r2(credito - compensado), cashDisp)), aPagar = multaLocador;
+  const encargos = r2(moraTot + multaMoraTot), brutoReceber = r2(usoAbertoTot + extrasAberto + encargos + multaLocatario), cashDisp = Math.max(0, r2(pagoCaixa - (usoTot + extras + (culpa === 'locatario' ? multaBase : 0) - descPro))), compensado = r2(Math.min(credito, brutoReceber)), aReceber = r2(brutoReceber - compensado), devolver = r2(Math.min(r2(credito - compensado), cashDisp)), aPagar = multaLocador;
   if (rc.baseMulta === 'fixa' && culpa !== 'acordo') avisos.push('A regra deste contrato é multa em valor fixo.'); if (num(cfg.multaPct) > cap) avisos.push(`A multa foi limitada a ${cap}% (teto do contrato de ${rc.pf ? 'pessoa física' : 'pessoa jurídica'}).`);
   avisos.push('Multa e mora calculadas até a data da devolução; ao cobrar depois, a mora continua correndo.');
   return { culpa, pedido: ped, devolucao: dev, usoAte, avisoDias: avDias, avisoDado: avDado, avisoFaltou: avFalta, linhas, contratado, pago: alugPago(a), uso: usoTot, usoAReceber: usoAbertoTot, extrasAberto, remanescente, multaPct: pct, multaLocatario, multaLocador, pctLoc,
