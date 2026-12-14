@@ -2922,10 +2922,10 @@ function avisoSemNuvem() {
 /* Versão: APP_VER é o número que aparece para as pessoas (uma versão por dia de atualizações: 15/10 = 1 … 01/11 = 12).
    APP_BUILD sobe a cada publicação e é o que os aparelhos comparam para baixar a versão nova.
    Compatibilidade com aparelhos que ainda estão nas versões antigas (que procuram o texto "const APP_VER = número;"): const APP_VER = 99999; */
-const APP_VER = 45, APP_BUILD = 660;
+const APP_VER = 46, APP_BUILD = 661;
 /* v415: número que as pessoas veem = versão do DIA + ponto + nº da atualização do dia (ex.: 18.1, 18.2…; no dia seguinte 19.1).
    APP_BUILD continua só por dentro (os aparelhos comparam por ele para baixar a versão nova). */
-const APP_SUB = 8, APP_ROT = APP_VER + '.' + APP_SUB;
+const APP_SUB = 0, APP_ROT = APP_VER + '.' + APP_SUB;
 /* 39.15: regra do aplicativo — ao entrar num campo de texto ou número, o cursor vai para o FIM do que já está escrito (depois do último caractere), e não no começo nem selecionando tudo */
 document.addEventListener('focusin', e => { const t = e.target; if (!t || !t.matches || !t.matches('input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=button]):not([type=submit]):not([type=date]):not([type=hidden]):not([type=range]):not([type=color]):not([type=time]), textarea')) return;
   setTimeout(() => { if (document.activeElement !== t) return; try { const n = (t.value || '').length; t.setSelectionRange(n, n); } catch { } }, 0); }, true);
@@ -6279,7 +6279,7 @@ function stLista(k) {
     'comp-atras': ['Compromissos atrasados', (S.agenda || []).filter(c => !c.feito && !c.excluido && c.data && c.data < h).sort((a, b) => (a.data + (a.hora || '')).localeCompare(b.data + (b.hora || ''))).map(c => ({ t: c.titulo || 'Compromisso', s: [dBR(c.data), c.hora || '', c.clienteId ? cliNome(c.clienteId) : ''].filter(Boolean).join(' · '), v: null, late: true, act: 'comp-view', id: c.id }))],
     'comp-hoje': ['Compromissos de hoje', (S.agenda || []).filter(c => !c.feito && !c.excluido && c.data === h).sort((a, b) => (a.hora || '').localeCompare(b.hora || '')).map(c => ({ t: c.titulo || 'Compromisso', s: [c.hora || 'sem hora', c.clienteId ? cliNome(c.clienteId) : ''].filter(Boolean).join(' · '), v: null, late: false, act: 'comp-view', id: c.id }))],
     'ag-hoje': ['Agenda de hoje', (() => { try { return agEventos(h, h).filter(e => !e.feito).map(agItem); } catch { return []; } })()],
-    'ag-atras': ['Agenda — atrasados', (() => { try { return agEventos(addDays(h, -400), addDays(h, -1)).filter(e => e.late).map(agItem); } catch { return []; } })()]
+    'ag-atras': ['Agenda — vencidos e atrasados', (() => { try { return agEventos(addDays(h, -400), addDays(h, -1)).filter(e => e.late).map(agItem); } catch { return []; } })()]
   };
   return M_[k];
 }
@@ -6289,13 +6289,13 @@ ACT['st-lista'] = el => {
     `<button type="button" class="btn" data-act="close">Fechar</button>${L.length ? `<button type="button" class="btn primary" data-act="st-print" data-id="${esc(el.dataset.k)}">${ic('print')}Imprimir</button>` : ''}`, { wide: true, print: L.length ? ['st-print', el.dataset.k] : null });
 };
 /* v360: Agenda de hoje / atrasados em tabela: filtros no topo, uma linha por item, ordenar pelo título da coluna, total no rodapé */
-const AGT_PER = [['hoje', 'Hoje'], ['atras', 'Atrasados'], ['7', 'Próximos 7 dias'], ['30', 'Próximos 30 dias'], ['tudo', 'Atrasados + próximos 30 dias'], ['per', 'Período (de … até …)']];
+const AGT_PER = [['hoje', 'Hoje'], ['atras', 'Vencidos e atrasados'], ['7', 'Próximos 7 dias'], ['30', 'Próximos 30 dias'], ['tudo', 'Atrasados + próximos 30 dias'], ['per', 'Período (de … até …)']];
 /* 42.8 REGRA: todo filtro de tempo tem “Período”: escolhendo, aparecem as datas De e Até logo ao lado (perDtHTML + o select com o mesmo id) */
 const perDtHTML = (id, r, on) => `<div class="per-dt" id="${id}-dt"${on ? '' : ' hidden'}><label class="f"><span>De</span><input type="date" id="${id}-de" value="${esc(r.de)}"></label><label class="f"><span>Até</span><input type="date" id="${id}-ate" value="${esc(r.ate)}"></label></div>`;
 const perDtLer = (id, r) => { const a = ($('#' + id + '-de') || {}).value || r.de, b = ($('#' + id + '-ate') || {}).value || r.ate; return a <= b ? { de: a, ate: b } : { de: b, ate: a }; };
 const perDtTxt = r => `de ${dBR(r.de)} a ${dBR(r.ate)}`;
 document.addEventListener('change', e => { const t = e.target; if (t && t.tagName === 'SELECT' && t.id) { const w = document.getElementById(t.id + '-dt'); if (w && w.classList.contains('per-dt')) w.hidden = t.value !== 'per'; } }, true);
-const AGT_SIT = [['', 'Todas'], ['late', 'Atrasados'], ['pend', 'Pendentes'], ['feito', 'Concluídos']];
+const AGT_SIT = [['', 'Todas'], ['late', 'Vencidos e atrasados'], ['pend', 'Pendentes'], ['feito', 'Concluídos']];
 function agtDados() {
   const X = M.agt, h = today(); let L;
   if (X.per === 'hoje') L = agEventos(h, h);
@@ -6312,22 +6312,25 @@ function agtDados() {
 /* descrição sem repetir o que já está nas outras colunas (tipo, cliente e valor) */
 const agtTit = e => { const tp = AG_TIPO_NOME[e.tipo] || ''; let t = String(e.t || ''); if (tp && norm(t).startsWith(norm(tp) + ' · ')) t = t.slice(tp.length + 3); return t; };
 const agtDet = e => String(e.s || '').split(' · ').filter(p => p && p !== (e.v != null ? brl(e.v) : '§') && norm(p) !== norm(e.cli || '§')).join(' · ');
-const agtSit = e => e.feito ? 'Concluído' : e.late ? 'Atrasado' : e.d === today() ? 'Hoje' : 'No prazo';
+const agtSit = e => e.feito ? 'Concluído' : e.late ? agSitLate(e) : e.d === today() ? 'Hoje' : 'No prazo';
 function agtCobK(e) { if (!e || e.tipo !== 'receber') return ''; const x = contasAbertas().find(c => c.id === e.id && (c.tipo !== 'aluguel' || c.venc === e.d)); return x ? cobKey(x) : ''; }
 function agtBarra(L) { const K = L.map(agtCobK).filter(Boolean); if (!K.length) return ''; const sel = M.agtSel || (M.agtSel = new Set()), ms = K.filter(k => sel.has(k)), tudo = ms.length === K.length, X = ms.map(cobItem).filter(Boolean), at = r2(sum(X, x => cobAtual(x).tot)), vl = r2(sum(X, x => x.saldo));
   return `<div class="agt-cob"><button type="button" class="btn sm" data-act="agt-cob-tudo">${tudo ? 'Desmarcar todas' : 'Marcar todas as contas a receber'}</button><span class="muted">${ms.length ? `${ms.length} marcada${ms.length === 1 ? '' : 's'} · ${brl(vl)}${at > vl + 0.004 ? ` · atualizado hoje <b>${brl(at)}</b>` : ''}` : 'Marque as contas para cobrar'}</span><span class="agt-cob-b"><button type="button" class="btn sm primary" data-act="agt-cob-wa"${ms.length ? '' : ' disabled'}>${ic('chat')}Cobrar pelo WhatsApp</button><button type="button" class="btn sm" data-act="agt-cob-ext"${ms.length ? '' : ' disabled'}>${ic('print')}Extrato</button><button type="button" class="btn sm" data-act="agt-cob-carta"${ms.length ? '' : ' disabled'}>${ic('print')}Carta de cobrança</button></span></div>`; }
 function agtDocDe(e) { const col = e.act === 'venda-view' ? 'vendas' : e.act === 'os-view' ? 'os' : e.act === 'alug-view' ? 'alugueis' : e.act === 'orc-open' ? 'orcamentos' : e.act === 'rec-view' ? 'receber' : ''; return col ? get(col, e.id) : null; }
 function agtCliHTML(e) { try { const col = e.act === 'venda-view' ? 'vendas' : e.act === 'os-view' ? 'os' : e.act === 'alug-view' ? 'alugueis' : e.act === 'orc-open' ? 'orcamentos' : e.act === 'rec-view' ? 'receber' : '', d = col && get(col, e.id); if (d && (d.clienteId || tercDe(d))) return respCurto(d); } catch { } return esc(e.cli || '—'); }
+/* 45.6: só conta a receber e conta a pagar têm valor; os dois totais ficam separados (somar receber com pagar não tem sentido contábil) */
+function agtTotais(L) { const r = r2(sum(L.filter(e => e.tipo === 'receber' && e.v != null), e => e.v)), p = r2(sum(L.filter(e => e.tipo === 'pagar' && e.v != null), e => e.v)), nr = L.filter(e => e.tipo === 'receber' && e.v != null).length, np = L.filter(e => e.tipo === 'pagar' && e.v != null).length, lt = M.agt && M.agt.per === 'atras';
+  return [nr ? [`A receber${lt ? ' (vencidas)' : ''} · ${nr} conta${nr === 1 ? '' : 's'}`, r] : null, np ? [`A pagar${lt ? ' (vencidas)' : ''} · ${np} conta${np === 1 ? '' : 's'}`, p] : null].filter(Boolean); }
 function agtCorpo() {
   const L = agtDados(), tot = sum(L.filter(e => e.v != null), e => e.v), X = M.agt, sel = M.agtSel || (M.agtSel = new Set()), temCk = L.some(e => agtCobK(e));
   const th = (k, l, cls = '') => `<th class="${cls}" data-act="agt-ord" data-k="${k}" role="button" title="Ordenar por ${l.toLowerCase()}">${l}${X.ord === k || (!X.ord && k === 'd') ? ((X.dir || -1) < 0 ? ' ▼' : ' ▲') : ''}</th>`;
-  return L.length ? `${agtBarra(L)}<table class="agt"><thead><tr>${th('d', 'Data')}${th('tipo', 'Tipo')}${th('t', 'Descrição')}${th('cli', 'Cliente / responsável')}${th('sit', 'Situação')}${th('v', 'Valor', 'r')}</tr></thead><tbody>${L.map(e => `<tr class="click${e.late && !e.feito ? ' late' : ''}${e.feito ? ' feito' : ''}" data-act="${e.act}" data-id="${esc(e.id)}" role="button"><td class="mono agt-d">${dBR(e.d)}${e.hora ? ' ' + esc(e.hora) : ''}</td><td><span class="agt-tp" style="--c:${agCor(e.tipo)}">${esc(AG_TIPO_NOME[e.tipo] || 'Aniversário')}</span></td><td class="agt-t">${temCk ? (k => k ? `<label class="agt-ckl" title="Marcar para cobrar"><input type="checkbox" data-act="agt-ck" data-k="${esc(k)}"${sel.has(k) ? ' checked' : ''} aria-label="Marcar para cobrar"></label>` : '')(agtCobK(e)) : ''}<b>${esc(agtTit(e))}</b>${agtDet(e) ? ` <small class="muted">· ${esc(agtDet(e))}</small>` : ''}</td><td data-d="${dBR(e.d).slice(0, 5)}${e.hora ? ' ' + esc(e.hora) : ''}">${agtCliHTML(e)}</td><td><span class="chip ${e.feito ? 'ok' : e.late ? 'bad' : ''}">${agtSit(e)}</span></td><td class="r mono">${e.v != null ? brl(e.v) : '—'}</td></tr>`).join('')}</tbody>${L.some(e => e.v != null) ? `<tfoot><tr><td colspan="5">${L.length} ite${L.length === 1 ? 'm' : 'ns'} · total</td><td class="r mono"><b>${brl(tot)}</b></td></tr></tfoot>` : ''}</table>`
+  return L.length ? `${agtBarra(L)}<table class="agt"><thead><tr>${th('d', 'Data')}${th('tipo', 'Tipo')}${th('t', 'Descrição')}${th('cli', 'Cliente / responsável')}${th('sit', 'Situação')}${th('v', 'Valor', 'r')}</tr></thead><tbody>${L.map(e => `<tr class="click${e.late && !e.feito ? ' late' : ''}${e.feito ? ' feito' : ''}" data-act="${e.act}" data-id="${esc(e.id)}" role="button"><td class="mono agt-d">${dBR(e.d)}${e.hora ? ' ' + esc(e.hora) : ''}</td><td><span class="agt-tp" style="--c:${agCor(e.tipo)}">${esc(AG_TIPO_NOME[e.tipo] || 'Aniversário')}</span></td><td class="agt-t">${temCk ? (k => k ? `<label class="agt-ckl" title="Marcar para cobrar"><input type="checkbox" data-act="agt-ck" data-k="${esc(k)}"${sel.has(k) ? ' checked' : ''} aria-label="Marcar para cobrar"></label>` : '')(agtCobK(e)) : ''}<b>${esc(agtTit(e))}</b>${agtDet(e) ? ` <small class="muted">· ${esc(agtDet(e))}</small>` : ''}</td><td data-d="${dBR(e.d).slice(0, 5)}${e.hora ? ' ' + esc(e.hora) : ''}">${agtCliHTML(e)}</td><td><span class="chip ${e.feito ? 'ok' : e.late ? 'bad' : ''}">${agtSit(e)}</span></td><td class="r mono">${e.v != null ? brl(e.v) : '—'}</td></tr>`).join('')}</tbody>${agtTotais(L).length ? `<tfoot>${agtTotais(L).map(([l, v]) => `<tr><td colspan="5">${esc(l)}</td><td class="r mono"><b>${brl(v)}</b></td></tr>`).join('')}</tfoot>` : ''}</table>`
     : emptyBox('Nada por aqui', 'Nenhum item da agenda com estes filtros.');
 }
 function agTab(k, imprimir) {
   const per = k === 'ag-hoje' ? 'hoje' : 'atras';
   M.agt = { per, tipo: '', sit: per === 'atras' ? 'late' : '', q: '', ord: 'd', dir: -1 };
-  const tit = per === 'hoje' ? 'Agenda de hoje' : 'Agenda — atrasados';
+  const tit = per === 'hoje' ? 'Agenda de hoje' : 'Agenda — vencidos e atrasados';
   openModal(tit, `<fieldset class="rpf agt-f"><legend>${ic('search')}Filtros <span class="muted" id="agt-n" style="font-weight:500;font-size:.85rem"></span></legend><div class="rpf-g">
       <label class="f agt-q"><span>Buscar</span><input id="agt-q" placeholder="Nome, número, valor…" autocomplete="off" data-busca="agt"></label>
       <label class="f"><span>Período</span><select id="agt-per">${AGT_PER.map(([v, l]) => `<option value="${v}"${v === per ? ' selected' : ''}>${l}</option>`).join('')}</select></label>${perDtHTML('agt-per', M.agt.r || (M.agt.r = { de: addDays(today(), -30), ate: today() }), per === 'per')}
@@ -6354,9 +6357,9 @@ ACT['agt-ord'] = el => { const X = M.agt; if (!X) return; const k = el.dataset.k
 ACT['ag-tab-pr'] = el => { agTab(el.dataset.k, true); semJanelaDeBaixo(document.querySelector('#modals > .ov:last-child')); };
 ACT['agt-print'] = () => {
   const X = M.agt; if (!X) return; const L = agtDados(), tot = sum(L.filter(e => e.v != null), e => e.v);
-  const f = [X.per === 'per' ? perDtTxt(X.r) : AGT_PER.find(p => p[0] === X.per)[1], X.tipo ? AG_TIPO_NOME[X.tipo] : '', X.sit ? AGT_SIT.find(p => p[0] === X.sit)[1] : '', X.q ? 'busca: ' + X.q : ''].filter(Boolean).join(' · ');
-  const tit = X.per === 'hoje' ? 'Agenda de hoje' : X.per === 'atras' ? 'Agenda — atrasados' : 'Agenda';
-  const html = `<div class="doc">${docHead(tit, esc(f) + ' · ' + L.length + ' ite' + (L.length === 1 ? 'm' : 'ns'), 'Emitido em ' + tsBR(Date.now()))}${L.length ? `<table class="rt"><thead><tr><th>Data</th><th>Tipo</th><th>Descrição</th><th>Cliente / resp.</th><th>Situação</th><th class="r">Valor</th></tr></thead><tbody>${L.map(e => `<tr><td>${dBR(e.d)}${e.hora ? ' ' + esc(e.hora) : ''}</td><td>${esc(AG_TIPO_NOME[e.tipo] || 'Aniversário')}</td><td><b>${esc(e.t)}</b>${e.s ? `<br><span style="font-size:11px">${esc(e.s)}</span>` : ''}</td><td>${agtCliHTML(e).replace(/<[^>]+>/g, '')}</td><td>${agtSit(e)}</td><td class="r">${e.v != null ? brl(e.v) : '—'}</td></tr>`).join('')}</tbody></table>${L.some(e => e.v != null) ? `<div class="tot"><div class="g"><span>Total</span><span class="m">${brl(tot)}</span></div></div>` : ''}` : '<p class="cl">Nenhum item com estes filtros.</p>'}${docFoot()}</div>`;
+  const f = [X.per === 'per' ? perDtTxt(X.r) : AGT_PER.find(p => p[0] === X.per)[1], X.tipo ? AG_TIPO_NOME[X.tipo] : '', X.sit && !(X.sit === 'late' && X.per === 'atras') ? AGT_SIT.find(p => p[0] === X.sit)[1] : '', X.q ? 'busca: ' + X.q : ''].filter(Boolean).join(' · ');
+  const tit = X.per === 'hoje' ? 'Agenda de hoje' : X.per === 'atras' ? 'Agenda — vencidos e atrasados' : 'Agenda';
+  const html = `<div class="doc">${docHead(tit, esc(f) + ' · ' + L.length + ' ite' + (L.length === 1 ? 'm' : 'ns'), 'Emitido em ' + tsBR(Date.now()))}${L.length ? `<table class="rt"><thead><tr><th>Data</th><th>Tipo</th><th>Descrição</th><th>Cliente / resp.</th><th>Situação</th><th class="r">Valor</th></tr></thead><tbody>${L.map(e => `<tr><td>${dBR(e.d)}${e.hora ? ' ' + esc(e.hora) : ''}</td><td>${esc(AG_TIPO_NOME[e.tipo] || 'Aniversário')}</td><td><b>${esc(e.t)}</b>${e.s ? `<br><span style="font-size:11px">${esc(e.s)}</span>` : ''}</td><td>${agtCliHTML(e).replace(/<[^>]+>/g, '')}</td><td>${agtSit(e)}</td><td class="r">${e.v != null ? brl(e.v) : '—'}</td></tr>`).join('')}</tbody></table>${agtTotais(L).length ? `<div class="tot" style="width:auto;min-width:60%">${agtTotais(L).map(([l, v]) => `<div class="g"><span>${esc(l)}</span><span class="m">${brl(v)}</span></div>`).join('')}</div>` : ''}` : '<p class="cl">Nenhum item com estes filtros.</p>'}${docFoot()}</div>`;
   previewRelInterno(tit, html, RT_CSS, semAcento(tit).replace(/\W+/g, '-') + '_' + today() + '.pdf'); relDono(docDonoDe(L.map(agtDocDe))); relItens(L.map(e => { const d = agtDocDe(e); return d ? { col: e.act === 'venda-view' ? 'vendas' : e.act === 'os-view' ? 'os' : e.act === 'alug-view' ? 'alugueis' : e.act === 'orc-open' ? 'orcamentos' : 'receber', d } : null; }));
 };
 { const stOrig2 = ACT['st-lista']; ACT['st-lista'] = el => /^ag-/.test(el.dataset.k || '') ? agTab(el.dataset.k) : stOrig2(el); }
@@ -13734,6 +13737,11 @@ function agEventos(de, ate) {
   if (c && c.fp === fp && Date.now() - c.t < 1500) return c.E.map(e => ({ ...e }));
   const E = (typeof semExRun === 'function' ? semExRun(() => agEventosCalc(de, ate)) : agEventosCalc(de, ate)); /* 40.5: com “ocultar exemplos”, a agenda nunca traz exemplos, mesmo quando atualizada fora do clique que abriu a janela */ if (fp) { if (AGE_C.size > 12) AGE_C.clear(); AGE_C.set(key, { fp, t: Date.now(), E }); } return E.map(e => ({ ...e }));
 }
+const agDiasAtraso = d => { const [y, m, dd] = String(d).split('-').map(Number), [Y, M2, D] = today().split('-').map(Number); const n = Math.round((Date.UTC(Y, M2 - 1, D) - Date.UTC(y, m - 1, dd)) / 864e5); return n === 1 ? '1 dia em atraso' : n + ' dias em atraso'; };
+/* 45.6: a situação diz o que de fato aconteceu: conta vencida (cobrar/pagar), orçamento vencido (validade), previsão que passou (OS), devolução atrasada (aluguel) */
+function agSitLate(e) { const t = String(e.t || ''); if (e.tipo === 'receber' || e.tipo === 'pagar' || e.tipo === 'renov') return 'Vencida'; if (e.tipo === 'orc') return 'Vencido';
+  if (e.tipo === 'os') return /^Pronta para retirada/.test(t) ? 'Cliente não retirou' : 'Previsão passou';
+  if (e.tipo === 'alug') return /^Devolução/.test(t) ? 'Devolução atrasada' : /^Retirada agendada/.test(t) ? 'Retirada não feita' : 'Atrasado'; return 'Atrasado'; }
 function agEventosCalc(de, ate) {
   const h = today(), E = [], dentro = d => d && d >= de && d <= ate, vis = new Set(agTiposVis().map(x => x[0]));
   const add = (d, o) => { if (dentro(d) && vis.has(o.tipo) && !S.agOff.has(o.tipo)) E.push({ d, ...o }); };
@@ -13751,9 +13759,10 @@ function agEventosCalc(de, ate) {
     if (osAberta(o) && o.previsao) add(o.previsao, { tipo: 'os', cli, t: `${o.status === 'pronto' ? 'Pronta para retirada' : 'Previsão de entrega'} · ${nm}`, s: `${cli} · ${osSt(o).t}${o.tecnico ? ' · ' + o.tecnico : ''}`, late: osAtrasada(o), act: 'os-view', id: o.id, ord: 2 });
     if (o.status === 'entregue' && o.entregueEm) add(dayISO(o.entregueEm), { tipo: 'os', cli, t: `Entregue · ${nm}`, s: cli, feito: true, act: 'os-view', id: o.id, ord: 5 });
   }
-  for (const o of S.orcamentos) if (o.status === 'aberto' && o.validadeAte) add(o.validadeAte, { tipo: 'orc', cli: cliNome(o.clienteId), v: num(o.total), t: `Orçamento vence · nº ${pad(o.numero)}`, s: `${cliNome(o.clienteId)} · ${brl(o.total)}`, late: o.validadeAte < h, act: 'orc-open', id: o.id, ord: 6 });
-  for (const d of S.despesas) if (!d.cancelada && !d.pago) add(d.vencimento, { tipo: 'pagar', cli: favorecido(d) || '', v: num(d.valor), t: `Pagar · ${descParc(d, 'despesas')}`, s: `${brl(d.valor)}${favorecido(d) ? ' · ' + favorecido(d) : ''}`, late: d.vencimento < h, act: 'desp-view', id: d.id, ord: 7 });
-  for (const x of contasAbertas()) if (x.venc) add(x.venc, { tipo: 'receber', cli: x.clienteId ? cliNome(x.clienteId) : '', v: num(x.saldo), t: `Receber · ${x.tipo === 'manual' ? descParc(get('receber', x.id) || x, 'receber') : cliNome(x.clienteId)}`, s: `${brl(x.saldo)}${x.tipo === 'venda' ? ' · venda nº ' + pad(x.numero) : x.tipo === 'aluguel' ? ' · aluguel nº ' + pad(x.numero) : ''}`, late: x.vencida, act: x.tipo === 'venda' ? 'venda-view' : x.tipo === 'aluguel' ? 'alug-view' : 'rec-view', id: x.id, ord: 8 });
+  /* 45.6 (regra financeira): orçamento não é conta — não entra em total de valores. Passou a validade = VENCIDO (o preço não vale mais: refazer ou cancelar), não “atrasado” */
+  for (const o of S.orcamentos) if (o.status === 'aberto' && o.validadeAte) { const venc = o.validadeAte < h; add(o.validadeAte, { tipo: 'orc', cli: cliNome(o.clienteId), t: `${venc ? 'Orçamento vencido' : 'Orçamento vence'} · nº ${pad(o.numero)}`, s: venc ? `${cliNome(o.clienteId)} · validade até ${dBR(o.validadeAte)} · os valores não valem mais: refazer ou cancelar` : `${cliNome(o.clienteId)} · orçado ${brl(o.total)} · válido até ${dBR(o.validadeAte)}`, late: venc, act: 'orc-open', id: o.id, ord: 6 }); }
+  for (const d of S.despesas) if (!d.cancelada && !d.pago) add(d.vencimento, { tipo: 'pagar', cli: favorecido(d) || '', v: num(d.valor), t: `Pagar · ${descParc(d, 'despesas')}`, s: `${brl(d.valor)}${favorecido(d) ? ' · ' + favorecido(d) : ''} · venc. ${dBR(d.vencimento)}${d.vencimento < h ? ' · ' + agDiasAtraso(d.vencimento) : ''}`, late: d.vencimento < h, act: 'desp-view', id: d.id, ord: 7 });
+  for (const x of contasAbertas()) if (x.venc) add(x.venc, { tipo: 'receber', cli: x.clienteId ? cliNome(x.clienteId) : '', v: num(x.saldo), t: `Receber · ${x.tipo === 'manual' ? descParc(get('receber', x.id) || x, 'receber') : cliNome(x.clienteId)}`, s: `${brl(x.saldo)}${x.tipo === 'venda' ? ' · venda nº ' + pad(x.numero) : x.tipo === 'aluguel' ? ' · aluguel nº ' + pad(x.numero) : ''} · venc. ${dBR(x.venc)}${x.vencida ? ' · ' + agDiasAtraso(x.venc) : ''}`, late: x.vencida, act: x.tipo === 'venda' ? 'venda-view' : x.tipo === 'aluguel' ? 'alug-view' : 'rec-view', id: x.id, ord: 8 });
   for (const v of S.vendas) if (!v.cancelada) (v.itens || []).forEach(i => { if (i.fim) add(i.fim, { tipo: 'renov', cli: v.clienteId ? cliNome(v.clienteId) : '', t: `Vence · ${i.nome}`, s: `${v.clienteId ? cliNome(v.clienteId) + ' · ' : ''}venda nº ${pad(v.numero)} · válido desde ${dBR(i.ini)} · lembre o cliente de renovar`, late: i.fim < h, act: 'venda-view', id: v.id, ord: 3 }); });
   for (const a of anivNoPeriodo(de, ate)) { const ehCont = a.abre && a.abre[0] === 'cli-view' && String(a.vinc).startsWith('Contato de '), sem = !a.tel && !a.email, cNome = ehCont ? ((S.clientes || []).find(x => x.id === a.abre[1]) || {}).nome || '' : '';
     /* 39.4: o nome de quem faz aniversário abre os parabéns; o do cliente (quando é aniversário de um contato dele) também abre o cadastro, mas com a observação de que os parabéns são para o contato, não para o cliente */
@@ -13771,7 +13780,7 @@ function agEventosCalc(de, ate) {
 /* 39.4: o nome do cliente é clicável em qualquer posição do subtítulo (antes só quando vinha no começo: compromisso com hora e “Contato de …” ficavam sem link) */
 const evSubHTML = e => { const t = String(e.s || ''); if (!e.cli) return esc(t); const id = e.cliId || ((S.clientes || []).find(x => x.nome === e.cli && !x.excluido) || {}).id; const i = id ? t.indexOf(e.cli) : -1; if (i >= 0) return esc(t.slice(0, i)) + cliLk(id) + esc(t.slice(i + e.cli.length)); return esc(t); };
 const evTitHTML = e => { if (e.tAniv) return esc(e.tPre || '') + `<span class="resp-c" data-act="aniv-msg" data-id="${esc(e.tAniv)}" title="Abrir a mensagem de parabéns">${esc(e.tNome)}</span>`; const t = String(e.t || ''); if (!e.cli) return esc(t); const id = e.cliId || ((S.clientes || []).find(x => x.nome === e.cli && !x.excluido) || {}).id; const i = id ? t.indexOf(e.cli) : -1; return i >= 0 ? esc(t.slice(0, i)) + cliLk(id) + esc(t.slice(i + e.cli.length)) : esc(t); };
-const agEvHTML = e => `<div class="ag-ev click${e.feito ? ' feito' : ''}${e.late ? ' late' : ''}" data-act="${e.act}" data-id="${esc(e.id)}" style="--c:${agCor(e.tipo)}"><span class="ag-bar"></span><div class="grow"><b>${e.hora ? `<span class="mono">${esc(e.hora)}</span> ` : ''}${evTitHTML(e)}</b><div class="muted">${evSubHTML(e)}</div></div>${e.late ? `<span class="chip bad">${e.tipo === 'pagar' || e.tipo === 'receber' ? 'Vencida' : 'Atrasado'}</span>` : e.feito ? '<span class="chip">Feito</span>' : ''}</div>`;
+const agEvHTML = e => `<div class="ag-ev click${e.feito ? ' feito' : ''}${e.late ? ' late' : ''}" data-act="${e.act}" data-id="${esc(e.id)}" style="--c:${agCor(e.tipo)}"><span class="ag-bar"></span><div class="grow"><b>${e.hora ? `<span class="mono">${esc(e.hora)}</span> ` : ''}${evTitHTML(e)}</b><div class="muted">${evSubHTML(e)}</div></div>${e.late ? `<span class="chip bad">${agSitLate(e)}</span>` : e.feito ? '<span class="chip">Feito</span>' : ''}</div>`;
 const diaSemana = iso => { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d).getDay(); };
 const dataExt = iso => { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); };
 V.agenda = () => {
@@ -13781,7 +13790,7 @@ V.agenda = () => {
   return `<div class="page-head"><div><p class="eyebrow">Aluguéis, serviços, entregas e compromissos</p><h1>Agenda</h1></div><div class="actions"><button class="btn" data-act="fer-abrir" title="Feriados municipais, estaduais e extras (imprensados) — não contam nos prazos">🏖️ Feriados</button>${podeRota('alugueis') ? `<button class="btn" data-act="alug-agendar" data-ini="${v === 'mes' && S.agDia > h ? S.agDia : ''}">${ic('alugueis')}Agendar aluguel</button>` : ''}<button class="btn primary" data-act="comp-new" data-d="${v === 'mes' ? S.agDia : h}">${ic('plus')}Novo compromisso</button><button class="btn" data-act="ag-print" title="Imprimir agenda">${ic('print')}Imprimir</button></div></div>
   <section class="stats ag-stats">
     <div class="stat click" data-act="st-lista" data-k="ag-hoje" role="button">${stPrint('ag-print-dia')}<span class="eyebrow">Hoje</span><span class="v">${hoje.length}</span><span class="s">${hoje.length === 1 ? 'item na agenda' : 'itens na agenda'}</span></div>
-    <div class="stat click ${venc.length ? 'alert' : ''}" data-act="st-lista" data-k="ag-atras" role="button"><button type="button" class="icon-btn st-print" data-act="ag-tab-pr" data-k="ag-atras" title="Imprimir com filtros" aria-label="Imprimir">${ic('print')}</button><span class="eyebrow">Atrasados</span><span class="v">${venc.length}</span><span class="s">${venc.length ? 'precisam de atenção' : 'nada atrasado'}</span></div>
+    <div class="stat click ${venc.length ? 'alert' : ''}" data-act="st-lista" data-k="ag-atras" role="button"><button type="button" class="icon-btn st-print" data-act="ag-tab-pr" data-k="ag-atras" title="Imprimir com filtros" aria-label="Imprimir">${ic('print')}</button><span class="eyebrow">Vencidos e atrasados</span><span class="v">${venc.length}</span><span class="s">${venc.length ? 'precisam de atenção' : 'nada vencido ou atrasado'}</span></div>
     ${podeRota('os') ? `<div class="stat click" data-act="go" data-r="os">${stPrint('rel-filtro', 'os')}<span class="eyebrow">Serviços em andamento</span><span class="v">${osAnd.length}</span><span class="s">${S.os.filter(o => o.status === 'pronto').length} pronto(s) para retirada</span></div>` : ''}
     ${podeRota('alugueis') ? `<div class="stat click" data-act="ag-view" data-v="equip">${stPrint('rel-filtro', 'alug')}<span class="eyebrow">Aluguéis</span><span class="v">${alAt.length} <small style="font-size:.9rem;font-weight:500">em uso</small></span><span class="s">${res.length} agendado${res.length === 1 ? '' : 's'} (reservas)</span></div>` : ''}
   </section>
@@ -13815,7 +13824,7 @@ function agListaHTML(venc, osAnd, alAt) {
     ...osAnd.map(o => { const ini = dayISO(o.at), late = osAtrasada(o), rest = o.previsao ? diffDays(h, o.previsao) : null; return `<div class="ag-and click" data-act="os-view" data-id="${o.id}" style="--c:${agCor('os')}"><div class="ag-and-h"><b>OS ${pad(o.numero)} · ${esc(osEquip(o))}</b><span class="chip ${osSt(o).c}">${osSt(o).t}</span></div><div class="muted" style="font-size:.82rem">${respHTML(o)}${o.tecnico ? ' · técnico ' + esc(o.tecnico) : ''} · entrada ${dBR(ini)}${o.previsao ? ' · entrega prevista ' + dBR(o.previsao) : ' · sem previsão'}</div>${o.previsao ? `<div class="ag-prog${late ? ' late' : ''}"><i style="width:${late ? 100 : prog(ini, o.previsao)}%"></i></div><div class="ag-prog-t ${late ? 'bad' : ''}">${late ? `Atrasada ${-rest} dia${-rest === 1 ? '' : 's'}` : rest === 0 ? 'Entrega prevista para hoje' : `Faltam ${rest} dia${rest === 1 ? '' : 's'} para a entrega`}</div>` : ''}</div>`; }),
     ...alAt.map(a => { const late = a.fim < h, rest = diffDays(h, a.fim); return `<div class="ag-and click" data-act="alug-view" data-id="${a.id}" style="--c:${agCor('alug')}"><div class="ag-and-h"><b>ALG ${pad(a.numero)}</b><span class="chip ${alugStatus(a).c}">${alugStatus(a).t}</span></div><div class="muted" style="font-size:.82rem">${respHTML(a)}</div><div class="muted" style="font-size:.82rem">${esc((a.itens || []).map(i => i.nome).join(', '))} · ${dBR(a.inicio)} → ${dBR(a.fim)}</div><div class="ag-prog${late ? ' late' : ''}"><i style="width:${late ? 100 : prog(a.inicio, a.fim)}%"></i></div><div class="ag-prog-t ${late ? 'bad' : ''}">${late ? `Devolução atrasada ${-rest} dia${-rest === 1 ? '' : 's'}` : rest === 0 ? 'Devolve hoje' : `Devolve em ${rest} dia${rest === 1 ? '' : 's'}`}</div></div>`; })
   ];
-  return `${venc.length ? `<section class="panel"><div class="panel-head"><h2>Atrasados</h2><span class="chip bad">${venc.length}</span></div>${venc.map(agEvHTML).join('')}</section>` : ''}
+  return `${venc.length ? `<section class="panel"><div class="panel-head"><h2>Vencidos e atrasados</h2><span class="chip bad">${venc.length}</span></div>${venc.map(agEvHTML).join('')}</section>` : ''}
     ${andamento.length ? `<section class="panel"><div class="panel-head"><h2>Em andamento</h2><span class="muted" style="font-size:.85rem">serviços na bancada e aluguéis com o cliente, com a projeção de entrega</span>${ordSel('agenda')}</div><div class="ag-and-grid">${andamento.join('')}</div></section>` : ''}
     <section class="panel"><div class="panel-head"><h2>${pv === 'hoje' ? 'Hoje' : pv === 'per' ? `De ${dBR(de)} a ${dBR(ate)}` : pv === 'todos' ? 'Todos os próximos' : `Próximos ${o[2]} dias`}</h2></div>${Object.keys(por).length ? Object.entries(por).map(([d, L]) => `<div class="ag-dl"><div class="ag-dl-h${d === h ? ' hoje' : ''}"><b>${d === h ? 'Hoje' : d === addDays(h, 1) ? 'Amanhã' : ''}</b> <span style="text-transform:capitalize">${esc(dataExt(d))}</span></div>${L.map(agEvHTML).join('')}</div>`).join('') : emptyBox('Agenda livre', 'Nada previsto para os próximos 30 dias.')}</section>`;
 }
@@ -13886,12 +13895,12 @@ function agImprimir(de, ate, titulo, o = {}) {
   let L, late;
   try { L = agEventos(de, ate).filter(e => o.feitos || !e.feito); late = o.late && de <= h ? agEventos(addDays(h, -400), addDays(min2(de, h), -1)).filter(e => e.late) : []; } finally { S.agOff = offAntes; }
   const cab = comData => `<tr>${comData ? '<th>Data</th>' : ''}<th>Hora</th><th>Tipo</th><th>Descrição</th>${o.ck ? '<th class="ck">Feito</th>' : ''}</tr>`;
-  const lin = (e, comData) => `<tr>${comData ? `<td>${dBR(e.d)}</td>` : ''}<td>${esc(e.hora || '—')}</td><td>${esc(AG_TIPO_NOME[e.tipo] || '')}</td><td><b>${esc(e.t)}</b>${e.feito ? ' <i>(concluído)</i>' : ''}${o.det && e.s ? `<br><span style="font-size:11px">${esc(e.s)}</span>` : ''}</td>${o.ck ? `<td class="ck">${e.feito ? '☑' : '☐'}</td>` : ''}</tr>`;
+  const lin = (e, comData) => `<tr>${comData ? `<td>${dBR(e.d)}</td>` : ''}<td>${esc(e.hora || '—')}</td><td>${esc(AG_TIPO_NOME[e.tipo] || '')}</td><td><b>${esc(e.t)}</b>${e.feito ? ' <i>(concluído)</i>' : e.late ? ' <i>(' + esc(agSitLate(e).toLowerCase()) + ')</i>' : ''}${o.det && e.s ? `<br><span style="font-size:11px">${esc(e.s)}</span>` : ''}</td>${o.ck ? `<td class="ck">${e.feito ? '☑' : '☐'}</td>` : ''}</tr>`;
   const tab = (tit, A, comData) => A.length ? `${tit ? `<h3>${tit}</h3>` : ''}<table class="rt"><thead>${cab(comData)}</thead><tbody>${A.map(e => lin(e, comData)).join('')}</tbody></table>` : '';
   let corpo = '';
   if (um || !o.dia) corpo = tab(um ? (de === h ? `Hoje (${L.length})` : `No dia (${L.length})`) : `Programação (${L.length})`, L, !um);
   else { const por = {}; L.forEach(e => (por[e.d] = por[e.d] || []).push(e)); corpo = Object.entries(por).map(([d, A]) => tab(`${d === h ? 'Hoje · ' : d === addDays(h, 1) ? 'Amanhã · ' : ''}${esc(dataExt(d).replace(/^./, c => c.toUpperCase()))} (${A.length})`, A, false)).join(''); }
-  corpo += tab(late.length ? `Atrasados (${late.length})` : '', late, true);
+  corpo += tab(late.length ? `Vencidos e atrasados (${late.length})` : '', late, true);
   const tiposTxt = o.tipos && o.tipos.length < agTiposVis().length ? ' · ' + o.tipos.map(k => AG_TIPO_NOME[k]).join(', ') : '';
   const html = `<div class="doc">${docHead(titulo, esc((um ? dataExt(de) : `de ${dBR(de)} a ${dBR(ate)}`) + tiposTxt), 'Emitida em ' + tsBR(Date.now()))}
     ${L.length || late.length ? corpo : '<p style="margin-top:14px">Nada na agenda com estes filtros.</p>'}
@@ -23178,6 +23187,9 @@ function telMascara(v) {
   /* v454: o número é montado da DIREITA para a ESQUERDA — fixo = 8 números, celular = 9; o que sobrar à esquerda é o DDD.
      Número sem DDD fica sem DDD (não se inventa DDD com os dois primeiros números). */
   let d = String(v || '').replace(/\D/g, '');
+  /* 45.5: 0800 / 0300 / 0500 / 0900 não têm DDD — ficam como são (0800 031 8000). Antes o 0 da frente era tirado e virava “(80) 0031-8000” */
+  const esp = d.replace(/^55(?=0[3589]00)/, ''); if (/^0[3589]00\d{6,7}$/.test(esp)) return esp.slice(0, 4) + ' ' + esp.slice(4, esp.length - 4) + ' ' + esp.slice(-4);
+  if (/^0[3589]00\d{0,5}$/.test(d)) return d.length > 4 ? d.slice(0, 4) + ' ' + d.slice(4) : d;
   if (d.length > 11 && d.startsWith('55')) d = d.slice(2);
   if (d.length >= 11 && d.startsWith('0')) d = d.replace(/^0+/, '');
   /* v455: o campo veio com o DDD sugerido e a pessoa digitou/colou o número já com DDD → vale o DDD digitado */
@@ -23199,7 +23211,7 @@ function dddSugLimpa(f) { (f || document).querySelectorAll('input[data-ddd-s]').
 setTimeout(() => { try { const m = document.getElementById('modals'); if (!m) return; let t = 0; new MutationObserver(() => { clearTimeout(t); t = setTimeout(dddSugPor, 30); }).observe(m, { childList: true, subtree: true }); } catch { } }, 0);
 document.addEventListener('submit', e => { try { dddSugLimpa(e.target); } catch { } }, true);
 const TEL_CAMPOS = ['telefone', 'whatsapp', 'telFixo', 'tel2', 'celular'];
-function telArruma(L) { try { (L || []).forEach(x => { if (!x) return; TEL_CAMPOS.forEach(k => { const v = x[k]; if (typeof v !== 'string' || !v || !/^[\d\s()+.\-]+$/.test(v)) return; const n = v.replace(/\D/g, '').length; if (n < 8 || n > 13) return; const nv = telMascara(v); if (nv && nv !== v && nv.replace(/\D/g, '').slice(-8) === v.replace(/\D/g, '').slice(-8)) x[k] = nv; }); }); } catch { } return L; }
+function telArruma(L) { try { (L || []).forEach(x => { if (!x) return; TEL_CAMPOS.forEach(k => { const v = x[k]; if (typeof v !== 'string' || !v || !/^[\d\s()+.\-]+$/.test(v)) return; const n = v.replace(/\D/g, '').length; if (n < 8 || n > 13) return; const nv = telMascara(v); if (nv && nv !== v && nv.replace(/\D/g, '').slice(-8) === v.replace(/\D/g, '').slice(-8) && (!/^\D*0[3589]00/.test(v) || nv.replace(/\D/g, '') === v.replace(/\D/g, ''))) x[k] = nv; }); }); } catch { } return L; }
 const TEL_SEL = 'input[inputmode="tel"],input[type="tel"],input[name="telefone"],input[name="whatsapp"],input[name="contatoTel"]';
 document.addEventListener('input', e => {
   const t = e.target; if (!t || !t.matches || !t.matches(TEL_SEL) || e.inputType === 'deleteContentBackward' && /[\s()-]$/.test(t.value)) return;
@@ -25587,15 +25599,27 @@ function cfgDadosFull(tot, ex) {
 }
 /* item 2: números que a importação jogou na observação ("Outro telefone: …") passam para a lista de números do cadastro, no fim */
 const OBS_TEL_RE = /Outro telefone:\s*([+\d\s()\-]+)/g;
-function obsTelNorm(raw) { let dg = String(raw || '').replace(/\D/g, ''); if ((dg.length === 12 || dg.length === 13) && dg.startsWith('55')) dg = dg.slice(2); if (dg.length === 8) return dg[0] === '3' ? '81' + dg : '819' + dg; if (dg.length === 9 && dg[0] === '9') return '81' + dg; if (dg.length === 10 && dg.startsWith('81') && dg[2] !== '3') return dg.slice(0, 2) + '9' + dg.slice(2); return dg; }
+/* 45.5: números especiais ficam como são (0800/0300/0500/0900 e os nacionais 3003/4002/4003/4004/4020/4062/4090, sem DDD);
+   o DDD que falta é o DDD da empresa (Configurações › Telefone; 81 se não houver); o 9 só entra em celular antigo (começa com 6, 7, 8 ou 9) — fixo (2 a 5) não ganha 9 */
+const telEsp = p => /^0[3589]00\d{6,7}$/.test(p) || /^(3003|4002|4003|4004|4020|4062|4090)\d{4}$/.test(p);
+function obsTelNorm(raw) { let dg = String(raw || '').replace(/\D/g, ''); const dd = (() => { try { return dddSug() || '81'; } catch { return '81'; } })();
+  if (telEsp(dg.replace(/^55/, ''))) return dg.replace(/^55/, '');
+  if ((dg.length === 12 || dg.length === 13) && dg.startsWith('55')) dg = dg.slice(2);
+  if (dg.length >= 11 && dg.startsWith('0') && !telEsp(dg)) dg = dg.replace(/^0+/, '');
+  if (dg.length === 8) return /[6-9]/.test(dg[0]) ? dd + '9' + dg : dd + dg;
+  if (dg.length === 9 && dg[0] === '9') return dd + dg;
+  if (dg.length === 10 && /[6-9]/.test(dg[2])) return dg.slice(0, 2) + '9' + dg.slice(2);
+  return dg; }
+const obsTelOk = p => p.length >= 10 || telEsp(p);
 function obsTelPlano() {
   const out = [];
   (S.clientes || []).filter(c => !c.excluido).forEach(c => {
     const obs = c.obs || '', nums = [...obs.matchAll(OBS_TEL_RE)].map(m => m[1].trim()).filter(t => t.replace(/\D/g, '').length >= 8);
     if (!nums.length) return;
-    const ja = [c.telefone, c.whatsapp, c.telFixo, c.tel2, ...telExtraNorm(c.telExtra).map(x => x.tel)].map(obsTelNorm).filter(x => x.length >= 10), novos = [];
-    nums.forEach(n => { const p = obsTelNorm(n); if (p.length < 10 || ja.includes(p) || novos.some(x => x.p === p)) return; novos.push({ p, raw: n }); ja.push(p); });
-    const obsNova = obs.replace(OBS_TEL_RE, '').replace(/\s*·\s*(?=·|$)/g, '').replace(/\s{2,}/g, ' ').replace(/^\s*·\s*|\s*·\s*$/g, '').trim();
+    const ja = [c.telefone, c.whatsapp, c.telFixo, c.tel2, ...telExtraNorm(c.telExtra).map(x => x.tel)].map(obsTelNorm).filter(obsTelOk), novos = [];
+    nums.forEach(n => { const p = obsTelNorm(n); if (!obsTelOk(p) || ja.includes(p) || novos.some(x => x.p === p)) return; novos.push({ p, raw: n }); ja.push(p); });
+    /* 45.5: número que não deu para entender (curto demais) continua na observação — antes saía da observação sem ir para a lista e se perdia */
+    const obsNova = obs.replace(OBS_TEL_RE, (m, n) => obsTelOk(obsTelNorm(n)) ? '' : m).replace(/\s*·\s*(?=·|$)/g, '').replace(/\s*·\s*/g, ' · ').replace(/\s{2,}/g, ' ').replace(/^\s*·\s*|\s*·\s*$/g, '').trim();
     out.push({ c, nums, novos, obsNova, extraNovo: [...telExtraNorm(c.telExtra), ...novos.map(x => ({ tel: telFmt(x.p), ramal: '' }))] });
   });
   return out;
