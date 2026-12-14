@@ -2922,10 +2922,10 @@ function avisoSemNuvem() {
 /* Versão: APP_VER é o número que aparece para as pessoas (uma versão por dia de atualizações: 15/10 = 1 … 01/11 = 12).
    APP_BUILD sobe a cada publicação e é o que os aparelhos comparam para baixar a versão nova.
    Compatibilidade com aparelhos que ainda estão nas versões antigas (que procuram o texto "const APP_VER = número;"): const APP_VER = 99999; */
-const APP_VER = 45, APP_BUILD = 657;
+const APP_VER = 45, APP_BUILD = 658;
 /* v415: número que as pessoas veem = versão do DIA + ponto + nº da atualização do dia (ex.: 18.1, 18.2…; no dia seguinte 19.1).
    APP_BUILD continua só por dentro (os aparelhos comparam por ele para baixar a versão nova). */
-const APP_SUB = 5, APP_ROT = APP_VER + '.' + APP_SUB;
+const APP_SUB = 6, APP_ROT = APP_VER + '.' + APP_SUB;
 /* 39.15: regra do aplicativo — ao entrar num campo de texto ou número, o cursor vai para o FIM do que já está escrito (depois do último caractere), e não no começo nem selecionando tudo */
 document.addEventListener('focusin', e => { const t = e.target; if (!t || !t.matches || !t.matches('input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=button]):not([type=submit]):not([type=date]):not([type=hidden]):not([type=range]):not([type=color]):not([type=time]), textarea')) return;
   setTimeout(() => { if (document.activeElement !== t) return; try { const n = (t.value || '').length; t.setSelectionRange(n, n); } catch { } }, 0); }, true);
@@ -3590,7 +3590,7 @@ function caixaResumo(cx) {
 const osDoOrc = o => o ? ((o.osId && get('os', o.osId)) || S.os.find(x => x.orcamentoId === o.id) || null) : null;
 const orcRef = o => { const x = osDoOrc(o); return x ? ' · OS ' + pad(x.numero) : ''; };
 function alugStatus(a) {
-  if (a.status === 'devolvido') return { k: 'devolvido', t: 'Devolvido', c: '' };
+  if (a.status === 'devolvido') return a.rescisao ? { k: 'devolvido', t: 'Rescindido', c: 'warn' } : { k: 'devolvido', t: 'Devolvido', c: '' };
   if (a.status === 'cancelado') return { k: 'cancelado', t: a.reservaCancelada ? 'Reserva cancelada' : 'Cancelado', c: '' };
   const h = today();
   if (a.status === 'agendado') return a.inicio > h ? { k: 'agendado', t: 'Agendado · retira ' + dBR(a.inicio), c: 'info' } : a.inicio === h ? { k: 'agendado', t: 'Agendado · retira hoje', c: 'warn' } : { k: 'agendado', t: 'Retirada pendente desde ' + dBR(a.inicio), c: 'bad' };
@@ -3630,7 +3630,8 @@ const perFim = (per, ini, n) => { n = Math.max(1, Math.round(num(n)) || 1); per 
 const perPasso = (per, base, k) => { per = per === 'dias30' ? 'd30' : per; return per === 'mensal' ? addMeses(base, k) : addDays(base, k * ({ diaria: 1, semanal: 7, quinzenal: 15 }[per] || perDiasN(per) || 1)); };
 /* parcelas do aluguel: uma por período (diária = uma só), a 1ª no vencimento combinado e as outras a cada período */
 function alugParcelas(a) {
-  if (!a || !a.inicio || !a.fim) return []; const tot = r2(num(a.total)); if (tot <= 0.004) return [];
+  if (!a || !a.inicio || !a.fim) return [];
+  if (a.rescisao && Array.isArray(a.parcelasPlano) && a.parcelasPlano.length) return a.parcelasPlano.map(p => ({ ...p })); /* 45.5: aluguel rescindido — o que vale é o plano gravado na rescisão (uso + multa) */ const tot = r2(num(a.total)); if (tot <= 0.004) return [];
   const n = a.periodo === 'diaria' || !a.periodo ? 1 : Math.max(1, periodos(a.periodo, a.inicio, a.fim)), v1 = a.saldoVenc || a.inicio, base = r2(Math.floor(tot / n * 100) / 100);
   return Array.from({ length: n }, (_, k) => ({ n: k + 1, de: n, venc: perPasso(a.periodo, v1, k), valor: k === n - 1 ? r2(tot - base * (n - 1)) : base }));
 }
@@ -4164,7 +4165,7 @@ function alugList() {
   if (f === 'ativos') as = as.filter(a => a.status === 'ativo');
   if (f === 'agendados') as = as.filter(a => a.status === 'agendado').sort((a, b) => a.inicio.localeCompare(b.inicio));
   if (f === 'atrasados') as = as.filter(alugAtrasado);
-  if (f === 'devolvidos') as = as.filter(a => a.status === 'devolvido').sort((a, b) => (b.devolucao || '').localeCompare(a.devolucao || ''));
+  if (f === 'devolvidos') as = as.filter(a => a.status === 'devolvido' && !a.rescisao).sort((a, b) => (b.devolucao || '').localeCompare(a.devolucao || ''));
   as = (S.ord.alugueis || 'rec') === 'fim' ? as.sort((a, b) => (a.status === 'ativo' ? 0 : 1) - (b.status === 'ativo' ? 0 : 1) || String(a.fim || '').localeCompare(String(b.fim || ''))) : ordenar('alugueis', as, a => cliNome(a.clienteId));
   if (q) as = buscaFil(as, a => buscaBate(q, [cliNome(a.clienteId), (a.itens || []).map(i => [i.nome, i.serie]), tercTxtBusca(a)], a.numero));
   as = tercFiltra('alugueis', as);
@@ -4182,7 +4183,7 @@ function alugCard(a) {
       ${a.status === 'ativo' ? `${saldo > 0.004 ? `<button class="btn sm" data-act="alug-pag" data-id="${a.id}">Receber pagamento</button>` : ''}<button class="btn sm" data-act="alug-renovar" data-id="${a.id}">Prorrogar</button><button class="btn sm" data-act="alug-edit" data-id="${a.id}">Editar</button><button class="btn sm primary" data-act="alug-dev" data-id="${a.id}">Registrar devolução</button>` : ''}
       ${a.status === 'agendado' ? `${saldo > 0.004 ? `<button class="btn sm" data-act="alug-pag" data-id="${a.id}">Receber sinal</button>` : ''}<button class="btn sm" data-act="alug-edit" data-id="${a.id}">Editar</button><button class="btn sm" data-act="alug-cancel-res" data-id="${a.id}">Cancelar reserva</button><button class="btn sm primary" data-act="alug-retirar" data-id="${a.id}">Confirmar retirada</button>` : ''}
       ${a.status === 'devolvido' && saldo > 0.004 ? `<button class="btn sm" data-act="alug-pag" data-id="${a.id}">Receber pagamento</button>` : ''}
-      ${a.status === 'devolvido' ? `<button class="btn sm" data-act="alug-dev-cancel" data-id="${a.id}" title="Volta o aluguel para ativo (pede senha)">Cancelar devolução</button>` : ''}
+      ${a.status === 'devolvido' ? (a.rescisao ? `<button class="btn sm" data-act="alug-resc-desf" data-id="${a.id}" title="Desfaz a rescisão e volta o aluguel para ativo (pede senha)">Desfazer rescisão</button>` : `<button class="btn sm" data-act="alug-dev-cancel" data-id="${a.id}" title="Volta o aluguel para ativo (pede senha)">Cancelar devolução</button>`) : ''}
       <button class="btn sm danger" data-act="alug-del" data-id="${a.id}" style="margin-left:auto">Excluir</button></div></div>`;
 }
 
@@ -5208,6 +5209,7 @@ function docVenda(v) {
     ${obsPagDoc(v.pagamentos)}${docFoot()}</div>`;
 }
 function docContrato(a0) {
+  const rescNota = a0.rescisao ? a0.rescisao : null; if (rescNota) a0 = { ...a0, total: num(a0.totalOriginal), fim: a0.fimOriginal || a0.fim, parcelasPlano: null, rescisao: null, ajDesc: a0.ajDescOriginal != null ? num(a0.ajDescOriginal) : a0.ajDesc }; /* 45.5: contrato impresso = como foi assinado; a rescisão consta no termo */
   const p0 = (a0.prorrogacoes || [])[0], a = p0 ? { ...a0, fim: p0.fimAnterior, total: p0.totalAnterior } : a0;
   const c = cliente(a.clienteId), e = S.empresa, n = periodos(a.periodo, a.inicio, a.fim), pn = perNome[a.periodo || 'diaria'];
   const locadora = `${esc(e.razao || e.fantasia || '____________')}${e.cnpj ? ', inscrita no ' + docRot(e.cnpj) + ' sob nº ' + esc(docFmt(e.cnpj)) : ''}${endEmpresa() ? ', com endereço em ' + esc(endEmpresa()) : ''}${e.responsavel ? ', neste ato representada por ' + esc(e.responsavel) : ''}`;
@@ -5236,13 +5238,31 @@ function docContrato(a0) {
     ${extras.map(x => cl('DISPOSIÇÕES ADICIONAIS', esc(x))).join('')}
     ${cl('DA PROTEÇÃO DE DADOS', `A LOCADORA trata os dados pessoais do LOCATÁRIO (identificação, contato e endereço) para cumprir este contrato, cobrar valores devidos e cumprir obrigações legais, conforme a Lei 13.709/2018. Os dados são guardados pelo prazo legal e podem ser compartilhados com contador e prestadores de cobrança. O titular pode exercer seus direitos pelo contato ${esc(e.email || e.telefone || 'informado pela LOCADORA')}.`)}
     ${cl('DO FORO', c && c.tipo !== 'PJ' ? 'Fica eleito o foro do domicílio do LOCATÁRIO para dirimir quaisquer dúvidas deste contrato.' : `As partes elegem o foro da comarca de ${esc(e.cidade || '____________')}${e.uf ? '/' + esc(e.uf) : ''} para dirimir quaisquer dúvidas deste contrato.`)}
+    ${rescNota ? `<p class="cl"><b>Rescisão:</b> este contrato foi rescindido em ${dBR(dayISO(rescNota.at))}, com devolução dos equipamentos em ${dBR(rescNota.devolucao)}. Os valores do acerto constam no Termo de rescisão.</p>` : ''}
     ${a.obsGeral ? `<p class="cl"><b>Observações gerais:</b> ${esc(a.obsGeral).replace(/\n/g, '<br>')}</p>` : ''}
     <p class="cl">E por estarem assim justas e contratadas, as partes assinam o presente em duas vias de igual teor.</p>
     <p class="cl" style="margin-top:14px">${cidadeData()}</p>
     <div class="sig"><div>${empAss()}LOCADORA<br>${esc(e.razao || e.fantasia || '')}</div><div>${cliAss(a0, 'contrato')}LOCATÁRIO(A)<br>${esc(c ? c.nome : '')}</div><div>Testemunha 1 — CPF:</div><div>Testemunha 2 — CPF:</div></div>
     ${docFoot()}</div>`;
 }
+function docRescisao(a) {
+  const c = cliente(a.clienteId), e = S.empresa, r = a.rescisao, pago = num(r.pagoAntes), saldo = r2(alugDevido({ ...a, pagamentos: [] , carneTransf: 0 }) - pago), culpaT = { locatario: 'pelo LOCATÁRIO(A)', locador: 'pela LOCADORA', acordo: 'de comum acordo entre as partes' }[r.culpa] || '';
+  const L = (a.parcelasPlano || []).map(p => `<tr><td>${esc(p.rot || (p.n + '/' + p.de))}</td><td>${dBR(p.venc)}</td><td class="r m">${brl(p.valor)}</td></tr>`).join('');
+  const dev = r2(num(r.devolverAoCliente) + num(r.aPagarLocador));
+  return `<div class="doc">${docHead('Termo de rescisão', 'Aluguel nº ' + pad(a.numero), 'Rescindido em ' + dBR(dayISO(r.at)))}
+    ${docCli(c, 'Locatário')}
+    <p class="cl" style="margin-top:10px">As partes declaram rescindido, ${culpaT}, o contrato de locação nº ${pad(a.numero)} (vigência de ${dBR(a.inicio)} a ${dBR(a.fimOriginal || a.fim)}). O pedido de rescisão foi feito em <b>${dBR(r.pedido)}</b>${num(r.avisoDias) ? `, com aviso prévio de ${num(r.avisoDias)} dia(s)` : ''}, e os equipamentos foram devolvidos em <b>${dBR(a.devolucao)}</b>. O uso foi cobrado até <b>${dBR(r.usoAte)}</b>.</p>
+    <h3>Equipamentos devolvidos</h3><table><thead><tr><th>Equipamento</th><th>Nº série</th><th class="r">Qtd</th></tr></thead><tbody>${(a.itens || []).map(i => `<tr><td>${esc(i.nome)}</td><td class="m">${esc(i.serie || '—')}</td><td class="r m">${fmtQ(i.qtd)}</td></tr>`).join('')}</tbody></table>
+    ${a.obsDevolucao ? `<h3>Condição na devolução</h3><div class="box">${esc(a.obsDevolucao)}</div>` : ''}
+    <h3>Acerto da rescisão</h3><table><thead><tr><th>Item</th><th>Vencimento</th><th class="r">Valor</th></tr></thead><tbody>${L}</tbody></table>
+    <div class="tot"><div><span>Valor original do contrato</span><span class="m">${brl(a.totalOriginal)}</span></div><div><span>Uso até a devolução</span><span class="m">${brl(r.uso)}</span></div>${num(r.multaLocatario) ? `<div><span>Multa de rescisão (${r.baseMulta === 'fixa' ? 'valor fixo' : r.multaPct + '%'})</span><span class="m">${brl(r.multaLocatario)}</span></div>` : ''}${num(a.adicional) ? `<div><span>Adicional</span><span class="m">${brl(a.adicional)}</span></div>` : ''}${a.vendaModo === 'dentro' && num(a.totalVenda) ? `<div><span>Itens vendidos</span><span class="m">${brl(a.totalVenda)}</span></div>` : ''}${num(a.ajMais) ? `<div><span>Juros e outros custos</span><span class="m">${brl(a.ajMais)}</span></div>` : ''}${num(a.ajDesc) ? `<div><span>Desconto</span><span class="m">− ${brl(a.ajDesc)}</span></div>` : ''}<div><span>Recebido até a rescisão</span><span class="m">${brl(pago)}</span></div><div class="g"><span>${saldo > 0.004 ? 'Saldo a pagar pelo LOCATÁRIO (na data da rescisão)' : 'Saldo'}</span><span class="m">${brl(Math.max(0, saldo))}</span></div>${num(r.aPagarLocador) ? `<div><span>Multa devida pela LOCADORA ao LOCATÁRIO (${r.culpa === 'locador' ? 'culpa da locadora' : ''})</span><span class="m">${brl(r.aPagarLocador)}</span></div>` : ''}${num(r.devolverAoCliente) ? `<div><span>A devolver ao LOCATÁRIO (pago a mais)</span><span class="m">${brl(r.devolverAoCliente)}</span></div>` : ''}</div>
+    <p class="cl" style="margin-top:8px;font-size:.85em">Em caso de atraso no pagamento do saldo, incidem multa e juros conforme o contrato, calculados até a data do pagamento.${num(a.caucao) ? ` A caução de ${brl(a.caucao)} será tratada à parte, com demonstrativo por escrito.` : ''}${dev > 0.004 ? ' Os valores a pagar pela LOCADORA ao LOCATÁRIO vencem na mesma data da multa.' : ''}</p>
+    <p class="cl" style="margin-top:16px">${cidadeData()}</p>
+    <div class="sig"><div>${empAss()}LOCADORA<br>${esc(e.razao || e.fantasia || '')}</div><div>${cliAss(a, 'devolucao')}LOCATÁRIO(A)<br>${esc(c ? c.nome : '')}</div></div>
+    ${docFoot()}</div>`;
+}
 function docDevolucao(a) {
+  if (a.rescisao) return docRescisao(a);
   const c = cliente(a.clienteId), e = S.empresa, pago = alugPago(a), devido = alugDevido(a), saldo = r2(devido - pago), atr = Math.max(0, diffDays(a.fim, a.devolucao || today()));
   return `<div class="doc">${docHead('Termo de devolução', 'Aluguel nº ' + pad(a.numero), 'Devolvido em ' + dBR(a.devolucao))}
     ${docCli(c, 'Locatário')}
@@ -5273,7 +5293,7 @@ function docProrrog(a, i) {
 }
 /* v368: parcelas do aluguel — cada pagamento mostra qual parcela quitou (ex.: 1/12) e o vencimento dela */
 function alugParcRec(a) {
-  const per = a.periodo || 'diaria', pv = r2(sum(a.itens || [], i => (num(i.qtd) || 1) * num(i.preco))); if (!(pv > 0)) return null;
+  const per = a.periodo || 'diaria', pv = r2(sum(a.itens || [], i => (num(i.qtd) || 1) * num(i.preco))); if (!(pv > 0) || a.rescisao) return null;
   const N = Math.max(1, Math.round(num(a.total) / pv)); if (N < 2) return null;
   const venc = k => per === 'mensal' ? addMeses(a.inicio, k - 1) : addDays(a.inicio, (k - 1) * (PER_DIAS[per] || perDiasN(per) || 1));
   let acc = 0; const M2 = new Map();
@@ -5304,7 +5324,8 @@ function showDoc(kind, x) {
   if (kind === 'venda' && x.pendente && !x.correcao && !(vendaPagoV(x) > 0.004)) { toast('Ainda não houve pagamento: não há comprovante de pagamento. O valor está em Contas a receber.'); return; }
   if (kind === 'venda') { title = `${x.correcao ? 'Correção de venda' : x.carneId ? 'Recibo de venda' : 'Comprovante'} ${pad(x.numero)}`; html = docVenda(x); fname = `Comprovante-venda-${pad(x.numero)}.html`; txt = `*Comprovante de venda nº ${pad(x.numero)} — ${S.empresa.fantasia || ''}*\n${(x.itens || []).map(i => `• ${fmtQ(i.qtd)}× ${i.nome} — ${brl(i.qtd * i.preco)}`).join('\n')}\n*Total: ${brl(x.total)}*`; }
   if (kind === 'contrato') { title = `Contrato de locação ${pad(x.numero)}`; html = docContrato(x); fname = `Contrato-locacao-${pad(x.numero)}.html`; }
-  if (kind === 'devolucao') { title = `Termo de devolução — aluguel ${pad(x.numero)}`; html = docDevolucao(x); fname = `Devolucao-aluguel-${pad(x.numero)}.html`; txt = `*Devolução registrada — aluguel nº ${pad(x.numero)}*\nEquipamentos devolvidos em ${dBR(x.devolucao)}.${num(x.adicional) ? '\nAdicional: ' + brl(x.adicional) : ''}`; }
+  if (kind === 'devolucao' && x.rescisao) { title = `Termo de rescisão — aluguel ${pad(x.numero)}`; html = docRescisao(x); fname = `Rescisao-aluguel-${pad(x.numero)}.html`; { const rr = x.rescisao, sd = r2(alugDevido(x) - alugPago(x)); txt = `*Rescisão registrada — aluguel nº ${pad(x.numero)}*\nEquipamentos devolvidos em ${dBR(x.devolucao)}.\nUso: ${brl(rr.uso)}${num(rr.multaLocatario) ? '\nMulta de rescisão: ' + brl(rr.multaLocatario) + ' (vence ' + dBR(rr.multaVenc) + ')' : ''}\nSaldo a pagar: ${brl(Math.max(0, sd))}${num(rr.aPagarLocador) ? '\nMulta a receber da locadora: ' + brl(rr.aPagarLocador) : ''}${num(rr.devolverAoCliente) ? '\nA devolver a você: ' + brl(rr.devolverAoCliente) : ''}`; } }
+  else if (kind === 'devolucao') { title = `Termo de devolução — aluguel ${pad(x.numero)}`; html = docDevolucao(x); fname = `Devolucao-aluguel-${pad(x.numero)}.html`; txt = `*Devolução registrada — aluguel nº ${pad(x.numero)}*\nEquipamentos devolvidos em ${dBR(x.devolucao)}.${num(x.adicional) ? '\nAdicional: ' + brl(x.adicional) : ''}`; }
   if (kind === 'prorrog') { const L = x.prorrogacoes || [], k = x.__pi != null && L[x.__pi] ? x.__pi : L.length - 1, pr = L[k] || {}; title = `${L.length > 1 ? (k + 1) + 'º ' : ''}Aditivo de prorrogação — aluguel ${pad(x.numero)}`; html = docProrrog(x, k); fname = `Aditivo${L.length > 1 ? '-' + (k + 1) : ''}-aluguel-${pad(x.numero)}.html`; txt = `*Prorrogação — aluguel nº ${pad(x.numero)}*\nNova devolução: ${dBR(pr.fimNovo || x.fim)}\nNovo total: ${brl(pr.totalNovo ?? x.total)}`; }
   if (kind === 'ctrserv') { title = `Contrato de prestação de serviços ${pad(x.numero)}`; html = docCtrServ(x); fname = `Contrato-servicos-${pad(x.numero)}.html`; txt = `*Contrato de prestação de serviços nº ${pad(x.numero)}* — ${S.empresa.fantasia || ''}\nMensalidade: ${brl(x.valorMensal)} · ${Math.round(num(x.visitas))} visita(s) por mês incluída(s).`; }
   if (kind === 'ctradit') { const ad = (x.aditivos || []).find(a => a.n === x.__ad) || (x.aditivos || []).slice(-1)[0]; title = `Aditivo nº ${ad ? ad.n : ''} — contrato ${pad(x.numero)}`; html = ad ? docAditivo(x, ad) : ''; fname = `Aditivo-${ad ? ad.n : ''}-contrato-${pad(x.numero)}.html`; }
@@ -5319,7 +5340,7 @@ function showDoc(kind, x) {
   if (kind === 'tercaviso') { title = 'Aviso à parceira — OS ' + pad(x.numero); html = docTercAviso(x); fname = 'Aviso-parceira-OS-' + pad(x.numero) + '.html'; txt = tercAvisoTxt(x, (tercAvisoDados(x) || {}).escolha || 'nao'); tel = parcTel((envDe(x) || tercDe(x) || {}).id); }
   if (kind === 'tercrec') { title = 'Recebimento da parceira — OS ' + pad(x.numero); html = docTercRecebido(x); fname = 'Recebimento-parceira-OS-' + pad(x.numero) + '.html'; txt = ''; tel = ''; }
   if (kind === 'envparc') { const ee = envDe(x) || {}; title = `Envio para conserto — OS ${pad(x.numero)}`; html = docEnvParc(x); fname = `Envio-parceira-OS-${pad(x.numero)}.html`; txt = txtEnvParc(x); tel = parcTel(ee.id); }
-  if (MSG_TIPOS[kind] && kind !== 'assinatura') { try { const t2 = msgTexto(kind, x); if (t2) txt = t2; } catch { } }
+  if (MSG_TIPOS[kind] && kind !== 'assinatura' && !(kind === 'devolucao' && x.rescisao)) { try { const t2 = msgTexto(kind, x); if (t2) txt = t2; } catch { } }
   if (tercDe(x) && kind !== 'envparc' && kind !== 'parcval' && kind !== 'tercaviso' && kind !== 'tercrec') { html = tercNoDoc(html, tercBoxDoc(x)); if (TD && txt) txt = tercTxt(x, txt); }
   html = quebraLongas(html);
   const D = M.doc = { title, html, txt, fname, tok: Date.now(), kind, ref: x, tel };
@@ -6076,23 +6097,23 @@ const ACT = {
   'alug-new': () => alugForm(),
   'ctr-vender': async el => { const c = get('contratos', el.dataset.id); if (!c) return; await ctrVendasGerar(c.id); ctrView(c.id); },
   'alug-vender': async el => { const a = get('alugueis', el.dataset.id); if (!a) return; await alugVendaGerar(a.id); closeAll(); alugView(a.id); },
-  'alug-edit': el => alugForm(el.dataset.id),
+  'alug-edit': el => { const a = get('alugueis', el.dataset.id); if (a && a.rescisao) { toast('Este aluguel foi rescindido: desfaça a rescisão para editar valores.', 7000); return; } alugForm(el.dataset.id); },
   'alug-view': el => alugView(el.dataset.id),
   'alug-contrato': el => { const a = get('alugueis', el.dataset.id); if (a) showDoc('contrato', a); },
   'alug-doc': el => { const a = get('alugueis', el.dataset.id); if (a) showDoc(el.dataset.k, el.dataset.i != null ? { ...a, __pi: +el.dataset.i } : a); },
   'alug-recibo': el => { const a = get('alugueis', el.dataset.id); if (!a) return; if (!(alugPago(a) > 0.004)) { toast('O recibo fica disponível depois que algum pagamento for recebido.'); return; } showDoc('recibo', a); },
   'alug-dev-cancel': el => pedirSenha('alugueis', 'Cancelar devolução do aluguel', async () => {
-    const a = get('alugueis', el.dataset.id); if (!a || a.status !== 'devolvido') return;
+    const a = get('alugueis', el.dataset.id); if (!a || a.status !== 'devolvido') return; if (a.rescisao) { toast('Este aluguel foi rescindido: use “Desfazer rescisão”.'); return; }
     const n = { ...a, status: 'ativo', devolucoesCanceladas: [...(a.devolucoesCanceladas || []), { at: Date.now(), por: OPID(), autorizadoPor: AUT, devolucao: a.devolucao, adicional: num(a.adicional), obs: a.obsDevolucao || '' }] };
     delete n.devolucao; delete n.devolvidoEm; delete n.devolvidoPor; n.adicional = 0; n.obsDevolucao = '';
     if (await save('alugueis', a.id, n)) { closeAll(); toast(`Devolução do aluguel ${pad(a.numero)} cancelada. O aluguel voltou a ficar ativo.`); alugView(a.id); }
   }),
-  'alug-del': el => arm(el, 'Confirmar exclusão', () => pedirSenha('excluir', 'Excluir aluguel', async () => { { const a1 = get('alugueis', el.dataset.id); if (a1 && ((a1.pagamentos || []).length || num(a1.carneTransf) > 0)) { toast('Este aluguel já tem pagamento recebido. Excluir mudaria o caixa e os relatórios dos dias passados. Cancele o aluguel em vez de excluir.', 9000); return; } } /* 39.2 */ const a0 = get('alugueis', el.dataset.id); const r = await (() => del('alugueis', el.dataset.id))(); if (r !== false && a0 && (a0.vendaBaixa || []).length) await alugVendaEstoque(a0.vendaBaixa, []); closeAll(); toast('Aluguel excluído.'); return r; })),
+  'alug-del': el => arm(el, 'Confirmar exclusão', () => pedirSenha('excluir', 'Excluir aluguel', async () => { { const a1 = get('alugueis', el.dataset.id); if (a1 && a1.rescisao) { toast('Desfaça a rescisão antes de excluir este aluguel.'); return; } if (a1 && ((a1.pagamentos || []).length || num(a1.carneTransf) > 0)) { toast('Este aluguel já tem pagamento recebido. Excluir mudaria o caixa e os relatórios dos dias passados. Cancele o aluguel em vez de excluir.', 9000); return; } } /* 39.2 */ const a0 = get('alugueis', el.dataset.id); const r = await (() => del('alugueis', el.dataset.id))(); if (r !== false && a0 && (a0.vendaBaixa || []).length) await alugVendaEstoque(a0.vendaBaixa, []); closeAll(); toast('Aluguel excluído.'); return r; })),
   'alug-pag': el => {
     const a = get('alugueis', el.dataset.id); if (!a) return; const saldo = r2(alugDevido(a) - alugPago(a));
     if (saldo <= 0.004) { toast('Este aluguel já está pago.'); return; }
     if (el.dataset.depois) closeAll();
-    const abertas = contasAbertas().filter(x => x.tipo === 'aluguel' && x.id === a.id), prox = abertas.length > 1 ? abertas[0] : null;
+    const abertas = contasAbertas().filter(x => x.tipo === 'aluguel' && x.id === a.id), prox = (a.rescisao ? abertas.length >= 1 : abertas.length > 1) ? abertas[0] : null;
     const base0 = prox ? prox.saldo : saldo, multi = alugParcelas(a).length > 1, T = { valor: base0, vencimento: (prox ? prox.venc : (a.saldoVenc || a.fim)) || '', alugId: a.id, encBase: multi ? '' : (a.encBase || '') }, enc = cpEnc(T);
     const topo = `<div class="cp-topo">${enc.tot > 0 ? `<p class="cp-atr-l" style="margin:0 0 6px">Vencido em ${dBR(T.vencimento)}: ${enc.dias} dia${enc.dias === 1 ? '' : 's'} de atraso · multa ${brl(enc.multa)} + juros ${brl(enc.mora)}</p>` : ''}${cpAjusteHTML([enc], enc.tot)}</div>`;
     if (enc.tot > 0) setTimeout(() => { const j = $('#cp-jur'); if (j) { j.value = fmtNum(enc.tot); j.dispatchEvent(new Event('input', { bubbles: true })); } }, 150);
@@ -9821,13 +9842,13 @@ function alugView(id) {
       ${a.local ? `<div class="full"><span class="k">Local de uso</span><span class="v">${esc(a.local)}</span></div>` : ''}${a.obs ? `<div class="full"><span class="k">Estado na entrega</span><span class="v">${esc(a.obs)}</span></div>` : ''}</div>
     <div class="tbl-wrap"><table class="t"><thead><tr><th>Equipamento</th><th>Série</th><th class="r">Qtd</th><th class="r">Valor/${perCurto(a.periodo)}</th></tr></thead><tbody>${(a.itens || []).map(i => `<tr><td>${esc(i.nome)}</td><td class="mono">${esc(i.serie || '—')}</td><td class="r mono">${fmtQ(i.qtd)}</td><td class="r mono">${brl(i.preco)}</td></tr>`).join('')}</tbody></table></div>
     ${(a.vendas || []).length ? `${alugVDentro(a) ? `<div class="banner info"><span class="grow">Itens vendidos dentro do contrato do aluguel: ${brl(a.totalVenda)}, já somados no total a receber.</span></div>` : `<div class="banner ${a.vendaId && get('vendas', a.vendaId) ? 'info' : ''}"><span class="grow">${a.vendaId && get('vendas', a.vendaId) ? (v => `Itens vendidos junto: venda separada ${vndChip(v.id)}${num(v.saldoAberto) > 0.004 ? ` · a receber ${brl(v.saldoAberto)}${v.saldoVenc ? ' em ' + dBR(v.saldoVenc) : ''}${v.formaPrev ? ' · previsto ' + esc(v.formaPrev) : ''}` : ' · recebida'}${a.vendaMostrar === 'nao' ? ' · não aparece no contrato' : ' · aparece no contrato'}.`)(get('vendas', a.vendaId)) : `Itens vendidos junto (${brl(alugVendaTot(a.vendas))}): a venda ${a.status === 'agendado' ? 'é criada na retirada' : 'ainda não foi criada'}.`}</span>${a.vendaId && get('vendas', a.vendaId) ? `<button type="button" class="btn sm" data-act="venda-view" data-id="${a.vendaId}">Ver a venda</button>${(v0 => v0 && !v0.cancelada && (v0.carneId ? `<button type="button" class="btn sm" data-act="crn-ver" data-id="${esc(v0.carneId)}">${ic('print')}Ver carnê</button>` : crnValorVenda(v0) > 0 ? `<button type="button" class="btn sm primary" data-act="crn-da-venda" data-id="${esc(v0.id)}">Gerar carnê</button><button type="button" class="btn sm" data-act="crn-da-venda-bol" data-id="${esc(v0.id)}">Gerar boletos</button>` : ''))(get('vendas', a.vendaId)) || ''}` : a.status === 'agendado' ? '' : `<button type="button" class="btn sm primary" data-act="alug-vender" data-id="${a.id}">Criar a venda</button>`}</div>`}<div class="tbl-wrap"><table class="t"><thead><tr><th>Vendido junto</th><th class="r">Qtd</th><th class="r">Valor unit.</th><th class="r">Subtotal</th></tr></thead><tbody>${a.vendas.map(i => `<tr><td>${esc(i.nome)}</td><td class="r mono">${fmtQ(i.qtd)}</td><td class="r mono">${brl(i.preco)}</td><td class="r mono">${brl(num(i.qtd) * num(i.preco))}</td></tr>`).join('')}</tbody></table></div>` : ''}
-    ${(P => P.length > 1 ? `<section class="parc-sec"><h3 style="margin-bottom:6px">Parcelas</h3><div class="parc-l">${(() => { let pg = alugPago(a); return P.map(p => { const usa = Math.min(pg, p.valor); pg = r2(pg - usa); const falta = r2(p.valor - usa), st = falta <= 0.004 ? ['ok', 'Paga'] : p.venc < today() ? ['bad', 'Vencida'] : usa > 0.004 ? ['warn', 'Paga em parte'] : ['', 'A vencer']; return `<div class="row"><span class="mono muted" style="font-size:.8rem;min-width:44px">${p.n}/${p.de}</span><div class="grow">Vence ${dBR(p.venc)}${falta > 0.004 && usa > 0.004 ? ` · falta ${brl(falta)}` : ''}</div><span class="chip ${st[0]}">${st[1]}</span><span class="mono" style="min-width:90px;text-align:right">${brl(p.valor)}</span></div>`; }).join(''); })()}</div></section>` : '')(a.saldoVenc ? alugParcelas(a) : [])}
+    ${(P => P.length > 1 ? `<section class="parc-sec"><h3 style="margin-bottom:6px">Parcelas</h3><div class="parc-l">${(() => { let pg = alugPago(a); return P.map(p => { const usa = Math.min(pg, p.valor); pg = r2(pg - usa); const falta = r2(p.valor - usa), st = falta <= 0.004 ? ['ok', 'Paga'] : p.venc < today() ? ['bad', 'Vencida'] : usa > 0.004 ? ['warn', 'Paga em parte'] : ['', 'A vencer']; return `<div class="row"><span class="mono muted" style="font-size:.8rem;min-width:44px">${p.rot ? esc(p.rot) : p.n + '/' + p.de}</span><div class="grow">Vence ${dBR(p.venc)}${falta > 0.004 && usa > 0.004 ? ` · falta ${brl(falta)}` : ''}</div><span class="chip ${st[0]}">${st[1]}</span><span class="mono" style="min-width:90px;text-align:right">${brl(p.valor)}</span></div>`; }).join(''); })()}</div></section>` : '')((a.saldoVenc || a.rescisao) ? alugParcelas(a) : [])}
     ${(a.pagamentos || []).length ? `<section><h3 style="margin-bottom:6px">Pagamentos</h3>${a.pagamentos.map(p => `<div class="row"><span class="mono muted" style="font-size:.8rem">${tsBR(p.at)}</span><div class="grow">${esc(p.forma)}</div><span class="mono">${brl(p.valor)}</span></div>`).join('')}</section>` : ''}`,
     `<button type="button" class="btn danger" data-act="alug-del" data-id="${a.id}" style="margin-right:auto">Excluir</button>
      ${a.status === 'ativo' ? `<button type="button" class="btn" data-act="alug-edit" data-id="${a.id}">Editar</button><button type="button" class="btn" data-act="alug-renovar" data-id="${a.id}">Prorrogar</button><button type="button" class="btn" data-act="alug-dev" data-id="${a.id}">Devolução</button>` : ''}
      ${a.status === 'agendado' ? `<button type="button" class="btn" data-act="alug-cancel-res" data-id="${a.id}">Cancelar reserva</button><button type="button" class="btn" data-act="alug-edit" data-id="${a.id}">Editar</button><button type="button" class="btn primary" data-act="alug-retirar" data-id="${a.id}">Confirmar retirada</button>` : ''}
      ${saldo > 0.004 && a.status !== 'cancelado' ? `<button type="button" class="btn" data-act="alug-pag" data-id="${a.id}">Receber</button>` : ''}
-     ${a.status === 'devolvido' ? `<button type="button" class="btn" data-act="alug-dev-cancel" data-id="${a.id}">Cancelar devolução</button><button type="button" class="btn" data-act="alug-doc" data-k="devolucao" data-id="${a.id}">${ic('print')}Devolução</button>` : ''}
+     ${a.status === 'devolvido' ? (a.rescisao ? `<button type="button" class="btn" data-act="alug-resc-desf" data-id="${a.id}">Desfazer rescisão</button>` : `<button type="button" class="btn" data-act="alug-dev-cancel" data-id="${a.id}">Cancelar devolução</button>`) + `<button type="button" class="btn" data-act="alug-doc" data-k="devolucao" data-id="${a.id}">${ic('print')}${a.rescisao ? 'Termo de rescisão' : 'Devolução'}</button>` : ''}
      ${(a.prorrogacoes || []).map((pr, i, L) => `<button type="button" class="btn" data-act="alug-doc" data-k="prorrog" data-i="${i}" data-id="${a.id}" title="Prorrogado até ${dBR(pr.fimNovo)}">${ic('print')}${L.length > 1 ? (i + 1) + 'º aditivo' : 'Aditivo de prorrogação'}</button>`).join('')}
      ${a.status !== 'cancelado' ? `<button type="button" class="btn" data-act="vck-lista" data-org="alug" data-id="${a.id}">${ic('check')}Checklist de visita${vckDe('alug', a.id).length ? ' (' + vckDe('alug', a.id).length + ')' : ''}</button>` : ''}
      ${pago > 0.004 ? `<button type="button" class="btn" data-act="alug-recibo" data-id="${a.id}">${ic('print')}Recibo</button>` : ''}<button type="button" class="btn primary" data-act="alug-contrato" data-id="${a.id}">${ic('print')}Contrato</button>`, { wide: true });
@@ -10784,12 +10805,12 @@ function contasAbertas() {
   const h = today();
   const vs = S.vendas.filter(v => !v.cancelada && num(v.saldoAberto) > 0.004).map(v => ({ tipo: 'venda', id: v.id, numero: v.numero, clienteId: v.clienteId, saldo: r2(num(v.saldoAberto)), venc: v.saldoVenc || '', at: v.at, total: v.total, prev: v.formaPrev || '', ligado: v.alugId ? 'ALG ' + pad((get('alugueis', v.alugId) || {}).numero) : v.ctrId ? 'CTR ' + pad((get('contratos', v.ctrId) || {}).numero) : v.osId && get('os', v.osId) ? 'OS ' + pad(get('os', v.osId).numero) : '' }));
   const as = S.alugueis.filter(a => a.status !== 'cancelado' && r2(alugDevido(a) - alugPago(a)) > 0.004 && ((a.pagamentos || []).length || num(a.carneTransf) > 0 || a.status === 'devolvido' || (a.saldoVenc && a.status !== 'agendado'))).flatMap(a => {
-    const lig = a.vendaId && get('vendas', a.vendaId) ? 'VND ' + pad(get('vendas', a.vendaId).numero) : '', P = a.saldoVenc ? alugParcelas(a) : [];
+    const lig = a.vendaId && get('vendas', a.vendaId) ? 'VND ' + pad(get('vendas', a.vendaId).numero) : '', P = (a.saldoVenc || a.rescisao) ? alugParcelas(a) : [];
     const base = { tipo: 'aluguel', id: a.id, clienteId: a.clienteId, at: a.at, prev: a.formaPagamento || '', ligado: lig };
     if (!P.length) return [{ ...base, numero: a.numero, saldo: r2(alugDevido(a) - alugPago(a)), venc: a.saldoVenc || a.fim || '', total: alugDevido(a) }];
     /* o que já foi recebido quita as parcelas em ordem; o adicional (atraso / danos) vira um item à parte */
     let pago = r2(alugPago(a) + num(a.ajDesc)); const out = []; /* o desconto dado quita as parcelas como se fosse pago */
-    P.forEach(p => { const usa = Math.min(pago, p.valor); pago = r2(pago - usa); const falta = r2(p.valor - usa); if (falta > 0.004) out.push({ ...base, numero: pad(a.numero) + (p.de > 1 ? ` · parcela ${p.n}/${p.de}` : ''), saldo: falta, venc: p.venc, total: p.valor }); });
+    P.forEach(p => { const usa = Math.min(pago, p.valor); pago = r2(pago - usa); const falta = r2(p.valor - usa); if (falta > 0.004) out.push({ ...base, numero: pad(a.numero) + (p.rot ? ` · ${p.rot}` : p.de > 1 ? ` · parcela ${p.n}/${p.de}` : ''), saldo: falta, venc: p.venc, total: p.valor }); });
     const adic = r2(num(a.adicional) - pago); if (adic > 0.004) out.push({ ...base, numero: pad(a.numero) + ' · adicional', saldo: adic, venc: a.devolucao || today(), total: num(a.adicional) });
     pago = r2(Math.max(0, pago - num(a.adicional))); const mais = r2(num(a.ajMais) - pago); if (mais > 0.004) out.push({ ...base, numero: pad(a.numero) + ' · juros e outros custos', saldo: mais, venc: a.saldoVenc || today(), total: num(a.ajMais) });
     return out; });
@@ -10990,7 +11011,8 @@ const REL_FILT = {
     ['proximos', 'Devolução nos próximos 3 dias', a => a.status === 'ativo' && a.fim >= today() && a.fim <= addDays(today(), 3)],
     ['atrasados', 'Atrasados', alugAtrasado],
     ['saldo', 'Com saldo a receber', a => a.status !== 'cancelado' && r2(alugDevido(a) - alugPago(a)) > 0.004],
-    ['devolvidos', 'Devolvidos', a => a.status === 'devolvido'],
+    ['devolvidos', 'Devolvidos', a => a.status === 'devolvido' && !a.rescisao],
+    ['rescindidos', 'Rescindidos', a => !!a.rescisao],
     ['cancelados', 'Cancelados', a => a.status === 'cancelado'],
     ['todos', 'Todos', () => true]] },
   orc: { nome: 'Orçamentos', f: [
@@ -11129,6 +11151,7 @@ function relFiltroHtml(t, k) {
   } else if (t === 'alug') {
     const rows = [...L].sort((a, b) => (a.fim || '').localeCompare(b.fim || '')); tot = sum(rows, a => alugDevido(a));
     tab = `<table class="rt">${th([['Nº'], ['Cliente'], ['Equipamentos', 'opt'], ['Retirada'], ['Devolução'], ['Situação'], ['Total', 'r'], ['Saldo', 'r']])}<tbody>${rows.map(a => `<tr><td>${pad(a.numero)}</td><td>${esc(cliNome(a.clienteId))}</td><td class="opt">${esc((a.itens || []).map(i => fmtQ(i.qtd) + '× ' + i.nome).join(', '))}</td><td>${dBR(a.inicio)}</td><td>${dBR(a.status === 'devolvido' ? a.devolucao : a.fim)}</td><td class="sit">${esc(alugStatus(a).t)}</td><td class="r">${brl(alugDevido(a))}</td><td class="r">${brl(Math.max(0, r2(alugDevido(a) - alugPago(a))))}</td></tr>`).join('')}</tbody></table>`;
+    { const RS = rows.filter(a => a.rescisao); if (RS.length) M.relExtra = `<div class="tot"><div><span>Aluguéis rescindidos (${RS.length})</span><span class="m">${brl(sum(RS, a => alugDevido(a)))}</span></div><div><span>Valor original deles</span><span class="m">${brl(sum(RS, a => num(a.totalOriginal)))}</span></div><div><span>Multas de rescisão geradas contra os clientes</span><span class="m">${brl(sum(RS, a => num(a.rescisao.multaLocatario)))}</span></div>${sum(RS, a => num(a.rescisao.aPagarLocador)) > 0.004 ? `<div><span>Multas devidas pela locadora</span><span class="m">${brl(sum(RS, a => num(a.rescisao.aPagarLocador)))}</span></div>` : ''}</div>`; }
   } else if (t === 'forn') {
     const rows = [...L].sort(byNome);
     tab = `<table class="rt">${th([['Nome'], ['Tipo', 'opt'], ['CNPJ / CPF', 'opt'], ['Contato'], ['Telefone'], ['Cidade', 'opt'], ['Produtos', 'r']])}<tbody>${rows.map(x => `<tr><td>${esc(x.nome)}</td><td class="opt">${esc(fornTipos(x).map(k => ((FORN_TIPOS.find(t => t[0] === k) || [, k])[1]).replace(/ \(.*\)$/, '')).join(', '))}</td><td class="opt">${esc(x.doc || '—')}</td><td>${esc(x.contato || '—')}${x.contatoTel ? '<br>' + esc(x.contatoTel) : ''}</td><td>${esc(x.telefone || '—')}</td><td class="opt">${esc([x.cidade, x.uf].filter(Boolean).join('/') || '—')}</td><td class="r">${S.produtos.filter(p => p.fornecedorId === x.id).length}</td></tr>`).join('')}</tbody></table>`;
@@ -13719,7 +13742,7 @@ function agEventosCalc(de, ate) {
     const cli = cliNome(a.clienteId), eq = (a.itens || []).map(i => (num(i.qtd) > 1 ? fmtQ(i.qtd) + '× ' : '') + i.nome).join(', ');
     if (a.status === 'agendado') { add(a.inicio, { tipo: 'alug', cli, t: `Retirada agendada · ${cli}`, s: `ALG ${pad(a.numero)} · ${eq}`, late: a.inicio < h, act: 'alug-view', id: a.id, ord: 1 }); add(a.fim, { tipo: 'alug', cli, t: `Devolução prevista (reserva) · ${cli}`, s: `ALG ${pad(a.numero)} · ${eq}`, act: 'alug-view', id: a.id, ord: 2 }); }
     if (a.status === 'ativo') { add(a.inicio, { tipo: 'alug', cli, t: `Retirada · ${cli}`, s: `ALG ${pad(a.numero)} · ${eq}`, feito: true, act: 'alug-view', id: a.id, ord: 1 }); add(a.fim, { tipo: 'alug', cli, t: `Devolução prevista · ${cli}`, s: `ALG ${pad(a.numero)} · ${eq}`, late: a.fim < h, act: 'alug-view', id: a.id, ord: 2 }); }
-    if (a.status === 'devolvido') add(a.devolucao, { tipo: 'alug', cli, t: `Devolvido · ${cli}`, s: `ALG ${pad(a.numero)} · ${eq}`, feito: true, act: 'alug-view', id: a.id, ord: 3 });
+    if (a.status === 'devolvido') add(a.devolucao, { tipo: 'alug', cli, t: `${a.rescisao ? 'Rescindido' : 'Devolvido'} · ${cli}`, s: `ALG ${pad(a.numero)} · ${eq}`, feito: true, act: 'alug-view', id: a.id, ord: 3 });
   }
   for (const o of S.os) {
     const nm = `OS ${pad(o.numero)} · ${osEquip(o)}`, cli = cliNome(o.clienteId);
@@ -19778,7 +19801,7 @@ FX.orcamentos = { titulo: 'orçamentos', arq: 'orcamentos', pad: { sit: ['aberto
   base: () => S.orcamentos, itens: () => fxBusca('orcamentos', fxAplica('orcamentos', S.orcamentos), o => [cliNome(o.clienteId), o.equipamento, (o.itens || []).map(i => i.nome)]),
   cols: [['Nº', o => pad(o.numero)], ['Data', o => dBR(dayISO(o.at))], ['Cliente', o => cliNome(o.clienteId)], ['Itens', o => (o.itens || []).map(i => i.nome).join(', ')], ['Situação', o => (orcStatus(o) || {}).t || o.status], ['Total (R$)', o => num(o.total)]] };
 FX.alugueis = { titulo: 'aluguéis', arq: 'alugueis', pad: { sit: ['ativos', 'atrasados'] },
-  grupos: () => [{ id: 'sit', nome: 'Situação', ops: [['ativos', 'Em andamento (no prazo)', a => a.status === 'ativo' && !alugAtrasado(a)], ['agendados', 'Agendados', a => a.status === 'agendado'], ['atrasados', 'Atrasados (devolução ou pagamento)', alugAtrasado], ['devolvidos', 'Devolvidos', a => a.status === 'devolvido'], ['cancelados', 'Cancelados', a => a.status === 'cancelado']] },
+  grupos: () => [{ id: 'sit', nome: 'Situação', ops: [['ativos', 'Em andamento (no prazo)', a => a.status === 'ativo' && !alugAtrasado(a)], ['agendados', 'Agendados', a => a.status === 'agendado'], ['atrasados', 'Atrasados (devolução ou pagamento)', alugAtrasado], ['devolvidos', 'Devolvidos', a => a.status === 'devolvido' && !a.rescisao], ['rescindidos', 'Rescindidos (multa e acerto)', a => !!a.rescisao], ['cancelados', 'Cancelados', a => a.status === 'cancelado']] },
     { id: 'dev', nome: 'Devolução', ops: [['hoje', 'Devolve hoje', a => a.status === 'ativo' && a.fim === today()], ['d7', 'Devolve nos próximos 7 dias', a => a.status === 'ativo' && a.fim >= today() && a.fim <= addDays(today(), 7)]] },
     { id: 'pag', nome: 'Pagamento', ops: [['falta', 'Com saldo a receber', a => r2(alugDevido(a) - alugPago(a)) > 0.004], ['pago', 'Pagos', a => r2(alugDevido(a) - alugPago(a)) <= 0.004]] },
     fxPerG('per', 'Retirada', a => a.inicio || (a.at ? dayISO(a.at) : ''), 'alugueis'), fxPerG('pfim', 'Devolução prevista', a => a.fim, 'alugueis', true)],
@@ -21041,7 +21064,7 @@ function envHistHTML(x) { const L = (x && x.envios) || []; if (!L.length) return
   return `<section class="env-hist" style="grid-column:1/-1"><h3 style="margin:10px 0 4px">📤 Envios ao cliente</h3>${L.slice().reverse().map(e => `<div class="row"><span class="mono muted" style="font-size:.8rem">${tsBR(e.at)}</span><div class="grow" style="min-width:0;overflow-wrap:anywhere">${esc(e.oque)}${e.tel ? ' — para ' + esc(envTelFmt(e.tel)) : ''}</div><span class="muted" style="font-size:.8rem">${esc(quem(e.por) || '')}</span></div>`).join('')}</section>`; }
 /* o texto do pedido de assinatura (o mesmo do botão “Pedir assinatura”) */
 function sigPedidoTxt(kind, y) { const c = cliente(y.clienteId), n = pad(y.numero), emp = S.empresa.fantasia || 'nossa loja';
-  let t = `Para concluir ${SIG_NOME[kind] || 'o documento'} nº ${n}, precisamos da sua assinatura: assine com caneta escura numa folha branca (ou com o dedo num app de desenho), tire uma foto bem de perto e responda esta mensagem com a foto. Ao enviar, você confirma que leu e concorda com ${SIG_NOME[kind] || 'o documento'} nº ${n}.`;
+  let t = `Para concluir ${sigNome(kind, y)} nº ${n}, precisamos da sua assinatura: assine com caneta escura numa folha branca (ou com o dedo num app de desenho), tire uma foto bem de perto e responda esta mensagem com a foto. Ao enviar, você confirma que leu e concorda com ${SIG_NOME[kind] || 'o documento'} nº ${n}.`;
   try { const m = msgPrincipal('assinatura'); if (m) t = msgRender(m.texto, msgVars(kind, y)) || t; } catch { } return t; }
 /* registra quando a conversa do WhatsApp é aberta (ou a mensagem entra na fila do WhatsApp da empresa) */
 setTimeout(() => { const _ab = abrirExterno; abrirExterno = function (u) {
@@ -22588,13 +22611,17 @@ function rescCalc(a, d) {
   const avDias = culpa === 'locatario' ? Math.max(0, Math.round(num(cfg.avisoDias))) : 0 /* aviso prévio só pesa quando o cliente dá causa */, avDado = Math.max(0, diffDays(ped, dev)), avFalta = avDias ? Math.max(0, avDias - avDado) : 0;
   let usoAte = avFalta ? addDays(dev, avFalta) : dev; if (usoAte > ultimo) usoAte = ultimo;
   if (dev < a.inicio) avisos.push('A data da devolução é anterior ao início do contrato: use Cancelar reserva.'); if (dev > ultimo) avisos.push('O contrato já chegou ao fim nessa data: use Devolução (atraso e adicionais são tratados lá).');
-  const pagoCaixa = r2(sum(a.pagamentos || [], p => p.principal ?? p.valor)), extras = r2(num(a.adicional) + (a.vendaModo === 'dentro' ? num(a.totalVenda) : 0) + num(a.ajMais));
+  const pagoCaixa = r2(sum((a.pagamentos || []).filter(p => !ehPrazo(p)), p => p.principal ?? p.valor)), extras = r2(num(a.adicional) + (a.vendaModo === 'dentro' ? num(a.totalVenda) : 0) + num(a.ajMais));
   if (num(a.carneTransf) > 0.004) avisos.push('Parte do saldo foi passada para carnê: o que ainda está em aberto nos carnês precisa ser cancelado à parte e não entra aqui.');
   if (num(a.caucao) > 0.004) avisos.push('Há caução neste aluguel: compense ou devolva à parte, ela não entra no cálculo.');
-  let pagoRest = r2(alugPago(a) + num(a.ajDesc)), usoTot = 0, remanescente = 0, moraTot = 0, multaMoraTot = 0, usoAbertoTot = 0;
-  const cc = { multa: rc.multa, mora: rc.mora }, per = a.periodo || 'diaria', linhas = P.map((p, k) => {
-    const ini = P.length === 1 ? a.inicio : perPasso(per, a.inicio, k), fim = k === P.length - 1 ? a.fim : perPasso(per, a.inicio, k + 1), real = Math.max(1, diffDays(ini, fim)), dias = trinta && per === 'mensal' ? 30 : real, usados = Math.min(dias, Math.max(0, diffDays(ini, usoAte) + 1)),
-      uso = usados >= dias ? p.valor : r2(p.valor * usados / dias), naoUsado = r2(p.valor - uso), alocado = Math.min(pagoRest, uso); pagoRest = r2(pagoRest - alocado);
+  let pagoRest = 0, usoTot = 0, remanescente = 0, moraTot = 0, multaMoraTot = 0, usoAbertoTot = 0;
+  const cc = { multa: rc.multa, mora: rc.mora }, per = a.periodo || 'diaria', geom = P.map((p, k) => {
+    const ini = P.length === 1 ? a.inicio : perPasso(per, a.inicio, k), fim = k === P.length - 1 ? a.fim : perPasso(per, a.inicio, k + 1), real = Math.max(1, diffDays(ini, fim)), dias = trinta && per === 'mensal' ? 30 : real, cheio = diffDays(ini, usoAte) + 1 >= real, usados = cheio ? dias : Math.min(dias, Math.max(0, diffDays(ini, usoAte) + 1)),
+      uso = usados >= dias ? p.valor : r2(p.valor * usados / dias); return { ini, fim, real, dias, usados, uso }; }),
+    contr0 = r2(sum(P, x => x.valor)), descPro = contr0 > 0.004 ? r2(num(a.ajDesc) * Math.min(1, sum(geom, g => g.uso) / contr0)) : 0 /* o desconto dado vale só na proporção do que foi usado */;
+  pagoRest = r2(alugPago(a) + descPro);
+  const linhas = P.map((p, k) => {
+    const { ini, fim, real, dias, usados, uso } = geom[k], naoUsado = r2(p.valor - uso), alocado = Math.min(pagoRest, uso); pagoRest = r2(pagoRest - alocado);
     const aberto = r2(uso - alocado), vencida = aberto > 0.004 && p.venc < dev, dm = vencida ? Math.max(0, diffDays(p.venc, dev)) : 0, multaM = vencida ? r2(aberto * num(cc.multa) / 100) : 0, mora = vencida ? r2(aberto * num(cc.mora) / 100 / 30 * dm) : 0;
     usoTot = r2(usoTot + uso); remanescente = r2(remanescente + naoUsado); usoAbertoTot = r2(usoAbertoTot + aberto); moraTot = r2(moraTot + mora); multaMoraTot = r2(multaMoraTot + multaM);
     return { n: p.n, de: p.de, venc: p.venc, ini, fim, valor: p.valor, dias, usados, uso, naoUsado, aberto, pago: alocado, vencida, diasAtraso: dm, multaMora: multaM, mora,
@@ -22602,13 +22629,13 @@ function rescCalc(a, d) {
   const extraPago = r2(Math.min(pagoRest, extras)); pagoRest = r2(pagoRest - extraPago); const extrasAberto = r2(extras - extraPago), credito = r2(Math.max(0, pagoRest));
   const contratado = r2(sum(P, x => x.valor)), cap = culpa === 'locatario' ? (rc.pf ? 30 : 50) : (rc.pf ? 30 : 50), pct = Math.min(Math.max(0, num(cfg.multaPct)), cap), baseM = rc.baseMulta === 'total' ? contratado : remanescente;
   let multaBase = culpa === 'acordo' || remanescente <= 0.004 ? 0 : rc.baseMulta === 'fixa' ? r2(num(rc.multaFixa)) : r2(baseM * pct / 100);
-  const multaLocatario = culpa === 'locatario' ? multaBase : 0, pctLoc = Math.min(num(rc.multaLoc) > 0 ? num(rc.multaLoc) : pct, cap), multaLocador = culpa === 'locador' && rc.locadorPaga !== false ? (rc.baseMulta === 'fixa' ? r2(num(rc.multaFixa)) : r2(baseM * pctLoc / 100)) : 0;
-  const encargos = r2(moraTot + multaMoraTot), brutoReceber = r2(usoAbertoTot + extrasAberto + encargos + multaLocatario), cashDisp = Math.max(0, r2(pagoCaixa - num(a.carneTransf))), compensado = r2(Math.min(credito, brutoReceber)), aReceber = r2(brutoReceber - compensado), devolver = r2(Math.min(r2(credito - compensado), cashDisp)), aPagar = multaLocador;
+  const multaLocatario = culpa === 'locatario' ? multaBase : 0, pctLoc = Math.min(num(rc.multaLoc) > 0 ? num(rc.multaLoc) : pct, cap), multaLocador = culpa === 'locador' && remanescente > 0.004 && rc.locadorPaga !== false ? (rc.baseMulta === 'fixa' ? r2(num(rc.multaFixa)) : r2(baseM * pctLoc / 100)) : 0;
+  const encargos = r2(moraTot + multaMoraTot), brutoReceber = r2(usoAbertoTot + extrasAberto + encargos + multaLocatario), cashDisp = Math.max(0, r2(pagoCaixa - (usoTot + extras + (culpa === 'locatario' ? multaBase : 0)))), compensado = r2(Math.min(credito, brutoReceber)), aReceber = r2(brutoReceber - compensado), devolver = r2(Math.min(r2(credito - compensado), cashDisp)), aPagar = multaLocador;
   if (rc.baseMulta === 'fixa' && culpa !== 'acordo') avisos.push('A regra deste contrato é multa em valor fixo.'); if (num(cfg.multaPct) > cap) avisos.push(`A multa foi limitada a ${cap}% (teto do contrato de ${rc.pf ? 'pessoa física' : 'pessoa jurídica'}).`);
   avisos.push('Multa e mora calculadas até a data da devolução; ao cobrar depois, a mora continua correndo.');
   return { culpa, pedido: ped, devolucao: dev, usoAte, avisoDias: avDias, avisoDado: avDado, avisoFaltou: avFalta, linhas, contratado, pago: alugPago(a), uso: usoTot, usoAReceber: usoAbertoTot, extrasAberto, remanescente, multaPct: pct, multaLocatario, multaLocador, pctLoc,
     multaVenc: addDays(dev, Math.max(0, Math.round(num(cfg.prazoDias)))), mora: moraTot, multaMora: multaMoraTot, encargos, credito, compensado, aReceber, devolverAoCliente: devolver, aPagarLocador: aPagar,
-    liquido: r2(aReceber - devolver - aPagar), tipoPer: per, avisos, cap }; }
+    liquido: r2(aReceber - devolver - aPagar), descPro, tipoPer: per, avisos, cap }; }
 function rescSimHTML(R) {
   const L = R.linhas.map(l => `<tr><td>${l.n}/${l.de}</td><td style="white-space:nowrap">${dBR(l.ini).slice(0, 5)} a ${dBR(addDays(l.fim, -1)).slice(0, 5)}</td><td class="r mono">${brl(l.valor)}</td><td>${l.sel === 'inteira' ? '<span class="chip ok">Usada por inteiro</span>' : l.sel === 'prorata' ? `<span class="chip info">Proporcional: ${l.usados} de ${l.dias} dias</span>` : '<span class="chip">Não usada (baixada)</span>'}</td><td class="r mono">${brl(l.uso)}</td><td class="r mono">${brl(l.pago)}</td><td class="r mono">${brl(l.aberto)}</td></tr>`).join('');
   const q = (t, v, cls = '') => `<div class="row"><span class="grow">${t}</span><span class="mono ${cls}">${v}</span></div>`;
@@ -22618,11 +22645,51 @@ function rescSimHTML(R) {
     ${R.compensado ? q('Compensado com o que ele deve (não é dinheiro recebido)', '− ' + brl(R.compensado)) : ''}<div class="row" style="font-weight:700;border-top:1px solid var(--line,#ccc);margin-top:6px;padding-top:6px"><span class="grow">Total a receber do cliente</span><span class="mono">${brl(R.aReceber)}</span></div>
     ${R.devolverAoCliente ? q('A devolver ao cliente', brl(R.devolverAoCliente)) : ''}${R.aPagarLocador ? q(`Multa que a locadora paga ao cliente (${R.pctLoc}%)`, brl(R.aPagarLocador)) : ''}
     ${R.aPagarLocador || R.devolverAoCliente ? q('Saldo líquido', (R.liquido >= 0 ? 'a receber ' : 'a pagar ') + brl(Math.abs(R.liquido))) : ''}</div>${R.avisos.length ? `<ul class="muted" style="font-size:.82rem;margin:8px 0 0 18px">${R.avisos.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}`; }
-ACT['alug-resc-sim'] = el => { const a = get('alugueis', el.dataset.id); if (!a || !a.inicio || !a.fim) return; const hoje = today(), rc = rescCfgDe(a), ov = openModal(`Simular rescisão — aluguel nº ${pad(a.numero)}`, `<p class="muted" style="margin-top:0"><b>Só simulação:</b> nada é gravado nem cobrado. Usa as regras de rescisão do contrato deste aluguel (Configurações → Contrato de aluguel).</p>
+ACT['alug-resc-sim'] = el => { const a = get('alugueis', el.dataset.id); if (!a || !a.inicio || !a.fim) return; const hoje = today(), rc = rescCfgDe(a), ov = openModal(`Simular rescisão — aluguel nº ${pad(a.numero)}`, `<p class="muted" style="margin-top:0"><b>Simulação:</b> nada é gravado até você tocar em <b>Confirmar rescisão</b>. Usa as regras de rescisão do contrato deste aluguel (Configurações → Contrato de aluguel).</p>
     <div class="grid2">${field('Quem deu causa à rescisão', `<select id="rs-culpa" class="resc-in"><option value="locatario">O cliente (locatário)</option><option value="locador">A locadora (sem culpa do cliente)</option><option value="acordo">Mútuo acordo (sem multa)</option></select>`)}
     ${field('Data do pedido de rescisão', `<input type="date" id="rs-ped" class="resc-in" value="${hoje}">`)}${field('Data da devolução (último dia de uso)', `<input type="date" id="rs-dev" class="resc-in" value="${hoje}">`)}
     ${field('Multa sobre a parte não usada (%)', `<input id="rs-pct" class="resc-in" inputmode="decimal" value="${esc(String(rc.multaResc).replace('.', ','))}">`)}${field('Aviso prévio (dias)', `<input id="rs-av" class="resc-in" inputmode="numeric" value="${num(rc.avisoDias)}">`)}${field('Prazo para pagar a multa (dias)', `<input id="rs-pz" class="resc-in" inputmode="numeric" value="${RESC_PAD.prazoDias}">`)}</div>
-    <div id="resc-out" data-id="${esc(a.id)}"></div>`, `<button type="button" class="btn" data-act="close">Fechar</button>`, { wide: true }); rescSimAtualiza(ov || document); };
+    <div id="resc-out" data-id="${esc(a.id)}"></div>`, `<button type="button" class="btn" data-act="close">Fechar</button><button type="button" class="btn primary" data-act="alug-resc-ok" data-id="${esc(a.id)}">Confirmar rescisão</button>`, { wide: true }); rescSimAtualiza(ov || document); };
+
+/* 45.5 — RESCISÃO, Fase 2: GRAVA. O aluguel vira “devolvido” (com a marca de rescisão), o que vale passa a ser o plano uso + multa, e o que a locadora deve ao cliente vira conta a pagar. Desfazer devolve tudo ao que era. */
+function rescLer() { const g = id => (document.getElementById(id) || {}).value; return { culpa: g('rs-culpa'), pedido: g('rs-ped'), devolucao: g('rs-dev'), multaPct: String(g('rs-pct') || '0').replace(',', '.'), avisoDias: g('rs-av'), prazoDias: g('rs-pz') }; }
+ACT['alug-resc-ok'] = el => {
+  const a = get('alugueis', el.dataset.id); if (!a || a.status !== 'ativo') { toast('Só dá para rescindir um aluguel ativo.'); return; }
+  const d0 = rescLer(), R = rescCalc(a, d0), ultimo = addDays(a.fim, -1), d = d0;
+  if (R.devolucao > today()) { toast('A devolução é depois de hoje: registre a rescisão na data em que o equipamento voltar (até lá o aluguel continua ativo e o equipamento fica reservado).', 9000); return; }
+  if (!d.devolucao || !d.pedido) { toast('Informe a data do pedido e a data da devolução.'); return; }
+  if (R.devolucao < a.inicio) { toast('A devolução é anterior ao início do contrato: use Cancelar reserva.'); return; }
+  if (R.devolucao > ultimo) { toast('O contrato já terminou nessa data: use Devolução (atraso e adicionais são tratados lá).'); return; }
+  if (!(R.linhas.length)) { toast('Este aluguel não tem parcelas para recalcular.'); return; }
+  if (R.remanescente <= 0.004) { toast('Não há parte do contrato sem uso nessa data: é uma devolução comum. Use Devolução.', 9000); return; }
+  if (num(a.carneTransf) > 0.004) { toast('Parte do saldo foi passada para carnê. Cancele ou trate o carnê antes de rescindir, para o cliente não ser cobrado duas vezes.', 9000); return; }
+  const resumo = `Rescindir o aluguel ${pad(a.numero)}? A multa e o uso passam a valer, ${r2(R.aReceber - R.encargos) > 0.004 ? 'ficam ' + brl(r2(R.aReceber - R.encargos)) + ' a receber (fora multa e mora do atraso)' : 'nada fica a receber'}${R.aPagarLocador + R.devolverAoCliente > 0.004 ? ' e ' + brl(r2(R.aPagarLocador + R.devolverAoCliente)) + ' a pagar ao cliente' : ''}.`;
+  arm(el, 'Toque de novo para confirmar', () => pedirSenha('cancelar', 'Rescindir aluguel', async () => {
+    el.disabled = true; const aut0 = AUT || null, d = rescLer(); const b = get('alugueis', a.id); if (!b || b.status !== 'ativo') { el.disabled = false; return; } const Rf = rescCalc(b, d), plano = [];
+    Rf.linhas.forEach(l => { if (l.uso > 0.004) plano.push({ n: l.n, de: l.de, venc: l.venc, valor: l.uso, rot: l.sel === 'prorata' ? `parcela ${l.n}/${l.de} (uso de ${l.usados} dias)` : '' }); });
+    if (Rf.multaLocatario > 0.004) plano.push({ n: 1, de: 1, venc: Rf.multaVenc, valor: Rf.multaLocatario, rot: 'multa de rescisão' });
+    const novoTotal = r2(sum(plano, p => p.valor)), rid = uid(), at = Date.now(), dsp = [];
+    const mk = (desc, valor, venc) => ({ id: uid(), descricao: desc, favorecido: cliNome(b.clienteId), categoria: 'Outras despesas', valor: r2(valor), vencimento: venc, competencia: venc.slice(0, 7), clienteId: b.clienteId, alugId: b.id, rescisaoId: rid, at, por: OPID() });
+    if (Rf.aPagarLocador > 0.004) dsp.push(mk(`Rescisão do aluguel ${pad(b.numero)} — multa da locadora ao cliente (${cliNome(b.clienteId)})`, Rf.aPagarLocador, Rf.multaVenc));
+    if (Rf.devolverAoCliente > 0.004) dsp.push(mk(`Rescisão do aluguel ${pad(b.numero)} — devolver ao cliente o que foi pago a mais (${cliNome(b.clienteId)})`, Rf.devolverAoCliente, Rf.multaVenc));
+    const resc = { id: rid, at, por: OPID(), autorizadoPor: aut0, culpa: Rf.culpa, baseMulta: rescCfgDe(b).baseMulta, pedido: Rf.pedido, devolucao: Rf.devolucao, usoAte: Rf.usoAte, multaPct: Rf.multaPct, avisoDias: Rf.avisoDias, prazoDias: Math.max(0, Math.round(num(d.prazoDias))), multaVenc: Rf.multaVenc,
+      uso: Rf.uso, multaLocatario: Rf.multaLocatario, multaLocador: Rf.multaLocador, encargosNaData: Rf.encargos, credito: Rf.credito, compensado: Rf.compensado, aReceber: Rf.aReceber, devolverAoCliente: Rf.devolverAoCliente, aPagarLocador: Rf.aPagarLocador, totalAntes: num(b.total), pagoAntes: Rf.pago, pagamentosN: (b.pagamentos || []).length, carneTransfAntes: num(b.carneTransf), ajMaisAntes: num(b.ajMais), ajDescAntes: num(b.ajDesc) > 0.004 ? Rf.descPro : 0, despesaIds: dsp.map(x => x.id) };
+    const n = { ...b, status: 'devolvido', devolucao: Rf.devolucao, devolvidoEm: at, devolvidoPor: OPID(), totalOriginal: num(b.total), fimOriginal: b.fim, total: novoTotal, parcelasPlano: plano, rescisao: resc, ...(num(b.ajDesc) > 0.004 ? { ajDescOriginal: num(b.ajDesc), ajDesc: Rf.descPro } : {}) };
+    if (!(await save('alugueis', b.id, n))) { el.disabled = false; return; }
+    let falhou = 0; for (const x of dsp) { if (!(await save('despesas', x.id, x))) falhou++; }
+    closeAll(); toast(`Aluguel ${pad(b.numero)} rescindido.${r2(alugDevido(n) - alugPago(n)) > 0.004 ? ' A receber: ' + brl(r2(alugDevido(n) - alugPago(n))) + (Rf.encargos > 0.004 ? ' (mais multa e mora do atraso, calculadas ao receber)' : '') + '.' : ''}${dsp.length && !falhou ? ' Lançado em Contas a pagar: ' + brl(sum(dsp, x => x.valor)) + '.' : ''}${falhou ? ' ATENÇÃO: não consegui lançar em Contas a pagar; lance à mão: ' + brl(sum(dsp, x => x.valor)) + '.' : ''}${Rf.credito - Rf.compensado - Rf.devolverAoCliente > 0.004 ? ' Há crédito do cliente que não é dinheiro em caixa (' + brl(r2(Rf.credito - Rf.compensado - Rf.devolverAoCliente)) + '): trate à parte.' : ''}`, 9000);
+    alugView(b.id); showDoc('devolucao', { ...n, id: b.id }); }));
+  toast(resumo, 7000); };
+ACT['alug-resc-desf'] = el => arm(el, 'Confirmar: desfazer rescisão', () => pedirSenha('cancelar', 'Desfazer rescisão do aluguel', async () => {
+  const a = get('alugueis', el.dataset.id); if (!a || !a.rescisao) return; const r = a.rescisao, D = (S.despesas || []).filter(x => x.rescisaoId === r.id), aut1 = AUT || null;
+  if ((a.pagamentos || []).length !== num(r.pagamentosN) || num(a.carneTransf) !== num(r.carneTransfAntes) || num(a.ajMais) !== num(r.ajMaisAntes) || num(a.ajDesc) !== num(r.ajDescAntes)) { toast('O aluguel recebeu pagamento ou ajuste depois da rescisão. Estorne isso primeiro para poder desfazer.', 9000); return; }
+  if (D.some(x => x.pago)) { toast('Já foi pago ao cliente o que a rescisão gerou em Contas a pagar. Estorne esse pagamento primeiro.', 9000); return; }
+  if ((a.pagamentos || []).some(p => (p.at || 0) > r.at)) { toast('Há pagamento recebido depois da rescisão. Estorne esse pagamento primeiro para poder desfazer.', 9000); return; }
+  const n = { ...a, status: 'ativo', total: num(a.totalOriginal), rescisoesDesfeitas: [...(a.rescisoesDesfeitas || []), { ...r, desfeitaEm: Date.now(), desfeitaPor: OPID(), autorizadoPor: aut1 }] };
+  if (a.ajDescOriginal != null) n.ajDesc = num(a.ajDescOriginal);
+  ['rescisao', 'parcelasPlano', 'totalOriginal', 'fimOriginal', 'ajDescOriginal', 'devolucao', 'devolvidoEm', 'devolvidoPor', 'obsDevolucao'].forEach(k => delete n[k]);
+  if (n.assinaturas) { n.assinaturas = { ...n.assinaturas }; delete n.assinaturas.devolucao; } if (n.assinaturasAt) { n.assinaturasAt = { ...n.assinaturasAt }; delete n.assinaturasAt.devolucao; }
+  if (await save('alugueis', a.id, n)) { for (const x of D) { await del('despesas', x.id, { semLixeira: true, semDesfazer: true }); } closeAll(); toast(`Rescisão do aluguel ${pad(a.numero)} desfeita. O aluguel voltou a ficar ativo com o valor original.`); alugView(a.id); } }));
 function rescSimAtualiza(root) { const out = (root || document).querySelector('#resc-out') || document.querySelector('#resc-out'); if (!out) return; const a = get('alugueis', out.dataset.id), g = id => (document.getElementById(id) || {}).value; if (!a) return;
   const R = rescCalc(a, { culpa: g('rs-culpa'), pedido: g('rs-ped'), devolucao: g('rs-dev'), multaPct: String(g('rs-pct') || '0').replace(',', '.'), avisoDias: g('rs-av'), prazoDias: g('rs-pz') }); out.innerHTML = rescSimHTML(R); }
 document.addEventListener('input', e => { if (e.target && e.target.classList && e.target.classList.contains('resc-in')) rescSimAtualiza(); });
@@ -22652,8 +22719,8 @@ ACT['cob-retro-ok'] = el => { const ids = [...document.querySelectorAll('.cob-r:
   arm(el, `Confirmar: lançar ${ids.length} OS (${brl(t)})`, async () => { let n = 0, num0 = nextNum('vendas'); for (const id of ids) { const o = get('os', id); if (!o || !osSemCobranca(o)) continue; const at = o.entregueEm || o.at || Date.now(); if (await osCobrancaCriar(o, dayISO(at), { retro: true, at, numero: num0++ })) n++; }
     closeModal(); toastOk(`${n} OS lançada${n === 1 ? '' : 's'} em Contas a receber, como débito dos clientes.`); }); };
 ACT['cob-cfg-ir'] = () => { closeAll(); S.cfgTab = 'prazos'; go('config'); };
-setTimeout(() => { try { Object.assign(ACT_PERM, { 'alug-resc-sim': 'alugueis', 'cob-varias': '', 'cob-janela-var': '', 'cob-prazo': '', 'cob-wa': '', 'cob-env': '', 'cob-feito': '', 'cob-retro': 'vendas', 'cob-retro-tudo': '', 'cob-retro-ok': 'vendas', 'cob-nao': 'vendas', 'cob-cfg-ir': 'config' });
-  Object.assign(AJUDA, { 'cob-varias': 'Manda uma só mensagem de cobrança com as contas marcadas (ou com todas as vencidas, se nenhuma estiver marcada). Você revisa antes de enviar.', 'cob-janela-var': 'Cobra de uma vez todas as parcelas em aberto deste aluguel, numa só mensagem.', 'alug-resc-sim': 'Calcula o acerto de uma rescisão com as regras do contrato. Só simulação: nada é gravado nem cobrado.', 'cob-prazo': 'Escolhe quando o lembrete de cobrança aparece (hoje, 1, 2, 3 ou 7 dias, ou uma data).', 'cob-wa': 'Abre o WhatsApp do cliente com o lembrete de pagamento: valor, vencimento, formas de pagamento e Pix (texto em Configurações → Mensagens).', 'cob-feito': 'Marca como cobrado sem mandar mensagem; o lembrete volta depois do prazo configurado.', 'cob-retro': 'Lista as OS entregues sem cobrança para lançar em Contas a receber.', 'cob-retro-ok': 'Lança as OS marcadas em Contas a receber (pede confirmação).', 'cob-nao': 'Esta OS não é devida (garantia ou cortesia): sai da lista de cobrança.' }); } catch { } }, 0);
+setTimeout(() => { try { Object.assign(ACT_PERM, { 'alug-resc-sim': 'alugueis', 'alug-resc-ok': 'alugueis', 'alug-resc-desf': 'alugueis', 'cob-varias': '', 'cob-janela-var': '', 'cob-prazo': '', 'cob-wa': '', 'cob-env': '', 'cob-feito': '', 'cob-retro': 'vendas', 'cob-retro-tudo': '', 'cob-retro-ok': 'vendas', 'cob-nao': 'vendas', 'cob-cfg-ir': 'config' });
+  Object.assign(AJUDA, { 'cob-varias': 'Manda uma só mensagem de cobrança com as contas marcadas (ou com todas as vencidas, se nenhuma estiver marcada). Você revisa antes de enviar.', 'cob-janela-var': 'Cobra de uma vez todas as parcelas em aberto deste aluguel, numa só mensagem.', 'alug-resc-sim': 'Calcula o acerto de uma rescisão com as regras do contrato. Só simula: nada é gravado até você confirmar.', 'alug-resc-ok': 'Grava a rescisão: o aluguel passa a valer só o uso mais a multa, e o que a locadora deve ao cliente vai para Contas a pagar. Pede confirmação e senha.', 'alug-resc-desf': 'Desfaz a rescisão e volta o aluguel para ativo, com o valor original (pede senha).', 'cob-prazo': 'Escolhe quando o lembrete de cobrança aparece (hoje, 1, 2, 3 ou 7 dias, ou uma data).', 'cob-wa': 'Abre o WhatsApp do cliente com o lembrete de pagamento: valor, vencimento, formas de pagamento e Pix (texto em Configurações → Mensagens).', 'cob-feito': 'Marca como cobrado sem mandar mensagem; o lembrete volta depois do prazo configurado.', 'cob-retro': 'Lista as OS entregues sem cobrança para lançar em Contas a receber.', 'cob-retro-ok': 'Lança as OS marcadas em Contas a receber (pede confirmação).', 'cob-nao': 'Esta OS não é devida (garantia ou cortesia): sai da lista de cobrança.' }); } catch { } }, 0);
 /* v449: ao aprovar, aguardar peça ou iniciar, SEMPRE abre a conferência da previsão (data de antes, nova, média) para a pessoa confirmar */
 async function osPrevPerguntar(id, novo) { if (!['aprovado', 'peca', 'execucao'].includes(novo)) return false;
   if (!msgDoTipo('st-' + novo).length) { if (novo !== 'peca') await osPrevAuto(id, novo); return false; }
@@ -23049,11 +23116,12 @@ ACT['sig-cli-rm'] = el => arm(el, 'Excluir?', async () => {
   const k = sigKey(kind, el.dataset.pi ? { ...y, __pi: +el.dataset.pi } : y), a = { ...(y.assinaturas || {}) }, at = { ...(y.assinaturasAt || {}) }; delete a[k]; delete at[k];
   if (await save(col, y.id, { ...y, assinaturas: a, assinaturasAt: at })) { toast('Assinatura do cliente excluída.'); sigReabrir(kind, col, y.id, el.dataset.pi); }
 });
+const sigNome = (kind, y) => kind === 'devolucao' && y && y.rescisao ? 'o termo de rescisão' : (SIG_NOME[kind] || 'o documento');
 const SIG_NOME = { entrada: 'a ordem de serviço', laudo: 'o laudo técnico', orc: 'o orçamento', venda: 'o comprovante de venda', contrato: 'o contrato de locação', devolucao: 'o termo de devolução', prorrog: 'o aditivo de prorrogação' };
 ACT['sig-wa'] = el => {
   const kind = el.dataset.kind, [col] = SIG_DOC[kind] || [], y = col && get(col, el.dataset.id); if (!y) return;
   const c = cliente(y.clienteId), tel = c ? cliTelWa(c) : '', n = pad(y.numero), emp = S.empresa.fantasia || 'nossa loja'; /* v428: o WhatsApp do cliente primeiro (antes ia sem número quando só havia o WhatsApp) */
-  const msg = `Olá${c ? ', ' + c.nome.split(' ')[0] : ''}! Aqui é da ${emp}.\nPara concluir ${SIG_NOME[kind] || 'o documento'} nº ${n}, precisamos da sua assinatura.\n\nÉ simples:\n1. Assine com caneta escura numa folha branca (ou com o dedo em qualquer app de desenho do celular).\n2. Tire uma foto bem de perto, só da assinatura.\n3. Responda esta mensagem com a foto.\n\nAo enviar, você confirma que leu e concorda com ${SIG_NOME[kind] || 'o documento'} nº ${n}. Obrigado!`;
+  const msg = `Olá${c ? ', ' + c.nome.split(' ')[0] : ''}! Aqui é da ${emp}.\nPara concluir ${sigNome(kind, y)} nº ${n}, precisamos da sua assinatura.\n\nÉ simples:\n1. Assine com caneta escura numa folha branca (ou com o dedo em qualquer app de desenho do celular).\n2. Tire uma foto bem de perto, só da assinatura.\n3. Responda esta mensagem com a foto.\n\nAo enviar, você confirma que leu e concorda com ${SIG_NOME[kind] || 'o documento'} nº ${n}. Obrigado!`;
   let msg2 = msg; try { const m = msgPrincipal('assinatura'); if (m) msg2 = msgRender(m.texto, msgVars(kind, y)) || msg; } catch { }
   /* 30.8: OS de empresa parceira: o pedido de assinatura vai para o destino escolhido (parceira, com o telefone e o cumprimento dela) */
   let tel2 = tel; try { const TD = tercDest(y); if (TD) { tel2 = TD.tel || ''; msg2 = tercTxt(y, msg2); } } catch { }
