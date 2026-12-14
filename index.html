@@ -2922,10 +2922,10 @@ function avisoSemNuvem() {
 /* Versão: APP_VER é o número que aparece para as pessoas (uma versão por dia de atualizações: 15/10 = 1 … 01/11 = 12).
    APP_BUILD sobe a cada publicação e é o que os aparelhos comparam para baixar a versão nova.
    Compatibilidade com aparelhos que ainda estão nas versões antigas (que procuram o texto "const APP_VER = número;"): const APP_VER = 99999; */
-const APP_VER = 46, APP_BUILD = 661;
+const APP_VER = 46, APP_BUILD = 662;
 /* v415: número que as pessoas veem = versão do DIA + ponto + nº da atualização do dia (ex.: 18.1, 18.2…; no dia seguinte 19.1).
    APP_BUILD continua só por dentro (os aparelhos comparam por ele para baixar a versão nova). */
-const APP_SUB = 0, APP_ROT = APP_VER + '.' + APP_SUB;
+const APP_SUB = 1, APP_ROT = APP_VER + '.' + APP_SUB;
 /* 39.15: regra do aplicativo — ao entrar num campo de texto ou número, o cursor vai para o FIM do que já está escrito (depois do último caractere), e não no começo nem selecionando tudo */
 document.addEventListener('focusin', e => { const t = e.target; if (!t || !t.matches || !t.matches('input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=button]):not([type=submit]):not([type=date]):not([type=hidden]):not([type=range]):not([type=color]):not([type=time]), textarea')) return;
   setTimeout(() => { if (document.activeElement !== t) return; try { const n = (t.value || '').length; t.setSelectionRange(n, n); } catch { } }, 0); }, true);
@@ -22663,16 +22663,17 @@ ACT['alug-resc-sim'] = el => { const a = get('alugueis', el.dataset.id); if (!a 
 
 /* 45.5 — RESCISÃO, Fase 2: GRAVA. O aluguel vira “devolvido” (com a marca de rescisão), o que vale passa a ser o plano uso + multa, e o que a locadora deve ao cliente vira conta a pagar. Desfazer devolve tudo ao que era. */
 function rescLer() { const g = id => (document.getElementById(id) || {}).value; return { culpa: g('rs-culpa'), pedido: g('rs-ped'), devolucao: g('rs-dev'), multaPct: String(g('rs-pct') || '0').replace(',', '.'), avisoDias: g('rs-av'), prazoDias: g('rs-pz') }; }
+function rescAviso(el, msg, ms = 4000, tipo = 'warn') { const ft = el && el.parentElement; if (!ft) { toast(msg, ms); return; } ft.querySelectorAll('.resc-conf').forEach(x => x.remove()); const m = document.createElement('div'); m.className = 'resc-conf banner ' + tipo; m.style.cssText = 'flex:0 0 100%;margin:0 0 6px;font-size:.88rem'; m.textContent = msg; ft.style.flexWrap = 'wrap'; ft.insertBefore(m, ft.firstChild); setTimeout(() => m.remove(), Math.max(4000, ms)); } /* mensagem DENTRO do rodapé da janela: nunca cobre o botão */
 ACT['alug-resc-ok'] = el => {
-  const a = get('alugueis', el.dataset.id); if (!a || a.status !== 'ativo') { toast('Só dá para rescindir um aluguel ativo.'); return; }
+  const a = get('alugueis', el.dataset.id); if (!a || a.status !== 'ativo') { rescAviso(el, 'Só dá para rescindir um aluguel ativo.'); return; }
   const d0 = rescLer(), R = rescCalc(a, d0), ultimo = addDays(a.fim, -1), d = d0;
-  if (R.devolucao > today()) { toast('A devolução é depois de hoje: registre a rescisão na data em que o equipamento voltar (até lá o aluguel continua ativo e o equipamento fica reservado).', 9000); return; }
-  if (!d.devolucao || !d.pedido) { toast('Informe a data do pedido e a data da devolução.'); return; }
-  if (R.devolucao < a.inicio) { toast('A devolução é anterior ao início do contrato: use Cancelar reserva.'); return; }
-  if (R.devolucao > ultimo) { toast('O contrato já terminou nessa data: use Devolução (atraso e adicionais são tratados lá).'); return; }
-  if (!(R.linhas.length)) { toast('Este aluguel não tem parcelas para recalcular.'); return; }
-  if (R.remanescente <= 0.004) { toast('Não há parte do contrato sem uso nessa data: é uma devolução comum. Use Devolução.', 9000); return; }
-  if (num(a.carneTransf) > 0.004) { toast('Parte do saldo foi passada para carnê. Cancele ou trate o carnê antes de rescindir, para o cliente não ser cobrado duas vezes.', 9000); return; }
+  if (R.devolucao > today()) { rescAviso(el, 'A devolução é depois de hoje: registre a rescisão na data em que o equipamento voltar (até lá o aluguel continua ativo e o equipamento fica reservado).', 9000); return; }
+  if (!d.devolucao || !d.pedido) { rescAviso(el, 'Informe a data do pedido e a data da devolução.'); return; }
+  if (R.devolucao < a.inicio) { rescAviso(el, 'A devolução é anterior ao início do contrato: use Cancelar reserva.'); return; }
+  if (R.devolucao > ultimo) { rescAviso(el, 'O contrato já terminou nessa data: use Devolução (atraso e adicionais são tratados lá).'); return; }
+  if (!(R.linhas.length)) { rescAviso(el, 'Este aluguel não tem parcelas para recalcular.'); return; }
+  if (R.remanescente <= 0.004) { rescAviso(el, 'Não há parte do contrato sem uso nessa data: é uma devolução comum. Use Devolução.', 9000); return; }
+  if (num(a.carneTransf) > 0.004) { rescAviso(el, 'Parte do saldo foi passada para carnê. Cancele ou trate o carnê antes de rescindir, para o cliente não ser cobrado duas vezes.', 9000); return; }
   const resumo = `Rescindir o aluguel ${pad(a.numero)}? A multa e o uso passam a valer, ${r2(R.aReceber - R.encargos) > 0.004 ? 'ficam ' + brl(r2(R.aReceber - R.encargos)) + ' a receber (fora multa e mora do atraso)' : 'nada fica a receber'}${R.aPagarLocador + R.devolverAoCliente > 0.004 ? ' e ' + brl(r2(R.aPagarLocador + R.devolverAoCliente)) + ' a pagar ao cliente' : ''}.`;
   arm(el, 'Toque de novo para confirmar', () => pedirSenha('cancelar', 'Rescindir aluguel', async () => {
     el.disabled = true; const aut0 = AUT || null, d = rescLer(); const b = get('alugueis', a.id); if (!b || b.status !== 'ativo') { el.disabled = false; return; } const Rf = rescCalc(b, d), plano = [];
@@ -22690,7 +22691,7 @@ ACT['alug-resc-ok'] = el => {
     closeAll(); toast(`Aluguel ${pad(b.numero)} rescindido.${r2(alugDevido(n) - alugPago(n)) > 0.004 ? ' A receber: ' + brl(r2(alugDevido(n) - alugPago(n))) + (Rf.encargos > 0.004 ? ' (mais multa e mora do atraso, calculadas ao receber)' : '') + '.' : ''}${dsp.length && !falhou ? ' Lançado em Contas a pagar: ' + brl(sum(dsp, x => x.valor)) + '.' : ''}${falhou ? ' ATENÇÃO: não consegui lançar em Contas a pagar; lance à mão: ' + brl(sum(dsp, x => x.valor)) + '.' : ''}${Rf.credito - Rf.compensado - Rf.devolverAoCliente > 0.004 ? ' Há crédito do cliente que não é dinheiro em caixa (' + brl(r2(Rf.credito - Rf.compensado - Rf.devolverAoCliente)) + '): trate à parte.' : ''}`, 9000);
     try { const dc = pcomDocs().find(x => x.col === 'alugueis' && x.x.id === b.id), jf = pcomJaFech().get('alugueis:' + b.id); if (dc && jf && jf.v - dc.com > 0.004) toast(`Atenção: a comissão deste aluguel já foi fechada em ${brl(jf.v)}, mas com a rescisão o devido passa a ser ${brl(dc.com)}. Acerte a diferença (${brl(r2(jf.v - dc.com))}) no próximo fechamento com a parceira.`, 12000); } catch { }
     alugView(b.id); showDoc('devolucao', { ...n, id: b.id }); }));
-  toast(resumo, 7000); };
+  if (el.dataset.armed) rescAviso(el, resumo, 4000); };
 ACT['alug-resc-desf'] = el => arm(el, 'Confirmar: desfazer rescisão', () => pedirSenha('cancelar', 'Desfazer rescisão do aluguel', async () => {
   const a = get('alugueis', el.dataset.id); if (!a || !a.rescisao) return; const r = a.rescisao, D = (S.despesas || []).filter(x => x.rescisaoId === r.id), aut1 = AUT || null;
   if ((a.pagamentos || []).length !== num(r.pagamentosN) || num(a.carneTransf) !== num(r.carneTransfAntes) || num(a.ajMais) !== num(r.ajMaisAntes) || num(a.ajDesc) !== num(r.ajDescAntes)) { toast('O aluguel recebeu pagamento ou ajuste depois da rescisão. Estorne isso primeiro para poder desfazer.', 9000); return; }
@@ -29846,6 +29847,24 @@ ACT['os-doc-terc'] = el => { const o = get('os', el.dataset.id); if (o && envDe(
 ACT['os-doc-terc-rec'] = el => { const o = get('os', el.dataset.id); if (o && envDe(o) && o.tercRecEm) showDoc('tercrec', o); };
 setTimeout(() => { try { Object.assign(ACT_PERM, { 'terc-pend': 'os', 'terc-recebido': 'os', 'terc-recebido-ok': 'os', 'os-doc-terc': 'os', 'os-doc-terc-rec': 'os' }); Object.assign(AJUDA, { 'terc-pend': 'Confirma o recebimento do equipamento devolvido pela empresa parceira e avisa quem vai buscar.', 'terc-recebido': 'Confirma o recebimento da parceira e pede quem vai buscar o equipamento.' }); } catch { } }, 0);
 setTimeout(() => { try { ACT_PERM['terc-avisa'] = 'os'; AJUDA['terc-avisa'] = 'Mostra o aviso para a empresa parceira (autorizado ou não autorizado, conforme a resposta do cliente), para imprimir ou enviar pelo WhatsApp. Não leva dados do cliente final.'; } catch { } }, 0);
+
+/* 45.9 — REGRA DO APLICATIVO: em formulário com duas (ou mais) colunas, o Tab desce a 1ª coluna inteira, depois a 2ª, e só então passa ao bloco de baixo (campo de linha inteira separa os blocos). */
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Tab' || e.altKey || e.ctrlKey || e.metaKey) return;
+  const t = e.target; if (!t || !t.matches || !t.matches('input:not([type=hidden]):not([type=radio]),select,textarea,button')) return;
+  let g = null, c = null;
+  for (let el = t.parentElement, f = t; el && el !== document.body; f = el, el = el.parentElement) { if (el.matches('.sheet,.sheet-b,.sheet-f,#view,main')) break; const cs = getComputedStyle(el); if (cs.display === 'grid' && cs.gridTemplateColumns.split(' ').filter(x => x && x !== '0px').length >= 2) { g = el; c = f; break; } }
+  if (!g) return;
+  const vis = x => x.offsetParent !== null && !x.disabled && x.tabIndex >= 0, W = g.getBoundingClientRect().width, kids = [...g.children].filter(k => k.getClientRects().length);
+  const blocks = []; let cur = null;
+  kids.forEach(k => { const r = k.getBoundingClientRect(); if (r.width > W * 0.75) { blocks.push({ full: true, k: [k] }); cur = null; } else { if (!cur) { cur = { full: false, k: [] }; blocks.push(cur); } cur.k.push(k); } });
+  const order = [];
+  blocks.forEach(b => { let ks = b.k; if (!b.full) { const cols = []; ks.forEach(k => { const l = k.getBoundingClientRect().left; let col = cols.find(x => Math.abs(x.l - l) < 8); if (!col) { col = { l, k: [] }; cols.push(col); } col.k.push(k); }); cols.sort((a, b2) => a.l - b2.l); ks = cols.flatMap(x => x.k); }
+    ks.forEach(k => { const L = k.matches('input:not([type=hidden]):not([type=radio]),select,textarea,button') ? [k] : [...k.querySelectorAll('input:not([type=hidden]):not([type=radio]),select,textarea,button')]; L.filter(vis).forEach(x => order.push(x)); }); });
+  const i = order.indexOf(t); if (i < 0 || order.length < 3) return;
+  const nx = order[i + (e.shiftKey ? -1 : 1)]; if (!nx) return;
+  e.preventDefault(); nx.focus(); if (nx.select && /^(text|search|tel|email|number|url|password|)$/.test(nx.type || '')) { try { nx.select(); } catch { } }
+});
 </script>
 
 </body></html>
