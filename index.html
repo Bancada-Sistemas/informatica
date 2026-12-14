@@ -2922,10 +2922,10 @@ function avisoSemNuvem() {
 /* Versão: APP_VER é o número que aparece para as pessoas (uma versão por dia de atualizações: 15/10 = 1 … 01/11 = 12).
    APP_BUILD sobe a cada publicação e é o que os aparelhos comparam para baixar a versão nova.
    Compatibilidade com aparelhos que ainda estão nas versões antigas (que procuram o texto "const APP_VER = número;"): const APP_VER = 99999; */
-const APP_VER = 45, APP_BUILD = 659;
+const APP_VER = 45, APP_BUILD = 660;
 /* v415: número que as pessoas veem = versão do DIA + ponto + nº da atualização do dia (ex.: 18.1, 18.2…; no dia seguinte 19.1).
    APP_BUILD continua só por dentro (os aparelhos comparam por ele para baixar a versão nova). */
-const APP_SUB = 7, APP_ROT = APP_VER + '.' + APP_SUB;
+const APP_SUB = 8, APP_ROT = APP_VER + '.' + APP_SUB;
 /* 39.15: regra do aplicativo — ao entrar num campo de texto ou número, o cursor vai para o FIM do que já está escrito (depois do último caractere), e não no começo nem selecionando tudo */
 document.addEventListener('focusin', e => { const t = e.target; if (!t || !t.matches || !t.matches('input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=button]):not([type=submit]):not([type=date]):not([type=hidden]):not([type=range]):not([type=color]):not([type=time]), textarea')) return;
   setTimeout(() => { if (document.activeElement !== t) return; try { const n = (t.value || '').length; t.setSelectionRange(n, n); } catch { } }, 0); }, true);
@@ -9177,7 +9177,8 @@ function relCalc(de, ate) {
   const inR = ts => { if (!ts) return false; const d = dayISO(ts); return d >= de && d <= ate; };
   const vendas = S.vendas.filter(v => !v.cancelada && inR(v.at)), canc = S.vendas.filter(v => v.cancelada && inR(v.at));
   const alugPg = S.alugueis.flatMap(a => (a.pagamentos || []).map(p => ({ ...p, aluguel: a }))).filter(p => inR(p.at));
-  const totV = r2(sum(vendas, v => v.total)), totA = r2(sum(alugPg, p => p.valor)), fat = r2(totV + totA);
+  const estornos = r2(sum((S.despesas || []).filter(d => d.estornoReceita && !d.cancelada && d.pago && d.pago.data >= de && d.pago.data <= ate), d => num(d.pago.valor))) /* 45.8: dinheiro devolvido ao cliente numa rescisão reduz o faturamento de aluguel (não é despesa) */;
+  const totV = r2(sum(vendas, v => v.total)), totA = r2(sum(alugPg, p => p.valor) - estornos), fat = r2(totV + totA);
   let custo = 0, semCusto = 0;
   vendas.forEach(v => (v.itens || []).forEach(i => { if (num(i.custo) > 0) { custo += num(i.custo) * num(i.qtd); return; } /* v447: custo gravado na venda; vendas antigas usam o custo atual */ const p = i.produtoId && get('produtos', i.produtoId); if (p && p.tipo === 'produto') { if (num(p.custo) > 0) custo += num(p.custo) * num(i.qtd); else semCusto++; } }));
   /* C2 v2 (proposta): depreciacao por TEMPO. parcela do mes = valorBase x deprPct / 100 / deprPrazo; modo A = todo mes do prazo; modo B = so meses com aluguel do produto */
@@ -11261,7 +11262,7 @@ Object.assign(ACT, {
     if (t === 'pdf') { if (S.relModelo === 'tela') relPdfTela(); else ACT['_rel-pdf-tab'](el); return; }
     if (t === 'desp' || t === 'result') {
       const [de, ate] = relRange(), per = dBR(de) + (de !== ate ? ' a ' + dBR(ate) : '');
-      const L = S.despesas.filter(d => d.pago && d.pago.data >= de && d.pago.data <= ate);
+      const L = S.despesas.filter(d => d.pago && !d.estornoReceita && d.pago.data >= de && d.pago.data <= ate);
       if (t === 'desp') { previewRel('Despesas pagas', relDespHtml(L, 'Despesas pagas', per), RT_CSS, `despesas_${de}_a_${ate}.pdf`); return; }
       const r = relCalc(de, ate), cats = {}; L.forEach(d => cats[d.categoria || 'Outras'] = r2((cats[d.categoria || 'Outras'] || 0) + num(d.pago.valor))); /* C2 v4: depreciacao nao e despesa paga; tem linha propria abaixo do total */
       const totD = r2(sum(L, d => d.pago.valor)), res = r2(r.fat - totD - r.deprec);
@@ -22671,13 +22672,14 @@ ACT['alug-resc-ok'] = el => {
     const novoTotal = r2(sum(plano, p => p.valor)), rid = uid(), at = Date.now(), dsp = [];
     const mk = (desc, valor, venc) => ({ id: uid(), descricao: desc, favorecido: cliNome(b.clienteId), categoria: 'Outras despesas', valor: r2(valor), vencimento: venc, competencia: venc.slice(0, 7), clienteId: b.clienteId, alugId: b.id, rescisaoId: rid, at, por: OPID() });
     if (Rf.aPagarLocador > 0.004) dsp.push(mk(`Rescisão do aluguel ${pad(b.numero)} — multa da locadora ao cliente (${cliNome(b.clienteId)})`, Rf.aPagarLocador, Rf.multaVenc));
-    if (Rf.devolverAoCliente > 0.004) dsp.push(mk(`Rescisão do aluguel ${pad(b.numero)} — devolver ao cliente o que foi pago a mais (${cliNome(b.clienteId)})`, Rf.devolverAoCliente, Rf.multaVenc));
+    if (Rf.devolverAoCliente > 0.004) dsp.push({ ...mk(`Rescisão do aluguel ${pad(b.numero)} — devolver ao cliente o que foi pago a mais (${cliNome(b.clienteId)})`, Rf.devolverAoCliente, Rf.multaVenc), estornoReceita: true });
     const resc = { id: rid, at, por: OPID(), autorizadoPor: aut0, culpa: Rf.culpa, baseMulta: rescCfgDe(b).baseMulta, pedido: Rf.pedido, devolucao: Rf.devolucao, usoAte: Rf.usoAte, multaPct: Rf.multaPct, avisoDias: Rf.avisoDias, prazoDias: Math.max(0, Math.round(num(d.prazoDias))), multaVenc: Rf.multaVenc,
       uso: Rf.uso, multaLocatario: Rf.multaLocatario, multaLocador: Rf.multaLocador, encargosNaData: Rf.encargos, credito: Rf.credito, compensado: Rf.compensado, aReceber: Rf.aReceber, devolverAoCliente: Rf.devolverAoCliente, aPagarLocador: Rf.aPagarLocador, totalAntes: num(b.total), pagoAntes: Rf.pago, pagamentosN: (b.pagamentos || []).length, carneTransfAntes: num(b.carneTransf), ajMaisAntes: num(b.ajMais), ajDescAntes: num(b.ajDesc) > 0.004 ? Rf.descPro : 0, despesaIds: dsp.map(x => x.id) };
     const n = { ...b, status: 'devolvido', devolucao: Rf.devolucao, devolvidoEm: at, devolvidoPor: OPID(), totalOriginal: num(b.total), fimOriginal: b.fim, total: novoTotal, parcelasPlano: plano, rescisao: resc, ...(num(b.ajDesc) > 0.004 ? { ajDescOriginal: num(b.ajDesc), ajDesc: Rf.descPro } : {}) };
     if (!(await save('alugueis', b.id, n))) { el.disabled = false; return; }
     let falhou = 0; for (const x of dsp) { if (!(await save('despesas', x.id, x))) falhou++; }
     closeAll(); toast(`Aluguel ${pad(b.numero)} rescindido.${r2(alugDevido(n) - alugPago(n)) > 0.004 ? ' A receber: ' + brl(r2(alugDevido(n) - alugPago(n))) + (Rf.encargos > 0.004 ? ' (mais multa e mora do atraso, calculadas ao receber)' : '') + '.' : ''}${dsp.length && !falhou ? ' Lançado em Contas a pagar: ' + brl(sum(dsp, x => x.valor)) + '.' : ''}${falhou ? ' ATENÇÃO: não consegui lançar em Contas a pagar; lance à mão: ' + brl(sum(dsp, x => x.valor)) + '.' : ''}${Rf.credito - Rf.compensado - Rf.devolverAoCliente > 0.004 ? ' Há crédito do cliente que não é dinheiro em caixa (' + brl(r2(Rf.credito - Rf.compensado - Rf.devolverAoCliente)) + '): trate à parte.' : ''}`, 9000);
+    try { const dc = pcomDocs().find(x => x.col === 'alugueis' && x.x.id === b.id), jf = pcomJaFech().get('alugueis:' + b.id); if (dc && jf && jf.v - dc.com > 0.004) toast(`Atenção: a comissão deste aluguel já foi fechada em ${brl(jf.v)}, mas com a rescisão o devido passa a ser ${brl(dc.com)}. Acerte a diferença (${brl(r2(jf.v - dc.com))}) no próximo fechamento com a parceira.`, 12000); } catch { }
     alugView(b.id); showDoc('devolucao', { ...n, id: b.id }); }));
   toast(resumo, 7000); };
 ACT['alug-resc-desf'] = el => arm(el, 'Confirmar: desfazer rescisão', () => pedirSenha('cancelar', 'Desfazer rescisão do aluguel', async () => {
