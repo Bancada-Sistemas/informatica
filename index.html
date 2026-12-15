@@ -2302,7 +2302,7 @@ input.doc-bad{border-color:var(--red)!important}
 .nf-cor{display:flex;gap:8px;align-items:center}
 .bkp-sit{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:4px 0 8px;font-size:.88rem}.bkp-sit.ok{background:var(--verde-soft);border-color:var(--verde-borda);color:inherit}.bkp-sit.warn{background:var(--amber-soft);color:inherit}.bkp-sit.bad{background:var(--red-soft);color:inherit}.sep-painel .card .acts{display:grid;grid-template-columns:1fr 1fr;gap:6px}.sep-painel .card .acts>.btn{justify-content:center;margin:0!important;white-space:nowrap}.sep-painel .card .acts>.btn[data-act=sep-retirar]{grid-column:1/-1}
 .bkp-lk{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:6px}.bkp-lk .lnk{display:inline-flex;align-items:center;gap:5px;font-weight:600}.bkp-lk .i{width:16px;height:16px}
-@media (pointer:coarse){.qa-kb{display:none}}
+@media (pointer:coarse){.qa-kb{display:none}.cb.ss>.cb-seta{display:none!important}.cb.ss>.ss-x{right:4px!important}.cb.ss.cb.ss>.ss-in{padding-right:38px!important}.cb.ss:has(>.ss-x[hidden]).cb.ss>.ss-in{padding-right:12px!important}} /* 46.3: no celular, tocar na caixa já abre a lista; sem a setinha sobra espaço para o nome */
 .uso-chk{display:flex;flex-wrap:wrap;gap:6px 18px;margin:2px 0 8px}.uso-chk label{display:flex!important;flex-direction:row!important;align-items:center;gap:8px;font-weight:500;margin:0;cursor:pointer}.uso-chk input{width:18px;height:18px;margin:0;flex:none}.uso-chk small{font-weight:400}
 .uso-c-bl,.uso-p-bl{margin:0 0 8px}.uso-dica{grid-column:1/-1;margin:0;font-size:.8rem}.uso-pats{grid-column:1/-1}.uso-pat{display:flex;align-items:center;gap:10px;padding:4px 0;border-top:1px solid var(--line);font-size:.88rem}.uso-pats>.btn{margin-top:6px}
 .nf-lin{display:flex;gap:10px;align-items:flex-end;margin-top:8px}.nf-lin>.f{flex:none;margin:0}.nf-lin>.nf-est{flex:1;margin:0;min-width:0}.nf-lin>.nf-est button{flex:1;white-space:nowrap;padding-left:6px;padding-right:6px}#nf-box>.fg{align-items:start}.nf-pc>.btn{width:100%;justify-content:center;height:40px!important;min-height:40px!important;box-sizing:border-box;white-space:nowrap;overflow:hidden;padding-left:8px;padding-right:8px}
@@ -2933,10 +2933,10 @@ function avisoSemNuvem() {
 /* Versão: APP_VER é o número que aparece para as pessoas (uma versão por dia de atualizações: 15/10 = 1 … 01/11 = 12).
    APP_BUILD sobe a cada publicação e é o que os aparelhos comparam para baixar a versão nova.
    Compatibilidade com aparelhos que ainda estão nas versões antigas (que procuram o texto "const APP_VER = número;"): const APP_VER = 99999; */
-const APP_VER = 46, APP_BUILD = 664;
+const APP_VER = 46, APP_BUILD = 665;
 /* v415: número que as pessoas veem = versão do DIA + ponto + nº da atualização do dia (ex.: 18.1, 18.2…; no dia seguinte 19.1).
    APP_BUILD continua só por dentro (os aparelhos comparam por ele para baixar a versão nova). */
-const APP_SUB = 3, APP_ROT = APP_VER + '.' + APP_SUB;
+const APP_SUB = 4, APP_ROT = APP_VER + '.' + APP_SUB;
 /* 39.15: regra do aplicativo — ao entrar num campo de texto ou número, o cursor vai para o FIM do que já está escrito (depois do último caractere), e não no começo nem selecionando tudo */
 document.addEventListener('focusin', e => { const t = e.target; if (!t || !t.matches || !t.matches('input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=button]):not([type=submit]):not([type=date]):not([type=hidden]):not([type=range]):not([type=color]):not([type=time]), textarea')) return;
   setTimeout(() => { if (document.activeElement !== t) return; try { const n = (t.value || '').length; t.setSelectionRange(n, n); } catch { } }, 0); }, true);
@@ -14525,6 +14525,14 @@ function ssNovoPara(sel) {
   if (nm === 'categoria') return { txt: 'Adicionar nova categoria', fn: q => cbNovo({ el: sel, tit: 'categoria' }, q) };
   return null;
 }
+/* 46.3: nome longo (cliente, fornecedor) que não cabe na caixa: a caixa mostra só o nome e o CPF/CNPJ vai numa linha pequena embaixo — nada fica cortado */
+function ssCurto(sel, inp, w) { const f = w.closest('.f'); let sub = f && f.querySelector(':scope > .ss-sub'); const t = ssTexto(sel), i = t.indexOf(' · ');
+  const tira = () => { w._curto = false; if (sub) sub.remove(); };
+  if (!f || i < 0 || !(ssCadCol(sel) || sel.name === 'clienteId' || sel.classList.contains('cli-sel'))) { tira(); return; }
+  requestAnimationFrame(() => { if (document.activeElement === inp || !inp.isConnected) return; inp.value = t; if (!inp.getBoundingClientRect().width || !fgaPrecisa(inp)) { tira(); return; }
+    const nome = t.slice(0, i), resto = t.slice(i + 3), dg = resto.replace(/\D/g, ''); inp.value = nome; w._curto = true; const nomeCorta = fgaPrecisa(inp);
+    if (!sub) { sub = document.createElement('small'); sub.className = 'doc-av n ss-sub'; f.appendChild(sub); } sub.textContent = (nomeCorta ? nome + ' · ' : '') + (dg.length === 11 && /^[\d.\-\s]+$/.test(resto) ? 'CPF ' : dg.length === 14 && /^[\d.\/\-\s]+$/.test(resto) ? 'CNPJ ' : '') + resto; }); } /* nome que nem sozinho cabe: a linha de baixo mostra o nome inteiro também */
+addEventListener('resize', () => { clearTimeout(window._ssCurtoT); window._ssCurtoT = setTimeout(() => document.querySelectorAll('select[data-ss]').forEach(s => { try { s._ssSync && s._ssSync(); } catch { } }), 200); });
 const ssAlvo = sel => !sel.multiple && !sel.dataset.ss && ((sel.options.length >= 12 && !sel.closest('.prev-fmt, .seg, [data-noss]')) || sel.classList.contains('cli-sel') || ['clienteId', 'fornecedorId', 'categoria', 'tercId', 'envId'].includes(sel.name) || ['os-tipo', 'o-tipo', 'pq-tipo', 'p-un-sel', 'dp-cat'].includes(sel.id));
 const ssPh = o => o && !o.value && /^(selecione|escolha)/i.test(o.text.trim());
 const ssTexto = sel => { const o = sel.options[sel.selectedIndex]; return o && !(o.value || '').startsWith('__') && !ssPh(o) ? o.text : ''; };
@@ -14539,8 +14547,8 @@ function ssMelhorar(sel) {
   const xb = document.createElement('button'); xb.type = 'button'; xb.className = 'ss-x'; xb.title = 'Limpar: deixar em branco'; xb.setAttribute('aria-label', 'Limpar'); xb.textContent = '×'; w.insertBefore(xb, lb);
   const xs = () => { const h = !sel.value || ![...sel.options].some(o => o.value === ''); if (xb.hidden !== h) xb.hidden = h; };
   xb.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); if (![...sel.options].some(o => o.value === '')) return; sel.value = ''; inp.value = ''; sel.dispatchEvent(new Event('change', { bubbles: true })); sel.dispatchEvent(new Event('input', { bubbles: true })); xs(); });
-  const sync = () => { if (document.activeElement !== inp) inp.value = ssTexto(sel); xs(); };
-  sync(); sel._ssSync = sync;
+  const sync = () => { if (document.activeElement !== inp) { inp.value = ssTexto(sel); ssCurto(sel, inp, w); } xs(); };
+  sync(); sel._ssSync = sync; inp.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== inp) ssCurto(sel, inp, w); }, 150)); inp.addEventListener('focus', () => { const t = ssTexto(sel); if (t && inp.value !== t && w._curto) { inp.value = t; try { inp.select(); } catch { } } });
   /* 43.6: a lista de opções (com os dados de clientes/fornecedores para a busca) é montada uma vez e reaproveitada enquanto as opções não mudam
      — antes era refeita a cada letra digitada (com muitos clientes, cada letra levava quase 1 segundo) */
   let itC = null, itK = '', itT = 0; const itens = () => { const kk = sel.options.length + '|' + sel.value + '|' + (sel.options[0] ? sel.options[0].value : '') + '|' + (sel.options[sel.options.length - 1] ? sel.options[sel.options.length - 1].value : ''); if (itC && itK === kk && Date.now() - itT < 20000) return itC.map(x => ({ ...x, on: x.v === sel.value })); itK = kk; itT = Date.now(); return (itC = itens0()); };
@@ -19778,7 +19786,7 @@ function tercBlocoHTML(x, col) {
     ${col === 'os' ? `<div class="fg terc-l1">${field('Enviado para conserto na parceira', `<select name="envId" id="env-id" class="terc-sel">${op(e.id, 'Não enviado')}</select>`)}<div class="terc-env"${e.id ? '' : ' hidden'}>${field('Nº da OS',  `<input name="envOs" value="${esc(e.os || '')}" placeholder="Ex.: 1290" autocomplete="off">`)}</div></div>
     <div class="fg terc-env"${e.id ? '' : ' hidden'}>${field('Enviado em', `<input type="date" name="envData" value="${esc(e.data || today())}">`)}${field('Previsão de volta', `<input type="date" name="envPrev" value="${esc(e.prev || '')}">`)}${field('Custo combinado (R$)', `<input name="envCusto" inputmode="decimal" value="${esc(e.custo != null ? String(e.custo).replace('.', ',') : '')}" placeholder="Ex.: 150,00">`)}${field('Voltou em', `<input type="date" name="envVolta" value="${esc(e.volta || '')}">`)}</div>` : ''}
     ${pcomBoxHTML(x, t)}
-    <small class="muted">Toque na setinha ▾ para ver as parceiras, ou digite/fale o nome; o × deixa em branco. Escolhendo a parceira primeiro, a lista de clientes mostra só os clientes dela.</small></fieldset>`;
+    <small class="muted">Toque na caixa para ver as parceiras, ou digite/fale o nome; o × deixa em branco. Escolhendo a parceira primeiro, a lista de clientes mostra só os clientes dela.</small></fieldset>`;
 }
 function tercLer(f) {
   if (!f.querySelector('.terc-box')) return null; const v = n => ((f.querySelector(`[name="${n}"]`) || {}).value || '').trim(), o = {};
@@ -22360,7 +22368,7 @@ const accSel = txt => String(txt || '').split(/\s*[,;]\s*/).map(x => x.trim()).f
 function accHTML(tipo, atual) {
   const sel = new Set(accSel(atual).map(norm));
   return `<div class="acc-chips">${accLista(tipo).map(a => `<button type="button" class="acc-chip${sel.has(norm(a)) ? ' on' : ''}" data-act="acc-tog" data-v="${esc(a)}" aria-pressed="${sel.has(norm(a))}">${sel.has(norm(a)) ? '✓ ' : '+ '}${esc(a)}</button>`).join('')}</div>
-    <div class="acc-novo"><input id="os-acc-novo" placeholder="Outro acessório para ${esc(tipo)} (fica salvo na lista)" autocomplete="off"><button type="button" class="btn sm" data-act="acc-novo">${ic('plus')}Adicionar</button></div>`;
+    <div class="acc-novo"><input id="os-acc-novo" placeholder="Ex.: Mouse sem fio" title="Outro acessório para ${esc(tipo)} (fica salvo na lista)" autocomplete="off"><button type="button" class="btn sm" data-act="acc-novo">${ic('plus')}Adicionar</button></div>`;
 }
 /* 41.3: o chip “Fonte externa” some quando a ficha já diz a alimentação (não repete a informação) */
 /* 41.5: um acessório que a ficha ou a checklist já informa (ex.: “Fonte externa acompanha”, “Cabo de vídeo acompanha”) não aparece como chip */
@@ -23204,7 +23212,8 @@ function fgaTexto(c) { if (c.tagName === 'SELECT') { const o = c.options[c.selec
 function fgaPrecisa(c) { const cs = getComputedStyle(c); FGA_CV.font = cs.font; const tw = FGA_CV.measureText(fgaTexto(c)).width; return tw + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + (c.tagName === 'SELECT' ? 22 : 4) > c.getBoundingClientRect().width - parseFloat(cs.borderLeftWidth) - parseFloat(cs.borderRightWidth); }
 function fgAjusta(raiz) {
   (raiz || document).querySelectorAll('.f').forEach(f => {
-    const g = f.parentElement; if (!g || !f.offsetParent || f.closest('.pfv,.pdv-pop,.cb-pop')) return;
+    let g = f.parentElement; while (g && getComputedStyle(g).display === 'contents') g = g.parentElement; /* envoltório sem caixa própria (ex.: ficha do equipamento na OS): vale a grade de fora */
+    if (!g || !f.offsetParent || f.closest('.pfv,.pdv-pop,.cb-pop')) return;
     const gs = getComputedStyle(g); if (gs.display !== 'grid') return;
     const cols = gs.gridTemplateColumns.split(' ').filter(Boolean).length; if (cols < 2) return;
     const c = [...f.querySelectorAll('input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=file]):not([type=color]):not([type=range]), select:not([multiple])')].find(x => x.closest('.f') === f && x.getBoundingClientRect().width > 0); if (!c) return;
