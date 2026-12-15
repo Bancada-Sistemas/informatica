@@ -2933,10 +2933,10 @@ function avisoSemNuvem() {
 /* Versão: APP_VER é o número que aparece para as pessoas (uma versão por dia de atualizações: 15/10 = 1 … 01/11 = 12).
    APP_BUILD sobe a cada publicação e é o que os aparelhos comparam para baixar a versão nova.
    Compatibilidade com aparelhos que ainda estão nas versões antigas (que procuram o texto "const APP_VER = número;"): const APP_VER = 99999; */
-const APP_VER = 46, APP_BUILD = 665;
+const APP_VER = 46, APP_BUILD = 666;
 /* v415: número que as pessoas veem = versão do DIA + ponto + nº da atualização do dia (ex.: 18.1, 18.2…; no dia seguinte 19.1).
    APP_BUILD continua só por dentro (os aparelhos comparam por ele para baixar a versão nova). */
-const APP_SUB = 4, APP_ROT = APP_VER + '.' + APP_SUB;
+const APP_SUB = 5, APP_ROT = APP_VER + '.' + APP_SUB;
 /* 39.15: regra do aplicativo — ao entrar num campo de texto ou número, o cursor vai para o FIM do que já está escrito (depois do último caractere), e não no começo nem selecionando tudo */
 document.addEventListener('focusin', e => { const t = e.target; if (!t || !t.matches || !t.matches('input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=button]):not([type=submit]):not([type=date]):not([type=hidden]):not([type=range]):not([type=color]):not([type=time]), textarea')) return;
   setTimeout(() => { if (document.activeElement !== t) return; try { const n = (t.value || '').length; t.setSelectionRange(n, n); } catch { } }, 0); }, true);
@@ -16557,8 +16557,21 @@ function fichaAplicar(novos, forcar) { const f = [...document.querySelectorAll('
   if (novos && typeof novos === 'object') Object.entries(novos).forEach(([k, v]) => { if (!(k in cur) && String(v || '').trim()) cur[k] = String(v).trim(); });
   const campos = fichaCampos(t, cur);
   if (!campos.length) { box.innerHTML = '<span class="muted" style="font-size:.85rem;grid-column:1/-1">Escolha a categoria ou o nome do item (ex.: notebook, monitor, impressora, cartucho) para ver a ficha técnica dele.</span>'; const fs = f.querySelector('#p-ficha'); if (fs) fs.dataset.tipo = ''; return; }
+  { const fs0 = f.querySelector('#p-ficha'); if (fs0) fs0.hidden = false; }
   box.innerHTML = campos.map(c => { const v = cur[c.k] || ''; const inner = c.opc ? `<select data-ficha="${esc(c.k)}"><option value="">—</option>${c.opc.map(x => `<option${v === x ? ' selected' : ''}>${esc(x)}</option>`).join('')}${v && !c.opc.includes(v) ? `<option selected>${esc(v)}</option>` : ''}</select>` : `<input data-ficha="${esc(c.k)}" value="${esc(v)}" autocomplete="off"${FI_EX[c.k] || c.ex ? ` placeholder="Ex.: ${esc(c.ex || FI_EX[c.k])}"` : ''}>`; return field(esc(c.k), inner); }).join('');
-  const fs = f.querySelector('#p-ficha'); if (fs) fs.dataset.tipo = t; }
+  const fs = f.querySelector('#p-ficha'); if (fs) fs.dataset.tipo = t; try { fichaSemRepetir(f); } catch (e) { console.warn(e); } setTimeout(() => { try { fichaSemRepetir(f); } catch { } }, 350); }
+/* 46.4: a mesma informação não aparece duas vezes. Se a ficha técnica tem um dado que já tem campo próprio visível no cadastro (Cor, Modelo, Garantia, Compatível com, Comprimento…) ou está em Medidas (volume, peso, comprimento), a caixa da ficha some; se o campo próprio estiver vazio, o valor da ficha passa para ele antes */
+const FI_SIN = { 'impressoras compativeis': 'compativel com', 'modelos compativeis': 'compativel com', 'compatibilidade': 'compativel com', 'compativel': 'compativel com', 'tensao': 'voltagem', 'rendimento': 'rendimento (paginas)', 'cor da tinta': 'cor' };
+const FI_MED = { 'volume': 'volume', 'volume (ml)': 'volume', 'conteudo': 'volume', 'peso': 'peso', 'peso liquido': 'peso', 'comprimento': 'comp' };
+function fichaMedLer(v) { const m = /([\d.,]+)\s*(ml|l|litros?|kg|g|gramas?|m|cm|mm)\b/i.exec(String(v || '')); if (!m) return null; let un = m[2].toLowerCase(); un = { l: 'L', litro: 'L', litros: 'L', grama: 'g', gramas: 'g' }[un] || un; if (!MED_CONV[un]) return null; return { tipo: MED_CONV[un][0], un, valor: num(m[1]) }; }
+function fichaSemRepetir(f) { const box = f && f.querySelector('#p-ficha-c'); if (!box) return; const nk = k => { const n = norm(String(k).replace(/\s+/g, ' ').trim()); return FI_SIN[n] || n; };
+  const P = {}; [...f.querySelectorAll('label.f')].forEach(l => { if (l.closest('#p-ficha') || !l.offsetParent) return; const sp = l.querySelector(':scope > span'), c = l.querySelector('input:not([type=hidden]):not([type=checkbox]):not([type=radio]), select, textarea'); if (sp && c && c.name) P[nk(sp.textContent.replace(/\*/g, ''))] = c; });
+  let mexeu = false; box.querySelectorAll('[data-ficha]').forEach(el => { const k = el.dataset.ficha, n = nk(k), v = String(el.value || '').trim(), fl = el.closest('.f'); if (!fl) return;
+    const alvo = P[n]; if (alvo) { if (v && !String(alvo.value || '').trim()) { alvo.value = v; alvo.dispatchEvent(new Event('input', { bubbles: true })); alvo.dispatchEvent(new Event('change', { bubbles: true })); try { alvo._ssSync && alvo._ssSync(); } catch { } } fl.remove(); mexeu = true; return; }
+    const tm = FI_MED[norm(k).replace(/\s+/g, ' ').trim()] || (/^volume\b/.test(norm(k)) ? 'volume' : ''); if (!tm || !Array.isArray(M.med)) return;
+    if (!M.med.some(m => m.tipo === tm && num(m.valor) > 0)) { const md = fichaMedLer(/[a-z]/i.test(v) ? v : (v && /\(ml\)/i.test(k) ? v + ' ml' : v)); if (!md || md.tipo !== tm) return; const vz = M.med.find(m => m.tipo === tm && !(num(m.valor) > 0)); if (vz) Object.assign(vz, { un: md.un, valor: md.valor }); else M.med.push({ ...md, principal: !M.med.some(m => m.principal && num(m.valor) > 0) }); if (!M.med.some(m => m.principal && num(m.valor) > 0)) { M.med.forEach(m => { m.principal = false; }); (vz || M.med[M.med.length - 1]).principal = true; } try { medDesenha(); } catch { } try { fracDesenha(); } catch { } }
+    fl.remove(); mexeu = true; });
+  const fs = f.querySelector('#p-ficha'); if (fs) fs.hidden = !box.querySelector('[data-ficha]') && (mexeu || fs.hidden); }
 let FI_T = 0; const fichaAgenda = () => { clearTimeout(FI_T); FI_T = setTimeout(() => { try { fichaAplicar(); } catch { } }, 300); };
 document.addEventListener('input', e => { if (e.target && ['p-nome', 'p-cat', 'p-subcat'].includes(e.target.id)) fichaAgenda(); });
 document.addEventListener('change', e => { if (e.target && ['p-cat', 'p-subcat'].includes(e.target.id)) fichaAgenda(); if (e.target && e.target.closest && e.target.closest('#p-ficha') && e.target.matches && e.target.matches('[data-ficha]')) { try { fichaAplicar(); } catch { } } });
@@ -22119,7 +22132,7 @@ function caberCampo(c) {
   const minF = c.classList.contains('ss-in') ? Math.min(fs0, 13.5) : 11; /* b401: lista com pesquisa não encolhe até ficar ilegível: o que não couber termina em “…” */
   const nf = Math.max(minF, Math.floor(fs0 * avail / w * 10) / 10);
   if (!tem || Math.abs(nf - atual) >= 0.3) { if (!tem) c.dataset.cabFs0 = String(fs0); c.style.fontSize = nf + 'px'; c.dataset.cabFs = '1'; } c.dataset.cabK = chave;
-  if (nf === minF && !c.closest('.terc-l1')) { CAB_CV.font = `${st.fontWeight} ${minF}px ${st.fontFamily}`; if (CAB_CV.measureText(txt).width > avail) { const l = c.closest('label.f, .field'); if (l && !l.classList.contains('f-larga') && l.parentElement && /grid/.test(getComputedStyle(l.parentElement).display)) { l.classList.add('f-larga'); setTimeout(() => caberCampo(c), 0); return; } if (!c.title) c.title = txt; } }
+  if (nf === minF && !c.closest('.terc-l1')) { CAB_CV.font = `${st.fontWeight} ${minF}px ${st.fontFamily}`; if (CAB_CV.measureText(txt).width > avail) { const l = c.closest('label.f, .field'); if (l && !l.classList.contains('f-larga') && l.parentElement && /grid/.test(getComputedStyle(l.parentElement).display)) { l.classList.add('f-larga'); delete c.dataset.cabK; setTimeout(() => caberCampo(c), 0); return; } /* 46.4: esquece o ajuste anterior; na linha inteira a letra volta ao normal se couber */ if (!c.title) c.title = txt; } }
 }
 function caberCampos(raiz) { try { (raiz || document).querySelectorAll('#view select, #view input, #modals select, #modals input').forEach(caberCampo); } catch { } try { (raiz || document).querySelectorAll(FIT_SEL).forEach(caberTexto); } catch { } }
 /* b403: números grandes nos cartões (ex.: R$ 3.752,00 no Faturamento) diminuem a letra até caber na caixa; só escreve quando muda (sem piscar) */
@@ -23210,6 +23223,7 @@ document.addEventListener('click', e => { const t = e.target; if (!t.closest) re
 const FGA_CV = document.createElement('canvas').getContext('2d');
 function fgaTexto(c) { if (c.tagName === 'SELECT') { const o = c.options[c.selectedIndex]; return o ? o.text : ''; } return c.value || c.placeholder || ''; }
 function fgaPrecisa(c) { const cs = getComputedStyle(c); FGA_CV.font = cs.font; const tw = FGA_CV.measureText(fgaTexto(c)).width; return tw + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + (c.tagName === 'SELECT' ? 22 : 4) > c.getBoundingClientRect().width - parseFloat(cs.borderLeftWidth) - parseFloat(cs.borderRightWidth); }
+const fgaRecaber = f => setTimeout(() => f.querySelectorAll('input, select').forEach(c => { if (c.dataset.cabFs) { c.style.fontSize = ''; delete c.dataset.cabFs; delete c.dataset.cabFs0; delete c.dataset.cabK; } try { caberCampo(c); } catch { } }), 0); /* campo alargado: a letra que tinha diminuído volta ao normal se agora cabe */
 function fgAjusta(raiz) {
   (raiz || document).querySelectorAll('.f').forEach(f => {
     let g = f.parentElement; while (g && getComputedStyle(g).display === 'contents') g = g.parentElement; /* envoltório sem caixa própria (ex.: ficha do equipamento na OS): vale a grade de fora */
@@ -23222,7 +23236,7 @@ function fgAjusta(raiz) {
     const W = gs.gridTemplateColumns.split(' ').map(parseFloat), gap = parseFloat(gs.columnGap) || 0;
     for (let t = 0; t < 4 && fgaPrecisa(c) && f.dataset.fga !== 'linha'; t++) {
       const span = Math.max(1, Math.round((f.getBoundingClientRect().width + gap) / (W[0] + gap))), novo = span * 2;
-      if (novo < cols) { f.style.setProperty('grid-column', 'span ' + novo, 'important'); f.dataset.fga = 's' + novo; } else { f.style.setProperty('grid-column', '1 / -1', 'important'); f.dataset.fga = 'linha'; }
+      if (novo < cols) { f.style.setProperty('grid-column', 'span ' + novo, 'important'); f.dataset.fga = 's' + novo; } else { f.style.setProperty('grid-column', '1 / -1', 'important'); f.dataset.fga = 'linha'; } fgaRecaber(f);
       g.style.gridAutoFlow = 'row dense'; g.dataset.fgaMexeu = '1'; }
   });
   /* aviso embaixo de uma caixa (ex.: “CNPJ inválido”): as vizinhas da mesma linha reservam o mesmo espaço, e as caixas ficam na mesma altura */
@@ -23232,6 +23246,7 @@ function fgAjusta(raiz) {
     const fr = f.getBoundingClientRect(), h = fr.bottom - cf.getBoundingClientRect().bottom; if (h <= 2) return;
     [...g.children].forEach(o => { if (o === f || !o.offsetParent || o.querySelector('.doc-av')) return; const r = o.getBoundingClientRect(); if (Math.abs(r.bottom - fr.bottom) >= 3 || r.top >= fr.bottom) return;
       const co = [...o.querySelectorAll(CT)].find(x => x.getBoundingClientRect().width > 0); if (!co) return; const p = h - (r.bottom - co.getBoundingClientRect().bottom); if (p > 0) { o.style.paddingBottom = p + 'px'; o.dataset.fgaPad = '1'; } }); });
+  (raiz || document).querySelectorAll('.p-carac > .fg').forEach(g => { g.dataset.fgaMexeu = '1'; }); /* Características e Ficha técnica: campo sozinho na linha ocupa a linha toda */
   /* na grade em que algum campo foi alargado, o último campo de cada linha ocupa o que sobrou dela (sem buraco no fim da linha) */
   (raiz || document).querySelectorAll('[data-fga-mexeu]').forEach(g => {
     if (!g.offsetParent) return;
@@ -23240,9 +23255,9 @@ function fgAjusta(raiz) {
     const gl = g.getBoundingClientRect().left + parseFloat(gs.paddingLeft) + parseFloat(gs.borderLeftWidth), passo = W[0] + gap;
     const L = {}; [...g.children].filter(f => f.offsetParent && getComputedStyle(f).position !== 'absolute').forEach(f => { const r = f.getBoundingClientRect(), t = Math.round(r.top); (L[t] = L[t] || []).push([f, r]); });
     Object.values(L).forEach(it => { it.sort((a, b) => a[1].left - b[1].left); const [f, r] = it[it.length - 1]; if (f.dataset.fga === 'linha' || g.classList.contains('end-fg')) return; if (!f.dataset.fga && /^\d/.test(getComputedStyle(f).gridColumnStart)) return;
-      if (it.length === 1) { f.style.setProperty('grid-column', '1 / -1', 'important'); if (!f.dataset.fga) f.dataset.fga = 'fim'; return; } /* sozinho na linha: ocupa a linha toda, sem buraco no começo */
+      if (it.length === 1) { const era = f.style.gridColumn; f.style.setProperty('grid-column', '1 / -1', 'important'); if (!f.dataset.fga) f.dataset.fga = 'fim'; if (era !== f.style.gridColumn) fgaRecaber(f); return; } /* sozinho na linha: ocupa a linha toda, sem buraco no começo */
       const fimCol = Math.round((r.right - gl + gap) / passo); if (fimCol >= W.length) return;
-      const ini = Math.round((r.left - gl) / passo) + 1; f.style.setProperty('grid-column', ini + ' / -1', 'important'); if (!f.dataset.fga) f.dataset.fga = 'fim'; });
+      const ini = Math.round((r.left - gl) / passo) + 1, era = f.style.gridColumn; f.style.setProperty('grid-column', ini + ' / -1', 'important'); if (!f.dataset.fga) f.dataset.fga = 'fim'; if (era !== f.style.gridColumn) fgaRecaber(f); });
   }); }
 { let fgaT = 0; const fgaAg = () => { if (fgaT) return; fgaT = requestAnimationFrame(() => { fgaT = 0; try { fgAjusta(document.getElementById('modals')); fgAjusta(document.getElementById('view')); } catch { } }); };
   setTimeout(() => { try { new MutationObserver(fgaAg).observe(document.body, { childList: true, subtree: true }); } catch { } fgaAg(); }, 0);
