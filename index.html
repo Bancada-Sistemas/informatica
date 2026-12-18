@@ -2943,10 +2943,10 @@ function avisoSemNuvem() {
 /* Versão: APP_VER é o número que aparece para as pessoas (uma versão por dia de atualizações: 15/10 = 1 … 01/11 = 12).
    APP_BUILD sobe a cada publicação e é o que os aparelhos comparam para baixar a versão nova.
    Compatibilidade com aparelhos que ainda estão nas versões antigas (que procuram o texto "const APP_VER = número;"): const APP_VER = 99999; */
-const APP_VER = 48, APP_BUILD = 669;
+const APP_VER = 48, APP_BUILD = 670;
 /* v415: número que as pessoas veem = versão do DIA + ponto + nº da atualização do dia (ex.: 18.1, 18.2…; no dia seguinte 19.1).
    APP_BUILD continua só por dentro (os aparelhos comparam por ele para baixar a versão nova). */
-const APP_SUB = 1, APP_ROT = APP_VER + '.' + APP_SUB;
+const APP_SUB = 2, APP_ROT = APP_VER + '.' + APP_SUB;
 /* 39.15: regra do aplicativo — ao entrar num campo de texto ou número, o cursor vai para o FIM do que já está escrito (depois do último caractere), e não no começo nem selecionando tudo */
 document.addEventListener('focusin', e => { const t = e.target; if (!t || !t.matches || !t.matches('input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=button]):not([type=submit]):not([type=date]):not([type=hidden]):not([type=range]):not([type=color]):not([type=time]), textarea')) return;
   setTimeout(() => { if (document.activeElement !== t) return; try { const n = (t.value || '').length; t.setSelectionRange(n, n); } catch { } }, 0); }, true);
@@ -3339,7 +3339,7 @@ function janAtualiza(fn) { const ov = document.querySelector('#modals .ov:last-c
    As que não registraram janAtualiza são refeitas sozinhas pela mesma ação que as abriu — mantendo a rolagem, a busca e os filtros.
    Não refaz formulário (perderia o que está digitado), nem ação que envia, imprime ou cria algo. */
 let JAN_SEQ = 0;
-const JAN_NAO = /^(wa-|waq-|bt-|crn-wa|share|imp|print|ver-|sobre|retomar|cam-|jun-|fmt-|in-limpar|close|voltar)|(-new|-nova|-novo|-salvar|-ok|-del|-excluir|-confirmar|-enviar|-pagar|-receber|-print|-pdf|-xlsx)$/;
+const JAN_NAO = /^(wa-|waq-|bt-|crn-wa|share|imp|print|ver-|sobre|retomar|cam-|jun-|fmt-|in-limpar|close|voltar|tinta-foto$)|(-new|-nova|-novo|-salvar|-ok|-del|-excluir|-confirmar|-enviar|-pagar|-receber|-print|-pdf|-xlsx)$/;
 /* só ações que APENAS abrem uma janela de consulta (lista, ficha, visualização) — nunca uma que paga, grava, envia ou confirma */
 const JAN_SO_ABRE = /(-view|-open|-abrir|-lista|-hist|-ver|-det|-detalhe)$|^(ind-|lix|dup|cli-dups|rmv-abrir|cad-abrir|os-view|orc-open)/;
 const JAN_GRAVA = /\bsave\(|\bdel\(|pedirSenha|\barm\(|finish|pagar|receber|salvar|confirm|aplicar|juntar|excluir|restaur|gerar|enviar|criar|importar|closeAll\(|closeModal\(/i;
@@ -3381,6 +3381,8 @@ setTimeout(() => { const m = document.getElementById('modals'); if (!m) return;
   new MutationObserver(ms => { const entrou = ms.flatMap(x => [...x.addedNodes]).filter(n => n.nodeType === 1 && n.classList && n.classList.contains('ov'));
   if (entrou.length) { const L = [...m.children]; entrou.forEach(n => { const i = L.indexOf(n), de = i > 0 ? L.at(i - 1) : null; if (de && de._seq == null) de._seq = JAN_SEQ; if (n._seq == null) n._seq = JAN_SEQ; }); }
   const saiu = ms.flatMap(x => [...x.removedNodes]).filter(n => n.nodeType === 1 && n.classList && n.classList.contains('ov')); if (!saiu.length) return;
+  /* 48.2: fechou a CÂMERA: a janela de baixo é a que recebe a foto — não é refeita (refazer apagava a foto recém-tirada e, em algumas janelas, a própria janela; parecia que o obturador não salvava) */
+  if (saiu.every(n => n.querySelector('#ftc-v, #cfa-v, .ftc2'))) { const t = m.lastElementChild; if (t) t._seq = JAN_SEQ; return; }
   /* 37.9: ao sair a janela de senha, a ação ainda vai acontecer: a janela de baixo é refeita depois dela (ex.: comparação com a agenda) */
   if (saiu.every(n => n.querySelector('input[type="password"]') || /^Senha de autoriza/.test((n.querySelector('h2') || {}).textContent || ''))) { setTimeout(() => atualizarPilha(0), 300); setTimeout(() => atualizarPilha(0), 1200); return; }
   setTimeout(() => atualizarPilha(0), 150); }).observe(m, { childList: true }); }, 0);
@@ -6052,7 +6054,7 @@ async function htmlToPdf(css, inner, opts = {}) {
         host.style.height = Math.ceil(cx.scrollHeight * f) + 'px'; host.style.overflow = 'hidden'; } }
     return await window.html2pdf().set({
       margin: mg, image: { type: 'jpeg', quality: .85 },
-      html2canvas: { scale: 2, useCORS: true, backgroundColor: '#fff', logging: false },
+      html2canvas: { scale: 2, useCORS: true, backgroundColor: '#fff', logging: false, scrollX: 0, scrollY: 0 }, /* 48.2: com a tela rolada (ex.: lista de OS descida no celular), o PDF saía com a folha 1 em branco em cima e o conteúdo empurrado para baixo */
       jsPDF: { unit: 'mm', format: fmt, orientation: opts.orientation || 'portrait' },
       pagebreak: opts.roll ? { mode: [] } : (opts.pagebreak || { mode: ['css', 'legacy'], avoid: ['tr', 'figure', '.sig', 'h3', '.pix-bloco', '.pdf-ln'] } /* v17: o espaço das assinaturas (desenhadas acima da linha) fica dentro do bloco: a página não corta a assinatura */)
     }).from(host).outputPdf('blob');
@@ -7978,10 +7980,10 @@ function entDepois(id, enviarWa) { if (enviarWa) setTimeout(() => entAbrirWa(id)
 
 /* 38.4: laudo enviado pelo WhatsApp: a OS vai para “Aguardando aprovação” (só se ainda não passou da aprovação) */
 /* 38.6: nova aprovação: a OS volta para “Aguardando … aprovação” (a contagem sobe sozinha) e o laudo vai pelo WhatsApp */
-async function laudoReapEnviar(id) { const o = get('os', id); if (!o) return; if (o.status !== 'orcamento') await osStSalvar(id, 'orcamento', 'Laudo enviado de novo para aprovação'); laudoAbrirWa(id); }
+async function laudoReapEnviar(id) { const o = get('os', id); if (!o) return; if (o.status !== 'orcamento') await osStSalvar(id, 'orcamento', 'Laudo enviado de novo para aprovação', { semAviso: true }); laudoAbrirWa(id); }
 /* ordinais por extenso para a aprovação: segunda, terceira, quarta… */
 function ordAprov(n) { const L = ['', '', 'segunda', 'terceira', 'quarta', 'quinta', 'sexta', 'sétima', 'oitava', 'nona', 'décima']; return n < L.length ? L[n] + ' aprovação' : n + 'ª aprovação'; }
-function laudoAguardaAprov(id) { const o = get('os', id); if (!o || !['recebido', 'analise', 'peca'].includes(o.status)) return; osStSalvar(id, 'orcamento', 'Laudo enviado ao cliente para aprovação'); }
+function laudoAguardaAprov(id) { const o = get('os', id); if (!o || !['recebido', 'analise', 'peca'].includes(o.status)) return; osStSalvar(id, 'orcamento', 'Laudo enviado ao cliente para aprovação', { semAviso: true }); }
 function laudoAbrirWa(id) { if (autoWaOcupado()) return; laudoA4(); ACT['os-doc-laudo']({ dataset: { id } }); let n = 0; const iv = setInterval(() => { const b = document.querySelector('#modals .ov:last-child [data-act="doc-wa"]'); if (b) { clearInterval(iv); b.click(); } else if (++n > 25) clearInterval(iv); }, 200); }
 /* 38.11: botão “Enviar” — atalho na OS e também dentro do laudo e da etiqueta: laudo, entrada ou recibo pelo WhatsApp */
 function osEnviarMenu(id) { const o = get('os', id); if (!o) return; const v = osVendasPagas(o)[0];
@@ -16700,25 +16702,77 @@ function tintaOrd(v) { const L = [], vistos = new Set(); String(v || '').split('
 const tintaStr = L => L.map(([c, n]) => c + ':' + n).join(',');
 function fichaTintaHTML(v) { const L = tintaOrd(v);
   const cols = L.map(([c, n]) => `<div class="tinta-col" data-tcol="${c}" style="display:flex;flex-direction:column;align-items:center;gap:4px;min-width:64px"><button type="button" class="btn sm" data-tinta="${c}" data-d="1" aria-label="Subir a tinta ${FI_TINTA_COR[c][0]}">▲</button><div data-tbar="${c}" title="Toque ou arraste para ajustar o nível" style="position:relative;width:34px;height:120px;border:2px solid var(--line,#2a3140);border-radius:8px;overflow:hidden;background:var(--bg2,#11151c);cursor:ns-resize;touch-action:none;user-select:none"><div class="tinta-fill" style="position:absolute;bottom:0;left:0;right:0;height:${n}%;background:${FI_TINTA_COR[c][1]}"></div></div><b data-lbl="${c}" style="font-size:.8rem">${FI_TINTA_COR[c][0]} ${n}%</b><button type="button" class="btn sm" data-tinta="${c}" data-d="-1" aria-label="Descer a tinta ${FI_TINTA_COR[c][0]}">▼</button><span class="tinta-arr" data-tarr="${c}" role="button" tabindex="0" title="Segure e arraste para o lado para mudar a posição deste tanque" aria-label="Mudar a posição do tanque ${FI_TINTA_COR[c][0]} (segure e arraste; setas do teclado também)">⠿⠿</span></div>`).join('');
-  return `<div class="tinta-g" style="grid-column:1/-1"><b style="font-size:.9rem">Nível de tinta nos tanques</b><div class="row" style="gap:6px;flex-wrap:wrap;margin:4px 0">${pickBtn('Ler o nível pela foto', 'camera', 'class="tinta-foto-in" capture="environment"')}${pickBtn('Galeria', 'down', 'class="tinta-foto-in"')}</div><div class="tinta-st muted" hidden style="font-size:.85rem;margin-bottom:4px"></div><span class="muted" style="display:block;font-size:.8rem">A ordem dos tanques muda de um modelo para outro: segure os pontinhos ⠿ embaixo do tanque e arraste para o lado.</span><div class="tinta-fila" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px">${cols}</div><input type="hidden" data-ficha="Nível de tinta" value="${tintaStr(L)}"></div>`; }
-/* 48.1: foto dos tanques → a IA diz a cor e o nível de cada tanque, da esquerda para a direita; só muda o que ela leu com segurança (o resto fica como estava) */
-document.addEventListener('change', async e => { const i = e.target; if (!i || !i.classList || !i.classList.contains('tinta-foto-in')) return; const file = i.files && i.files[0]; i.value = ''; if (!file) return;
-  const box = i.closest('[id$="-ficha-c"]'), st = box && box.querySelector('.tinta-st'); if (!box) return; const p = box.id === 'os-ficha-c' ? 'os' : 'o'; const diz = (t, ruim) => { if (st) { st.hidden = false; st.style.color = ruim ? 'var(--red)' : ''; st.textContent = t; } };
-  const s = await iaSample(); if (!s) { diz('A leitura pela foto usa a IA, que não está disponível agora. Ajuste os níveis arrastando as barras.', true); return; }
-  diz('Lendo a foto dos tanques…');
-  try { const j = await comPrazo(s.json(`Foto dos tanques de tinta de uma impressora (EcoTank, Ink Tank ou similar), vista de frente. Para cada tanque visível, da ESQUERDA para a DIREITA na foto, diga a cor da tinta ("K" preto, "C" ciano/azul, "M" magenta, "Y" amarelo) e o nível em porcentagem (0 a 100, arredondado de 5 em 5), medindo a altura da tinta entre a marca de mínimo (0%) e a de máximo (100%) do tanque. Responda SOMENTE o JSON {"tanques":[{"cor":"K","nivel":80}]}. Deixe fora o tanque que não der para ver com segurança. Se a foto não mostrar tanques de tinta, responda {"tanques":[]}. Não invente.`, { images: [file] }), 40000, 'ia_lenta');
-    const T = ((j && j.tanques) || []).map(t => [String(t.cor || '').trim().toUpperCase().slice(0, 1), Math.round(num(t.nivel) / 5) * 5]).filter(([c, n]) => FI_TINTA_COR[c] && n >= 0 && n <= 100).filter((t, k, a) => a.findIndex(x => x[0] === t[0]) === k);
-    if (!T.length) { diz('Não consegui ver os tanques nesta foto. Tire de frente, com os quatro tanques e as marcas de mínimo e máximo aparecendo, ou ajuste arrastando as barras.', true); return; }
-    const h = box.querySelector('[data-ficha="Nível de tinta"]'); if (!h) return; const ant = tintaOrd(h.value), lidos = Object.fromEntries(T);
-    const ordem = T.length === Object.keys(FI_TINTA_COR).length ? T.map(t => t[0]) : ant.map(a => a[0]); if (T.length === Object.keys(FI_TINTA_COR).length) box.dataset.tOrd = '1'; /* os quatro vistos: a ordem da foto vale; faltando algum, a ordem fica como estava */
-    h.value = tintaStr(ordem.map(c => [c, c in lidos ? lidos[c] : Object.fromEntries(ant)[c]])); fichaRenderiza(box, box.dataset.tipo || '', null, false, p);
-    const st2 = box.querySelector('.tinta-st'); if (st2) { st2.hidden = false; st2.style.color = ''; st2.textContent = 'Lido na foto: ' + T.map(([c, n]) => FI_TINTA_COR[c][0] + ' ' + n + '%').join(' · ') + (T.length < 4 ? ' (os outros ficaram como estavam)' : '') + '. Confira e ajuste se precisar.'; }
-  } catch (er) { diz(er && er.code === 'ia_lenta' ? 'A IA demorou demais para ler a foto. Tente de novo ou ajuste arrastando as barras.' : er && er.code === 'ia_parado' ? 'Leitura cancelada.' : (iaErroMsg(er) || 'Não deu para ler a foto agora.') + ' Ajuste arrastando as barras.', true); } });
-/* 48.1: a ordem dos tanques é do modelo: a próxima OS (ou orçamento) do mesmo modelo já abre na ordem da última em que ela foi gravada */
-function tintaOrdemModelo(p) { const mo = (document.getElementById(p === 'os' ? 'os-modelo' : 'o-modelo') || {}).value || ''; if (!mo.trim()) return null; const f = document.getElementById(p === 'os' ? 'os-ficha-c' : 'o-ficha-c'), fm = f && f.closest('form'), eu = fm && fm.dataset.id;
-  const x = [...(S.os || []), ...(S.orcamentos || [])].filter(o => !o.deletado && o.id !== eu && o.eqFicha && o.eqFicha['Nível de tinta'] && eqMesmoModelo(o.modelo, mo)).sort((a, b) => (b.editadoEm || b.at || 0) - (a.editadoEm || a.at || 0))[0];
-  return x ? tintaOrd(x.eqFicha['Nível de tinta']).map(t => t[0]) : null; }
-function tintaAplicaOrdemModelo(p) { const box = fichaEqBox(p), h = box && box.querySelector('[data-ficha="Nível de tinta"]'); if (!h || box.dataset.tOrd === '1') return; const ord = tintaOrdemModelo(p); if (!ord) return; const at = tintaOrd(h.value); if (at.map(t => t[0]).join() === ord.join()) return; const m = Object.fromEntries(at); h.value = tintaStr(ord.map(c => [c, m[c]])); fichaRenderiza(box, box.dataset.tipo || '', null, false, p); }
+  return `<div class="tinta-g" style="grid-column:1/-1"><b style="font-size:.9rem">Nível de tinta nos tanques</b><div class="row" style="gap:6px;flex-wrap:wrap;margin:4px 0"><button type="button" class="btn" data-act="tinta-foto">${ic('camera')}Ler o nível pela foto</button></div><div class="tinta-st muted" hidden style="font-size:.85rem;margin-bottom:4px"></div><span class="muted" style="display:block;font-size:.8rem">A ordem dos tanques muda de um modelo para outro: segure os pontinhos ⠿ embaixo do tanque e arraste para o lado.</span><div class="tinta-fila" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px">${cols}</div><input type="hidden" data-ficha="Nível de tinta" value="${tintaStr(L)}"></div>`; }
+/* 48.2: leitura do nível pela foto numa janela própria: mostra a foto (uma ou mais), deixa recortar só os tanques arrastando o dedo, mostra os segundos e o botão Parar, deixa tentar de novo e só aplica quando a pessoa confere e toca em “Usar estes níveis”. Usa a IA da empresa, sem a pesquisa na internet (não gasta o crédito de pesquisa) */
+let TQF = null;
+function tqfAbrir(box) { const p = box.id === 'os-ficha-c' ? 'os' : 'o'; TQF = { p, fotos: [], sel: -1, res: null, ac: null };
+  openModal('Nível de tinta pela foto', `<p class="muted" style="margin-top:0;font-size:.88rem">Tire a foto de frente, com os tanques e as marcas de mínimo e máximo aparecendo. Depois <b>arraste o dedo sobre a foto</b> para marcar só os tanques — a leitura fica mais rápida e mais certa. Pode juntar mais de uma foto (ex.: um lado de cada vez).</p>
+    <div class="row" style="gap:6px;flex-wrap:wrap">${pickBtn('Tirar foto', 'camera', 'class="tqf-in" capture="environment"')}${pickBtn('Galeria', 'down', 'class="tqf-in" multiple')}</div>
+    <div id="tqf-mini" class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px"></div>
+    <div id="tqf-st" class="banner" hidden style="margin-top:8px;display:block"></div>
+    <div id="tqf-area" hidden style="margin-top:8px"><div style="position:relative;touch-action:none;user-select:none"><canvas id="tqf-cv" style="width:100%;display:block;border-radius:8px;background:#000;touch-action:none;cursor:crosshair"></canvas></div>
+      <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px"><button type="button" class="btn sm" data-act="tqf-sem-corte">Foto inteira (sem recorte)</button><button type="button" class="btn sm danger" data-act="tqf-tira">${ic('trash')}Tirar esta foto</button></div></div>
+    <p class="muted" style="font-size:.8rem;margin-bottom:0">A leitura usa a IA da empresa, a mesma das outras leituras de foto. <b>Não usa a pesquisa na internet</b>, então não gasta o crédito de pesquisa.</p>`,
+    `<button type="button" class="btn" data-act="close">Fechar</button><button type="button" class="btn" data-act="tqf-parar" hidden>Parar</button><button type="button" class="btn primary" data-act="tqf-ler" disabled>${ic('search')}Ler com a IA</button><button type="button" class="btn primary" data-act="tqf-usar" hidden>Usar estes níveis</button>`); }
+function tqfMini() { const m = document.getElementById('tqf-mini'); if (!m || !TQF) return; m.innerHTML = TQF.fotos.map((f, k) => `<button type="button" class="btn sm${k === TQF.sel ? ' primary' : ''}" data-act="tqf-sel" data-k="${k}" style="padding:2px"><img src="${f.url}" alt="Foto ${k + 1}" style="height:48px;width:auto;border-radius:6px;display:block"></button>`).join('');
+  const a = document.getElementById('tqf-area'); if (a) a.hidden = TQF.sel < 0; const ler = document.querySelector('[data-act="tqf-ler"]'); if (ler) ler.disabled = !TQF.fotos.length; }
+function tqfDesenha() { const cv = document.getElementById('tqf-cv'); if (!cv || !TQF || TQF.sel < 0) return; const f = TQF.fotos[TQF.sel], im = f.img, k = Math.min(1, 900 / im.width); cv.width = Math.round(im.width * k); cv.height = Math.round(im.height * k); const g = cv.getContext('2d'); g.drawImage(im, 0, 0, cv.width, cv.height);
+  const r = f.corte; if (r) { g.fillStyle = 'rgba(0,0,0,.55)'; const x = r.x * cv.width, y = r.y * cv.height, w = r.w * cv.width, h = r.h * cv.height; g.fillRect(0, 0, cv.width, y); g.fillRect(0, y + h, cv.width, cv.height - y - h); g.fillRect(0, y, x, h); g.fillRect(x + w, y, cv.width - x - w, h); g.strokeStyle = '#2f8cff'; g.lineWidth = Math.max(2, cv.width / 250); g.strokeRect(x, y, w, h); }
+  /* o que a IA mediu: linha tracejada branca = marcas de máximo e mínimo; linha grossa na cor = superfície da tinta */
+  const c0 = f.corte || { x: 0, y: 0, w: 1, h: 1 }, X = v => (c0.x + v / 1000 * c0.w) * cv.width, Y = v => (c0.y + v / 1000 * c0.h) * cv.height, lw = Math.max(2, cv.width / 200), meia = Math.max(14, c0.w * cv.width / 14);
+  (f.marcas || []).forEach(m => { const cx = X(m.x); g.setLineDash([lw * 2, lw * 2]); g.strokeStyle = '#fff'; g.lineWidth = lw * .8; [m.ma, m.mi].forEach(v => { g.beginPath(); g.moveTo(cx - meia, Y(v)); g.lineTo(cx + meia, Y(v)); g.stroke(); }); g.setLineDash([]);
+    g.strokeStyle = '#000'; g.lineWidth = lw * 2.4; g.beginPath(); g.moveTo(cx - meia, Y(m.to)); g.lineTo(cx + meia, Y(m.to)); g.stroke(); g.strokeStyle = FI_TINTA_COR[m.c][1]; g.lineWidth = lw * 1.4; g.beginPath(); g.moveTo(cx - meia, Y(m.to)); g.lineTo(cx + meia, Y(m.to)); g.stroke(); }); }
+function tqfSt(html, ruim) { const st = document.getElementById('tqf-st'); if (!st) return; st.hidden = !html; st.style.color = ruim ? 'var(--red)' : ''; st.innerHTML = html || ''; }
+document.addEventListener('change', async e => { const i = e.target; if (!i || !i.classList || !i.classList.contains('tqf-in') || !TQF) return; const fs = [...(i.files || [])]; i.value = '';
+  for (const file of fs.slice(0, 4)) { try { const url = URL.createObjectURL(file), img = await new Promise((ok, er) => { const m = new Image(); m.onload = () => ok(m); m.onerror = er; m.src = url; }); TQF.fotos.push({ file, url, img, corte: null }); } catch { toast('Não deu para abrir esta imagem.'); } }
+  if (TQF.fotos.length > 4) TQF.fotos = TQF.fotos.slice(-4); TQF.sel = TQF.fotos.length - 1; TQF.res = null; tqfMini(); tqfDesenha(); tqfSt(''); const u = document.querySelector('[data-act="tqf-usar"]'); if (u) u.hidden = true; });
+/* recorte: arrasta o dedo (ou o mouse) sobre a foto */
+let TQF_ARR = null;
+document.addEventListener('pointerdown', e => { const cv = e.target && e.target.id === 'tqf-cv' ? e.target : null; if (!cv || !TQF || TQF.sel < 0) return; e.preventDefault();
+  { const f = TQF.fotos[TQF.sel], r0 = cv.getBoundingClientRect(), c0 = f.corte || { x: 0, y: 0, w: 1, h: 1 }, px = (e.clientX - r0.left) / r0.width, py = (e.clientY - r0.top) / r0.height, meia = Math.max(.035, c0.w / 14 * 1.4);
+    let best = null, bd = .045; (f.marcas || []).forEach(m => { const cx = c0.x + m.x / 1000 * c0.w; if (Math.abs(px - cx) > meia) return; ['to', 'ma', 'mi'].forEach(k => { const d = Math.abs(py - (c0.y + m[k] / 1000 * c0.h)); if (d < bd) { bd = d; best = { m, k }; } }); });
+    if (best) { TQF_LIN = { cv, ...best, c0 }; try { cv.setPointerCapture(e.pointerId); } catch { } return; } }
+  TQF.fotos[TQF.sel].marcas = []; const r = cv.getBoundingClientRect(); TQF_ARR = { cv, x0: (e.clientX - r.left) / r.width, y0: (e.clientY - r.top) / r.height }; try { cv.setPointerCapture(e.pointerId); } catch { } });
+let TQF_LIN = null;
+document.addEventListener('pointermove', e => { if (TQF_LIN && TQF) { const L = TQF_LIN, r = L.cv.getBoundingClientRect(), py = Math.max(0, Math.min(1, (e.clientY - r.top) / r.height)); L.m[L.k] = Math.round((py - L.c0.y) / L.c0.h * 1000); const n = tqfNivelDe(L.m); if (n != null && TQF.res) { const i = TQF.res.findIndex(t => t[0] === L.m.c); if (i >= 0) TQF.res[i] = [L.m.c, n]; TQF.ajustou = true; tqfResMostra(); } tqfDesenha(); return; }
+  if (!TQF_ARR || !TQF) return; const r = TQF_ARR.cv.getBoundingClientRect(), x = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)), y = Math.max(0, Math.min(1, (e.clientY - r.top) / r.height)); TQF.fotos[TQF.sel].corte = { x: Math.min(x, TQF_ARR.x0), y: Math.min(y, TQF_ARR.y0), w: Math.abs(x - TQF_ARR.x0), h: Math.abs(y - TQF_ARR.y0) }; tqfDesenha(); });
+const tqfSolta = () => { TQF_LIN = null; if (!TQF_ARR || !TQF) { TQF_ARR = null; return; } TQF_ARR = null; const f = TQF.fotos[TQF.sel]; if (f && f.corte && (f.corte.w < .04 || f.corte.h < .04)) { f.corte = null; tqfDesenha(); } };
+document.addEventListener('pointerup', tqfSolta); document.addEventListener('pointercancel', tqfSolta);
+/* a imagem que vai para a IA: só o recorte, no máximo 1024 px (rápida de enviar) */
+async function tqfImagem(f) { const im = f.img, c = f.corte || { x: 0, y: 0, w: 1, h: 1 }, sx = c.x * im.width, sy = c.y * im.height, sw = c.w * im.width, sh = c.h * im.height, k = Math.min(1, 1024 / Math.max(sw, sh)); const cv = document.createElement('canvas'); cv.width = Math.max(1, Math.round(sw * k)); cv.height = Math.max(1, Math.round(sh * k)); cv.getContext('2d').drawImage(im, sx, sy, sw, sh, 0, 0, cv.width, cv.height); return await new Promise(ok => cv.toBlob(b => ok(b), 'image/jpeg', .85)); }
+function tqfResMostra() { if (!TQF || !TQF.res) return; const T = TQF.res; tqfSt(`<b>${TQF.ajustou ? 'Lido e ajustado por você' : 'Lido em ' + TQF.tLido + ' s'}:</b>${tqfBarras(T)}${T.length < 4 ? '<div class="muted" style="font-size:.85rem;margin-top:4px">Os tanques que não apareceram ficam como estão.</div>' : ''}<div class="muted" style="font-size:.85rem;margin-top:4px">Na foto: <b>linha grossa colorida</b> = superfície da tinta; <b>tracejadas brancas</b> = marcas de máximo (em cima) e mínimo (embaixo). Se alguma estiver fora do lugar, <b>arraste a linha com o dedo</b> até o lugar certo — a porcentagem muda na hora. Ou recorte e toque em <b>Ler de novo</b>. Estando certo, toque em <b>Usar estes níveis</b>.</div>`); }
+function tqfNivelDe(m) { return m.mi - m.ma >= 20 ? Math.max(0, Math.min(100, Math.round((m.mi - m.to) / (m.mi - m.ma) * 100 / 5) * 5)) : null; }
+function tqfBarras(L) { return `<div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;margin-top:6px">${L.map(([c, n]) => `<div style="display:flex;flex-direction:column;align-items:center;gap:3px;min-width:56px"><div style="position:relative;width:18px;height:46px;border:1px solid var(--line,#888);border-radius:4px;overflow:hidden"><div style="position:absolute;left:0;right:0;bottom:0;height:${n}%;background:${FI_TINTA_COR[c][1]}"></div></div><small style="white-space:nowrap">${FI_TINTA_COR[c][0]} ${n}%</small></div>`).join('')}</div>`; }
+setTimeout(() => { try {
+  ACT['tinta-foto'] = el => { const box = el.closest('[id$="-ficha-c"]'); if (box) tqfAbrir(box); };
+  ACT['tqf-sel'] = el => { if (!TQF) return; TQF.sel = +el.dataset.k; tqfMini(); tqfDesenha(); };
+  ACT['tqf-sem-corte'] = () => { if (!TQF || TQF.sel < 0) return; TQF.fotos[TQF.sel].corte = null; tqfDesenha(); };
+  ACT['tqf-tira'] = () => { if (!TQF || TQF.sel < 0) return; try { URL.revokeObjectURL(TQF.fotos[TQF.sel].url); } catch { } TQF.fotos.splice(TQF.sel, 1); TQF.sel = TQF.fotos.length - 1; tqfMini(); tqfDesenha(); };
+  ACT['tqf-parar'] = () => { if (TQF && TQF.ac) { TQF.parou = true; try { TQF.ac.abort(); } catch { } } };
+  ACT['tqf-ler'] = async () => { if (!TQF || !TQF.fotos.length || TQF.ac) return; const s = await iaSample(); if (!s) { tqfSt('A leitura pela foto usa a IA da empresa, que não está disponível neste aparelho agora. Ajuste os níveis arrastando as barras, olhando a foto.', true); return; }
+    const bL = document.querySelector('[data-act="tqf-ler"]'), bP = document.querySelector('[data-act="tqf-parar"]'), bU = document.querySelector('[data-act="tqf-usar"]'); TQF.ac = new AbortController(); TQF.parou = false; if (bL) bL.disabled = true; if (bP) bP.hidden = false; if (bU) bU.hidden = true;
+    const t0 = Date.now(), PRAZO = 60; let etapa = 'Preparando a foto'; const tick = () => tqfSt(`⏳ ${etapa}… <b>${Math.floor((Date.now() - t0) / 1000)} s</b> <span class="muted">(até ${PRAZO} s; toque em Parar para desistir)</span>`); tick(); const iv = setInterval(tick, 500);
+    const op = TQF; let estourou = false; const tm = setTimeout(() => { estourou = true; try { op.ac.abort(); } catch { } }, PRAZO * 1000);
+    try { const imgs = []; for (const f of TQF.fotos) imgs.push(await tqfImagem(f)); etapa = 'Enviando ' + (imgs.length > 1 ? imgs.length + ' fotos' : 'a foto') + ' e esperando a IA ler os tanques';
+      const j = await s.json(`${imgs.length > 1 ? 'Fotos' : 'Foto'} dos tanques de tinta de uma impressora (EcoTank, Ink Tank ou similar), vista de frente${imgs.length > 1 ? '; as fotos podem mostrar partes diferentes, juntas da esquerda para a direita na ordem enviada' : ''}. Para cada tanque visível, da ESQUERDA para a DIREITA, MEÇA na imagem (coordenadas de 0 a 1000, 0 = topo/esquerda da imagem, 1000 = base/direita): "x" = centro horizontal do tanque; "topo" = altura da SUPERFÍCIE da tinta (onde a tinta termina e começa a parte vazia do tanque); "minimo" = altura da marca de mínimo (linha de baixo); "maximo" = altura da marca de máximo (linha de cima). Se não houver marcas visíveis, use a base e o topo da janela do tanque. Informe também "cor" ("K" preto, "C" ciano/azul, "M" magenta, "Y" amarelo), "foto" (número da foto, começando em 1) e "nivel" (0 a 100). Atenção: tinta ciano e magenta podem parecer mais escuras perto da base; a superfície é a linha onde a cor forte acaba. Responda SOMENTE o JSON {"tanques":[{"cor":"C","foto":1,"x":420,"topo":380,"minimo":820,"maximo":210,"nivel":72}]}. Deixe fora o tanque que não der para ver com segurança. Se não houver tanques de tinta, responda {"tanques":[]}. Não invente.`, { images: imgs, signal: op.ac.signal });
+      if (TQF !== op) return;
+      const M2 = []; TQF.fotos.forEach(f => { f.marcas = []; });
+      const T = ((j && j.tanques) || []).map(t => { const c = String(t.cor || '').trim().toUpperCase().slice(0, 1), mi = num(t.minimo), ma = num(t.maximo), to = num(t.topo); let n = num(t.nivel);
+        /* o nível sai da posição da superfície entre as marcas (medido na foto), não do “palpite” da IA; a posição vai desenhada na foto para conferir */
+        if (mi > 0 && ma >= 0 && mi - ma >= 40 && to >= ma - 60 && to <= mi + 60) n = Math.max(0, Math.min(100, (mi - to) / (mi - ma) * 100));
+        const fi = Math.max(1, Math.min(TQF.fotos.length, Math.round(num(t.foto) || 1))) - 1; if (FI_TINTA_COR[c] && mi > 0) TQF.fotos[fi].marcas.push({ c, x: num(t.x), to, mi, ma });
+        return [c, Math.round(n / 5) * 5]; }).filter(([c, n]) => FI_TINTA_COR[c] && n >= 0 && n <= 100).filter((t, k, a) => a.findIndex(x => x[0] === t[0]) === k);
+      tqfDesenha();
+      if (!T.length) { tqfSt('Não consegui ver os tanques nesta foto. Recorte só a parte dos tanques (arrastando o dedo sobre a foto), tire outra foto mais de frente ou com mais luz, e toque em <b>Ler com a IA</b> de novo.', true); return; }
+      TQF.res = T; TQF.tLido = Math.round((Date.now() - t0) / 1000); tqfResMostra(); if (bU) bU.hidden = false;
+    } catch (er) { if (TQF !== op) return; tqfSt(op.parou ? 'Leitura parada. Você pode recortar a foto e tentar de novo.' : estourou ? `A IA não respondeu em ${PRAZO} s. Recorte só os tanques (foto menor fica mais rápida) e toque em <b>Ler com a IA</b> de novo, ou ajuste arrastando as barras.` : esc(iaErroMsg(er) || 'Não deu para ler a foto agora.') + ' Tente de novo ou ajuste arrastando as barras.', true);
+    } finally { clearInterval(iv); clearTimeout(tm); if (TQF === op) { TQF.ac = null; if (bL) { bL.disabled = false; bL.innerHTML = ic('search') + 'Ler de novo'; } if (bP) bP.hidden = true; } } };
+  ACT['tqf-usar'] = () => { if (!TQF || !TQF.res) return; const box = fichaEqBox(TQF.p), h = box && box.querySelector('[data-ficha="Nível de tinta"]'); if (!h) { closeModal(); return; } const T = TQF.res, ant = tintaOrd(h.value), lidos = Object.fromEntries(T), mA = Object.fromEntries(ant), todos = T.length === Object.keys(FI_TINTA_COR).length;
+    const ordem = todos ? T.map(t => t[0]) : ant.map(a => a[0]); if (todos) box.dataset.tOrd = '1'; h.value = tintaStr(ordem.map(c => [c, c in lidos ? lidos[c] : mA[c]])); TQF.fotos.forEach(f => { try { URL.revokeObjectURL(f.url); } catch { } }); TQF = null; closeModal(); fichaRenderiza(box, box.dataset.tipo || '', null, false, box.id === 'os-ficha-c' ? 'os' : 'o');
+    const st = box.querySelector('.tinta-st'); if (st) { st.hidden = false; st.style.color = ''; st.textContent = 'Níveis lidos na foto: ' + T.map(([c, n]) => FI_TINTA_COR[c][0] + ' ' + n + '%').join(' · ') + '. Ajuste nas barras se precisar.'; } };
+  ['tinta-foto', 'tqf-sel', 'tqf-sem-corte', 'tqf-tira', 'tqf-parar', 'tqf-ler', 'tqf-usar'].forEach(k => { ACT_PERM[k] = ''; });
+  Object.assign(AJUDA, { 'tinta-foto': 'Abre a leitura do nível de tinta pela foto: mostra a foto, deixa recortar só os tanques e lê com a IA (sem a pesquisa na internet).', 'tqf-sel': 'Mostra esta foto para recortar.', 'tqf-sem-corte': 'Usa a foto inteira, sem recorte.', 'tqf-tira': 'Tira esta foto da leitura.', 'tqf-parar': 'Para a leitura que está em andamento.', 'tqf-ler': 'Manda a foto (ou só o recorte) para a IA ler a cor e o nível de cada tanque.', 'tqf-usar': 'Passa os níveis lidos para os tanques da OS (dá para ajustar depois nas barras).' });
+} catch (e) { console.warn(e); } }, 0);
 /* arrastar o tanque pelos pontinhos */
 let TINTA_MOV = null;
 function tintaGravaOrdem(fila) { const box = fila.closest('[id$="-ficha-c"]'), h = box && box.querySelector('[data-ficha="Nível de tinta"]'); if (!h) return; box.dataset.tOrd = '1'; const m = Object.fromEntries(tintaOrd(h.value)); h.value = tintaStr([...fila.querySelectorAll('[data-tcol]')].map(el => [el.dataset.tcol, m[el.dataset.tcol]])); }
@@ -17982,9 +18036,19 @@ function ftcFlashPinta() { const b = $('#ftc-flash-b'); if (!b || !FTC) return; 
 /* 27.7 REGRA: TODA câmera de foto do aplicativo (OS, produtos, clientes, compras, pesquisa…) usa esta mesma tela cheia, igual à do celular.
    Sem o modo antigo nem “Câmera do celular”: se a câmera não abrir aqui dentro, abre sozinha a do aparelho. */
 ACT['ft-cam'] = () => ftcAbrir();
+/* 48.2: a câmera leva 1–3 s para ligar no celular e nada aparecia nesse tempo — a pessoa tocava de novo, abria duas vezes e uma derrubava a outra. Agora aparece “Abrindo a câmera…” na hora, os toques repetidos são ignorados, a câmera que ficou ligada é desligada antes e, se não ligar em 10 s, usa a câmera do aparelho */
+let FTC_ABRINDO = 0;
+/* 48.2: a câmera do aparelho só abre com um toque de verdade (o navegador bloqueia a abertura feita pelo programa depois de esperar a câmera) — era por isso que precisava tocar duas ou três vezes. Agora aparece o botão para esse toque */
+function ftcNativa(inp) { M.ftcNatInp = inp && inp.isConnected ? inp : null;
+  openModal('Tirar foto', `<p style="margin-top:0">A câmera não abriu aqui dentro do aplicativo. Toque abaixo para usar a câmera do aparelho.</p><label class="btn primary pick" style="width:100%;justify-content:center">${ic('camera')}<span>Abrir a câmera do aparelho</span><input type="file" accept="image/*" capture="environment" class="${M.ftcNatInp ? 'ftc-nat' : 'ft-in'}" data-nativa="1"${M.ftcNatInp && M.ftcNatInp.multiple ? ' multiple' : ''}></label>`, `<button type="button" class="btn" data-act="close">Cancelar</button>`); }
+document.addEventListener('change', e => { const i = e.target; if (!i || !i.classList) return; if (i.classList.contains('ft-in') && i.dataset.nativa === '1') { setTimeout(() => { if (i.closest('#modals')) closeModal(); }, 300); return; }
+  if (!i.classList.contains('ftc-nat')) return; const alvo = M.ftcNatInp; M.ftcNatInp = null; const fs = [...(i.files || [])]; closeModal(); if (!alvo || !fs.length) return; try { const dt = new DataTransfer(); fs.forEach(f => dt.items.add(f)); alvo.files = dt.files; alvo.dispatchEvent(new Event('change', { bubbles: true })); } catch { toast('Não deu para usar a foto aqui. Tente de novo.'); } });
 async function ftcAbrir(inp) {
-  let st = null; try { st = await ftcStream('environment'); }
-  catch { toast('Não foi possível abrir a câmera aqui. Abrindo a câmera do aparelho.'); if (inp) { if (inp.isConnected) { inp.dataset.nativa = '1'; inp.click(); } return; } const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.setAttribute('capture', 'environment'); i.className = 'ft-in'; i.hidden = true; i.dataset.nativa = '1'; document.body.appendChild(i); i.addEventListener('change', () => setTimeout(() => i.remove(), 500)); i.click(); return; }
+  if (FTC_ABRINDO && Date.now() - FTC_ABRINDO < 12000) return; FTC_ABRINDO = Date.now(); ftcParar();
+  const av = document.createElement('div'); av.className = 'ftc-abrindo'; av.setAttribute('role', 'status'); av.textContent = '📷 Abrindo a câmera…'; av.style.cssText = 'position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);z-index:100000;background:rgba(0,0,0,.85);color:#fff;padding:14px 20px;border-radius:12px;font-weight:600;font-size:1rem;pointer-events:none'; document.body.appendChild(av);
+  let st = null; try { const pr = ftcStream('environment'); st = await Promise.race([pr, new Promise((_, rej) => setTimeout(() => { pr.then(s => { try { s.getTracks().forEach(t => t.stop()); } catch { } }).catch(() => { }); rej(new Error('prazo')); }, 10000))]); }
+  catch { av.remove(); FTC_ABRINDO = 0; ftcNativa(inp); return; }
+  av.remove(); FTC_ABRINDO = 0;
   FTC = { st, n: 0, face: 'environment', z: 1, dz: 1, flash: 'off', ic: null, inp: inp || null, fs: [] };
   try { if (window.ImageCapture) FTC.ic = new ImageCapture(st.getVideoTracks()[0]); } catch { }
   openModal('Tirar foto', `<div class="ftc2"><div class="ftc2-v" id="ftc-vw"><video id="ftc-v" playsinline muted autoplay></video><div class="ftc-flash" id="ftc-fl"></div><div class="ftc2-zl" id="ftc-zl">1×</div></div>
@@ -18011,15 +18075,20 @@ ACT['ftc-flash'] = async () => { if (!FTC) return; const ord = ['off', 'foto', '
 ACT['ftc-virar'] = async () => { if (!FTC) return; const face = FTC.face === 'environment' ? 'user' : 'environment'; let st; try { st = await ftcStream(face); } catch { toast('Este aparelho não deixou trocar de câmera.'); return; }
   try { FTC.st.getTracks().forEach(t => t.stop()); } catch { } Object.assign(FTC, { st, face, z: 1, dz: 1, flash: 'off' }); try { FTC.ic = window.ImageCapture ? new ImageCapture(st.getVideoTracks()[0]) : null; } catch { FTC.ic = null; }
   const v = $('#ftc-v'); if (v) { v.srcObject = st; v.classList.toggle('espelho', face === 'user'); try { await v.play(); } catch { } } ftcZoomAplica(); ftcFlashPinta(); };
-ACT['ftc-foto'] = async () => { const v = $('#ftc-v'); if (!v || !v.videoWidth || !FTC || FTC.ocup) return; FTC.ocup = true; const disp = document.querySelector('.ftc2-disp'); if (disp) disp.classList.add('ocup');
+/* 48.2: o obturador se mexia e a foto não era salva, sem aviso: (1) a imagem da câmera ainda não estava pronta; (2) a foto em resolução máxima (até 4K) falhava por falta de memória no celular; (3) o flash ou a gravação travava e os toques seguintes eram ignorados. Agora espera a imagem ficar pronta, salva no máximo 2560 px (tenta menor se falhar), nada fica travado e, se não salvar, avisa */
+const ftcPrazo = (pr, ms) => Promise.race([pr, new Promise(ok => setTimeout(() => ok(null), ms))]);
+ACT['ftc-foto'] = async () => { const v = $('#ftc-v'); if (!v || !FTC) return; if (FTC.ocup && Date.now() - FTC.ocup < 8000) return;
+  if (!v.videoWidth) { for (let k = 0; k < 15 && !v.videoWidth; k++) await new Promise(ok => setTimeout(ok, 100)); if (!v.videoWidth) { toast('A câmera ainda está ligando. Espere a imagem aparecer e toque de novo.'); return; } }
+  if (!FTC) return; FTC.ocup = Date.now(); const disp = document.querySelector('.ftc2-disp'); if (disp) disp.classList.add('ocup');
   try { let b = null; const fl = FTC.flash === 'foto';
     /* 44.1 CORREÇÃO (o que se vê não era o que se fotografava): a “foto de verdade” do aparelho (takePhoto) pega o sensor inteiro e, em muitos
        celulares, ignora o zoom — a foto saía bem mais aberta que a imagem na tela. Agora a foto é o próprio quadro que está na tela (com o zoom). */
-    if (!b) { if (fl) { await ftcTorch(true); await new Promise(ok => setTimeout(ok, 450)); }
-      const z = FTC.dz || 1, vw = v.videoWidth, vh = v.videoHeight, sw = vw / z, sh = vh / z, cv = document.createElement('canvas'); cv.width = Math.round(sw); cv.height = Math.round(sh);
-      const g = cv.getContext('2d'); if (FTC.face === 'user') { g.translate(cv.width, 0); g.scale(-1, 1); } g.drawImage(v, (vw - sw) / 2, (vh - sh) / 2, sw, sh, 0, 0, cv.width, cv.height); b = await toBlob(cv, .92);
-      if (fl && FTC.flash !== 'sempre') await ftcTorch(false); }
-    if (!b) return; FTC.n++;
+    if (!b) { if (fl) { await ftcPrazo(ftcTorch(true), 1500); await new Promise(ok => setTimeout(ok, 450)); }
+      const z = FTC.dz || 1, vw = v.videoWidth, vh = v.videoHeight, sw = vw / z, sh = vh / z;
+      for (const lim of [2560, 1600]) { const k = Math.min(1, lim / Math.max(sw, sh)), cv = document.createElement('canvas'); cv.width = Math.round(sw * k); cv.height = Math.round(sh * k);
+        const g = cv.getContext('2d'); if (!g) continue; if (FTC.face === 'user') { g.translate(cv.width, 0); g.scale(-1, 1); } g.drawImage(v, (vw - sw) / 2, (vh - sh) / 2, sw, sh, 0, 0, cv.width, cv.height); b = await ftcPrazo(toBlob(cv, .9), 6000); cv.width = cv.height = 0; if (b && b.size > 1000) break; b = null; }
+      if (fl && FTC && FTC.flash !== 'sempre') ftcPrazo(ftcTorch(false), 1500); }
+    if (!b) { toast('A foto não foi salva (o celular não conseguiu gravar a imagem). Toque de novo no botão.'); return; } if (!FTC) return; FTC.n++;
     if (FTC.inp) { FTC.fs.push(new File([b], 'foto_' + Date.now() + '.jpg', { type: 'image/jpeg' })); if (!FTC.inp.multiple) { ftcEntregar(); return; } ftcStripInp(); }
     else ftAdd(new File([b], 'foto' + FT_FILES.length + '.jpg', { type: 'image/jpeg' }));
     const f = $('#ftc-fl'); if (f) { f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); } if (navigator.vibrate) try { navigator.vibrate(40); } catch { }
@@ -22528,7 +22597,7 @@ const ACC_PADRAO = {
   'Notebook': ['Fonte / carregador', 'Cabo de energia', 'Case / bolsa', 'Mouse', 'Pendrive', 'Teclado externo', 'Bateria', 'Cartão de memória', 'Adaptador HDMI'],
   'Computador (desktop)': ['Cabo de energia', 'Teclado', 'Mouse', 'Monitor', 'Cabo de vídeo (HDMI / VGA)', 'Estabilizador / nobreak', 'Pendrive', 'Adaptador Wi-Fi USB'],
   'All-in-one': ['Fonte / carregador', 'Cabo de energia', 'Teclado', 'Mouse', 'Pendrive'],
-  'Impressora': ['Cabo de energia', 'Fonte externa', 'Cabo USB', 'Cartuchos', 'Toner', 'Garrafas de tinta', 'Bandeja de papel'],
+  'Impressora': ['Cabo de energia', 'Fonte externa', 'Cabo USB', 'Cartuchos', 'Toner', 'Garrafas de tinta', 'Ribbon', 'Bandeja de papel'],
   'Monitor': ['Cabo de energia', 'Fonte externa', 'Cabo HDMI', 'Cabo VGA', 'Base / pé'],
   'Celular': ['Carregador', 'Cabo USB', 'Capa', 'Película', 'Chip', 'Cartão de memória', 'Fone de ouvido'],
   'Tablet': ['Carregador', 'Cabo USB', 'Capa', 'Caneta', 'Teclado', 'Chip'],
@@ -22552,7 +22621,10 @@ function accHTML(tipo, atual) {
 /* 41.3: o chip “Fonte externa” some quando a ficha já diz a alimentação (não repete a informação) */
 /* 41.5: um acessório que a ficha ou a checklist já informa (ex.: “Fonte externa acompanha”, “Cabo de vídeo acompanha”) não aparece como chip */
 const ACC_CHK = [['Fonte externa', 'Fonte externa acompanha'], ['Cabo HDMI', 'Cabo de vídeo acompanha'], ['Cabo VGA', 'Cabo de vídeo acompanha'], ['Base / pé', 'Base / pé acompanha']];
-function accOculto(v) { const k = norm(v); const box = document.getElementById('os-ficha-c');
+/* 48.2: na impressora, só aparecem os acessórios do tipo dela: EcoTank não mostra cartucho, toner, bobina nem bandeja; jato de tinta (cartucho) mostra cartucho e garrafa de tinta (refil), sem toner nem bobina; laser não mostra cartucho, garrafa nem bobina; térmica mostra bobina e ribbon, sem cartucho, toner, garrafa nem bandeja */
+const ACC_IMP = { tanque: /cartuch|toner|bobina|rolo|ribbon|bandeja/, jato: /toner|bobina|rolo|ribbon/, laser: /cartuch|garrafa|tinta|bobina|rolo|ribbon/, termica: /cartuch|toner|garrafa|tinta|bandeja/, termicaSem: /cartuch|toner|garrafa|tinta|bandeja|ribbon/, matricial: /cartuch|toner|garrafa|bobina/ };
+function accImpTipo() { const t = (document.getElementById('os-tipo') || {}).value || ''; if (!/impress/i.test(t)) return ''; const el = document.querySelector('#os-ficha-c [data-ficha="Tipo de impressora"]'); const v = norm((el && el.value) || ''); return /tanque|ecotank/.test(v) ? 'tanque' : /jato|cartucho/.test(v) ? 'jato' : /laser|toner/.test(v) ? 'laser' : /termica|ribbon/.test(v) ? (/sem ribbon/.test(v) && !/com ribbon|so ribbon/.test(v) ? 'termicaSem' : 'termica') : /matricial/.test(v) ? 'matricial' : ''; }
+function accOculto(v) { const k = norm(v); const box = document.getElementById('os-ficha-c'); { const ti = accImpTipo(); if (ti && ACC_IMP[ti].test(k)) return true; }
   if (k === norm('Fonte externa') && box && ['Fonte de energia', 'Fonte externa acompanha', 'Alimentação'].some(f => { const el = box.querySelector(`[data-ficha="${f}"]`); return !!(el && String(el.value || '').trim()); })) return true;
   const par = ACC_CHK.find(([a]) => norm(a) === k); if (!par) return false; const alvo = norm(par[1]);
   return [...document.querySelectorAll('#os-chkbox .chq')].some(el => norm(el.dataset.t || '') === alvo && el.querySelector('input:checked')); }
@@ -22827,7 +22899,7 @@ ACT['os-ler'] = () => ACT['cam-scan']({ dataset: { target: 'os-ler' } });
 setTimeout(() => { try { loadEtLibs().catch(() => { }); } catch { } }, 2500);
 
 /* status da OS: salva sozinho; a observação acompanha o status até ele mudar */
-async function osStSalvar(id, novoSt, obs) {
+async function osStSalvar(id, novoSt, obs, opc) { const semAviso = !!(opc && opc.semAviso); /* 48.2: semAviso = a mensagem ao cliente já foi (ex.: o próprio laudo enviado pede a aprovação) — não abre a 2ª mensagem; o lembrete vem depois, em Avisos, se não houver resposta */
   const o = get('os', id); if (!o) return;
   /* cliente recusou pelo link = cancelado pelo cliente; o status não volta a “Aguardando aprovação” */
   if (novoSt === 'orcamento' && o.respAprov && o.respAprov.escolha === 'nao') novoSt = 'clicancel';
@@ -22841,11 +22913,12 @@ async function osStSalvar(id, novoSt, obs) {
   if (novoSt === 'entregue' && !o.entregueEm) n.entregueEm = Date.now();
   if (await save('os', id, n)) {
     tercAvisoStatus(n, mudou ? novoSt : '');
+    if (reaprov && semAviso) { toast(`OS ${pad(o.numero)}: aguardando a ${reaprov}ª aprovação.`); return; }
     if (reaprov) { setTimeout(() => { indWaAbrir('st-orcamento', id); setTimeout(() => { const t = $('#iw-txt'); if (t && !/alteração no laudo/.test(t.value)) t.value = reaprovTxt(n, reaprov) + t.value; }, 400); }, 250); toast(`OS ${pad(o.numero)}: aguardando a ${reaprov}ª aprovação — mande o laudo atualizado com o link novo.`, 6000); return; } toast(mudou ? `OS ${pad(o.numero)}: ${osSt(n).t}.${['pronto', 'orcamento'].includes(novoSt) && !(stAvisoCfg()[novoSt] && msgDoTipo('st-' + novoSt).length) ? ' Use “Avisar cliente” para mandar no WhatsApp.' : ''}` : (nota ? 'Observação salva.' : 'Observação apagada.'));
     const baseJ = $('#modals') ? $('#modals').children.length : 0;
     let jaAvisou = false; if (mudou) try { jaAvisou = await osPrevPerguntar(id, novoSt); } catch { }
     /* 26.1: botões de situação também mandam o aviso ao cliente (Pronto, Aguardando aprovação, Devolvido…), conforme Configurações → avisos por situação */
-    if (mudou && !jaAvisou && !['aprovado', 'peca', 'execucao'].includes(novoSt)) try { if (stAvisoCfg()[novoSt] && msgDoTipo('st-' + novoSt).length) { const abre = () => indWaAbrir('st-' + novoSt, id); if (novoSt === 'entregue') setTimeout(() => { const t0 = Date.now(), iv = setInterval(() => { if (Date.now() - t0 > 300e3) return clearInterval(iv); if ($('#modals').children.length > baseJ) return; clearInterval(iv); abre(); }, 400); }, 900); else setTimeout(abre, 250); /* cancelada: a mensagem abre já; a pergunta da devolução vem depois que ela fecha (37.5) */ } } catch (e) { console.warn('aviso-situacao', e); }
+    if (mudou && !jaAvisou && !semAviso && !['aprovado', 'peca', 'execucao'].includes(novoSt)) try { if (stAvisoCfg()[novoSt] && msgDoTipo('st-' + novoSt).length) { const abre = () => indWaAbrir('st-' + novoSt, id); if (novoSt === 'entregue') setTimeout(() => { const t0 = Date.now(), iv = setInterval(() => { if (Date.now() - t0 > 300e3) return clearInterval(iv); if ($('#modals').children.length > baseJ) return; clearInterval(iv); abre(); }, 400); }, 900); else setTimeout(abre, 250); /* cancelada: a mensagem abre já; a pergunta da devolução vem depois que ela fecha (37.5) */ } } catch (e) { console.warn('aviso-situacao', e); }
     /* 37.5 (usuário): cancelou → PRIMEIRO a mensagem ao cliente (cancelamento / pronto para retirada); a pergunta “está levando agora?” vem DEPOIS que a mensagem é enviada ou fechada */
     if (mudou && OS_CANC.includes(novoSt)) { const vaiMsg = !jaAvisou && (() => { try { return !!(stAvisoCfg()[novoSt] && msgDoTipo('st-' + novoSt).length); } catch { return false; } })();
       if (!vaiMsg) setTimeout(() => { try { devolverPerguntar(id); } catch { } }, 400);
