@@ -2933,7 +2933,7 @@ function avisoSemNuvem() {
 /* Versão: APP_VER é o número que aparece para as pessoas (uma versão por dia de atualizações: 15/10 = 1 … 01/11 = 12).
    APP_BUILD sobe a cada publicação e é o que os aparelhos comparam para baixar a versão nova.
    Compatibilidade com aparelhos que ainda estão nas versões antigas (que procuram o texto "const APP_VER = número;"): const APP_VER = 99999; */
-const APP_VER = 47, APP_BUILD = 667;
+const APP_VER = 48, APP_BUILD = 668;
 /* v415: número que as pessoas veem = versão do DIA + ponto + nº da atualização do dia (ex.: 18.1, 18.2…; no dia seguinte 19.1).
    APP_BUILD continua só por dentro (os aparelhos comparam por ele para baixar a versão nova). */
 const APP_SUB = 0, APP_ROT = APP_VER + '.' + APP_SUB;
@@ -6003,6 +6003,18 @@ function pdfCoresSeguras(root) {
     if (ruim(c.textShadow)) el.style.setProperty('text-shadow', 'none', 'important');
   });
 }
+/* 48.0: nenhuma linha de texto é cortada entre duas folhas (metade das letras numa, metade na outra). Cada linha vira um item que o PDF não parte:
+   o que tem texto e é baixo (uma linha da tabela, do total, um título) fica inteiro; texto comprido (diagnóstico, observação) é separado em linhas e cada linha fica inteira — o bloco em si continua podendo passar de uma folha para a outra */
+function pdfLinhas(host) { const px = mm => mm * 96 / 25.4, baixo = px(14);
+  const temTexto = el => [...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim());
+  [...host.querySelectorAll('*')].forEach(el => { if (!temTexto(el) || el.closest('.pdf-ln, svg, table')) return; const h = el.getBoundingClientRect().height; if (!h) return;
+    if (h <= baixo) { el.classList.add('pdf-ln'); return; }
+    if (![...el.childNodes].every(n => n.nodeType === 3 || /^(BR|B|I|STRONG|EM|SMALL|SPAN|A|U)$/.test(n.nodeName))) return;
+    /* texto comprido: separa em palavras, agrupa pela linha em que cada palavra caiu e põe cada linha num bloco próprio (as quebras ficam iguais) */
+    const pal = []; [...el.childNodes].forEach(n => { if (n.nodeType === 3) { const fr = document.createDocumentFragment(); n.textContent.split(/(\s+)/).forEach(t => { if (!t) return; if (/^\s+$/.test(t)) fr.appendChild(document.createTextNode(t)); else { const s = document.createElement('span'); s.textContent = t; fr.appendChild(s); pal.push(s); } }); n.replaceWith(fr); } else pal.push(n); });
+    const linhas = []; let atual = null, topo = null; [...el.childNodes].forEach(n => { const r = n.nodeType === 1 && n.nodeName !== 'BR' ? n.getBoundingClientRect() : null; if (r && r.height && (topo === null || Math.abs(r.top - topo) > r.height * .5)) { atual = []; linhas.push(atual); topo = r.top; } (atual || (atual = (linhas.push([]), linhas[0]))).push(n); if (n.nodeName === 'BR') { topo = null; } });
+    const fr = document.createDocumentFragment(); linhas.forEach(L => { const d = document.createElement('span'); d.className = 'pdf-ln'; d.style.display = 'block'; L.forEach(n => { if (n.nodeName !== 'BR') d.appendChild(n); }); fr.appendChild(d); }); el.innerHTML = ''; el.appendChild(fr); });
+  host.querySelectorAll('table tr').forEach(tr => tr.classList.add('pdf-ln')); }
 async function htmlToPdf(css, inner, opts = {}) {
   inner = qrParaImg(inner); css = css + 'img.qr-img{display:block;image-rendering:pixelated}.lb .qr img.qr-img,.osl .oq img.qr-img,.oslr .rq img.qr-img{width:100%;height:auto}';
   await loadPDF();
@@ -6021,11 +6033,18 @@ async function htmlToPdf(css, inner, opts = {}) {
     try { await document.fonts.ready; } catch { }
     try { pdfCoresSeguras(host); } catch { }
     if (opts.roll) fmt = [opts.roll, Math.max(40, Math.ceil(host.scrollHeight * 25.4 / 96 + 2 * mg + 1))];
+    else { try { pdfLinhas(host); } catch (e) { console.warn(e); } }
+    if (!opts.roll && !opts.semEncaixe) { /* regra: se a última página ficar com menos de 20% da folha, o conteúdo é reduzido na medida para caber até a página anterior (no máximo 20% menor, para continuar legível) */
+      const altMm = (Array.isArray(fmt) ? fmt[1] : (opts.orientation === 'landscape' ? 210 : 297)) - 2 * mg, alt = () => host.scrollHeight * 25.4 / 96, pg = alt() / altMm, n = Math.ceil(pg - 1e-6), sobra = pg - (n - 1);
+      if (n >= 2 && sobra < .2) { /* o conteúdo é montado mais largo e reduzido por inteiro (como uma foto reduzida): a folha continua do mesmo tamanho e nada é cortado */
+        const W = mm2px(wmm), cx = document.createElement('div'); while (host.firstChild) cx.appendChild(host.firstChild); host.appendChild(cx); cx.style.transformOrigin = '0 0';
+        let f = (n - 1) / pg; for (let k = 0; k < 5; k++) { f = Math.max(.8, f); cx.style.width = (W / f) + 'px'; cx.style.transform = `scale(${f})`; const h2 = cx.scrollHeight * f * 25.4 / 96 / altMm; if (h2 <= n - 1 - .015 || f <= .8) break; f = f * (n - 1 - .015) / h2; }
+        host.style.height = Math.ceil(cx.scrollHeight * f) + 'px'; host.style.overflow = 'hidden'; } }
     return await window.html2pdf().set({
       margin: mg, image: { type: 'jpeg', quality: .85 },
       html2canvas: { scale: 2, useCORS: true, backgroundColor: '#fff', logging: false },
       jsPDF: { unit: 'mm', format: fmt, orientation: opts.orientation || 'portrait' },
-      pagebreak: opts.roll ? { mode: [] } : (opts.pagebreak || { mode: ['css', 'legacy'], avoid: ['tr', 'figure', '.sig', 'h3', '.pix-bloco'] } /* v17: o espaço das assinaturas (desenhadas acima da linha) fica dentro do bloco: a página não corta a assinatura */)
+      pagebreak: opts.roll ? { mode: [] } : (opts.pagebreak || { mode: ['css', 'legacy'], avoid: ['tr', 'figure', '.sig', 'h3', '.pix-bloco', '.pdf-ln'] } /* v17: o espaço das assinaturas (desenhadas acima da linha) fica dentro do bloco: a página não corta a assinatura */)
     }).from(host).outputPdf('blob');
   } finally { wrap.remove(); document.querySelectorAll('.html2pdf__overlay').forEach(o => o.remove()); }
   } finally { if (fsAntes) document.documentElement.classList.add('fs-on'); }
@@ -14756,7 +14775,7 @@ function oslCorpo(o) {
   return `<div class="osl-top"><div class="osl-bar">${field('Impressora', `<select class="osl-ctl" data-k="imp">${OSL_IMPS.map(([k, l]) => `<option value="${k}"${P.imp === k ? ' selected' : ''}>${l}</option>`).join('')}</select>`)}${bob ? field('Margem', `<select class="osl-marg-sel">${Object.entries(TH_MARG).map(([k, v]) => `<option value="${k}"${thMargK() === k ? ' selected' : ''}>${v[0]}</option>`).join('')}</select>`) : ''}
     ${bob ? field('Tamanho da mídia', `<select class="osl-ctl" data-k="tamBob"><option value="auto"${!LBL_SIZES[P.tamBob] ? ' selected' : ''}>Bobina inteira (${(PFMT[P.imp].w - 2 * PFMT[P.imp].m).toFixed(0)} mm)</option>${Object.entries(LBL_SIZES).map(([k, v]) => `<option value="${k}"${P.tamBob === k ? ' selected' : ''}>${v[2]}${v[0] > PFMT[P.imp].w - 2 * PFMT[P.imp].m ? ' (reduzida para caber)' : ''}</option>`).join('')}</select>`) : field('Tamanho da etiqueta', `<select class="osl-ctl" data-k="tam">${Object.entries(LBL_SIZES).map(([k, v]) => `<option value="${k}"${P.tam === k ? ' selected' : ''}>${v[2]}</option>`).join('')}</select>`)}${field('Qtd.', `<input class="osl-ctl" data-k="qtd" type="number" min="1" max="20" value="${Math.round(num(P.qtd) || 1)}">`)}</div></div>
     <div class="chks"><label><input type="checkbox" checked disabled>Número da OS</label>${[['telEmp', 'Telefone da empresa'], ['qr', 'QR code (para buscar a OS com a câmera)'], ['equip', 'Equipamento'], ['data', 'Datas de entrada e previsão']].map(([k, l]) => `<label><input type="checkbox" class="osl-ctl" data-k="${k}"${P[k] ? ' checked' : ''}>${l}</label>`).join('')}</div>
-    ${(() => { const g = etiqLibCfg(), lb = oslLibDe(o), aut = oslAut(o), nome = (k, l) => `<label><input type="checkbox" class="osl-lib-ck" data-k="${k}"${lb[k] ? ' checked' : ''}${g[k] || !aut ? ' disabled' : ''}>${l}${g[k] ? ' <span class="muted">(liberado em Configurações)</span>' : ''}</label>`;
+    ${(() => { const g = etiqLibCfg(), lb = oslLibDe(o), aut = oslAut(o), nome = (k, l) => `<label><input type="checkbox" class="osl-lib-ck" data-k="${k}"${lb[k] ? ' checked' : ''}${g[k] || !aut ? ' disabled' : ''}><span>${l}${g[k] ? ' <small class="muted">(liberado em Configurações)</small>' : ''}</span></label>`; /* 48.0: texto e observação num bloco só (antes viravam duas colunas e o nome ficava uma letra por linha) */
       return `<div class="osl-priv${oslLiberada(o) ? ' on' : ''}"><div class="osl-priv-h">${ic(oslLiberada(o) ? 'check' : 'lock')}<b>Dados do cliente</b><span class="muted">${aut ? 'Liberado pelo responsável para esta etiqueta. Marque o que deve sair.' : oslLiberada(o) ? 'Alguns dados já estão liberados em Configurações.' : 'Precisa da senha do responsável. Sem liberação, a etiqueta sai sem nome e telefone.'}</span></div>
       <div class="chks">${nome('cli', 'Nome do cliente')}${nome('tel', 'Telefone do cliente')}</div>${aut ? '<button type="button" class="btn sm ghost" data-act="osl-bloq">Bloquear de novo</button>' : (g.cli && g.tel) ? '' : `<button type="button" class="btn sm" data-act="osl-lib">${ic('lock')}Liberar com a senha do responsável</button>`}</div>`; })()}
     <div class="osl-prev"><style>${LABEL_CSS}${OSL_CSS}</style>${oslPrevia(o)}</div>
