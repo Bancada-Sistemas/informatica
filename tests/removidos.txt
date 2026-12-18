@@ -1,0 +1,2 @@
+# Funções ou ações removidas DE PROPÓSITO (uma por linha, com o motivo depois de #).
+# A trava tests/check_sumidos.py bloqueia a publicação se algo sumir sem estar aqui.

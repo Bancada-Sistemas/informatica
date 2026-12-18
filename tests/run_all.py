@@ -26,6 +26,7 @@ async def main():
         b = await p.chromium.launch()
         # ---------- A. arquivo e versão
         src = open(IDX, encoding='utf-8').read()
+        cs = subprocess.run([sys.executable, os.path.join(HERE, 'check_sumidos.py')], capture_output=True, text=True); ok('A0 nada apagado por engano (comparado com a versão publicada)', cs.returncode == 0, cs.stdout.strip())
         sy = subprocess.run(['node', '--check', '/dev/stdin'], input='', capture_output=True) if False else None
         m1 = re.search(r"^const APP_VER = (\d+), APP_BUILD = (\d+);", src, re.M); m2 = re.search(r"^const APP_SUB = (\d+)", src, re.M); m = m1 and m2 and (m1[1], m1[2], m2[1])
         ver = json.load(open(os.path.join(ROOT, 'versao.json'))) if os.path.exists(os.path.join(ROOT, 'versao.json')) else None
