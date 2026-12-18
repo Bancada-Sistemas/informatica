@@ -1,4 +1,6 @@
 // Ponte única da Bancada Sistemas (IA, senha mestre e agenda Google das empresas).
+// Versão 7.16 (15/12/2026): quando o Google fica em silêncio, a troca de modelo é rápida — pedido sem foto espera no máximo 15 s por modelo
+// (com foto, 35 s; antes eram 40 s em qualquer caso) e o modelo que funcionou fica guardado por 6 horas (antes, 1 hora).
 // Versão 7.15 (13/12/2026): a rota /backup devolve o endereço da pasta da cópia no Google Drive e o da cópia de hoje (pasta e arquivo),
 // para o aplicativo mostrar os links “Abrir a pasta” e “Abrir a cópia de hoje”. Só ver/abrir: nada é restaurado.
 // Versão 7.14 (12/12/2026): confere se a página achada é MESMO do produto (o título precisa trazer o modelo, ex.: SD-638D); página de outro produto
@@ -30,7 +32,7 @@
 // bloqueia mais quem já entrou antes: confere a assinatura do login (chaves públicas do Google) e se esse usuário já
 // foi aprovado pelo Firebase nos últimos 30 dias (anotado no KV AGENDA). Assim o link do PDF e a agenda continuam funcionando.
 const ORIGENS = ['https://bancada-sistemas.github.io'];
-const PONTE_VERSAO = '7.15';
+const PONTE_VERSAO = '7.16';
 /* v7.9 (27/11/2026): NAVEGADOR DA EQUIPE. Um usuário logado no aplicativo pode marcar o navegador dele como “da equipe”
    (/eq/codigo → abre /eq/m/<código> nesse navegador; a ponte grava um cookie assinado só desta ponte, por 1 ano).
    Quando um link de resposta (/r/…) é aberto nesse navegador, a página avisa “Você é da equipe — está respondendo em nome do cliente?”
@@ -82,7 +84,9 @@ async function chamarIA(env, empresa, chave, corpo) {
   if (tmp && tmp.de !== principal) tmp = null; if (tmp) auto = tmp;
   const nivel = Math.max(1, Math.min(3, +corpo.bancadaNivel || 1)); delete corpo.bancadaNivel;
   const ini = Date.now(), resta = () => IA_PRAZO_TOTAL - (Date.now() - ini);
-  const tenta = async m => { const ac = new AbortController(), to = setTimeout(() => ac.abort(), Math.max(3000, Math.min(nivel > 1 ? 75000 : IA_PRAZO_CHAMADA, resta() - 3000)));
+  /* 7.16: pedido pequeno (sem foto) espera no máximo 15 s por modelo; com foto, 35 s; pesquisa profunda (nível 2 e 3) continua com 75 s */
+  let tam = 0; try { tam = JSON.stringify(corpo).length; } catch { } const prazoModelo = nivel > 1 ? 75000 : tam < 20000 ? 15000 : 35000;
+  const tenta = async m => { const ac = new AbortController(), to = setTimeout(() => ac.abort(), Math.max(3000, Math.min(prazoModelo, resta() - 3000)));
     try {
       const gc = corpo.generationConfig || {}, rapido = gc.thinkingConfig ? corpo : { ...corpo, generationConfig: { ...gc, thinkingConfig: /gemini-2\.5/.test(m) ? { thinkingBudget: nivel === 1 ? (/pro/.test(m) ? 128 : 0) : nivel === 2 ? 4096 : -1 } : { thinkingLevel: nivel === 1 ? 'low' : 'high' } } };
       const r1 = await fetch(GEMINI + '/' + m + ':generateContent', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': chave }, body: JSON.stringify(rapido), signal: ac.signal });
@@ -90,7 +94,7 @@ async function chamarIA(env, empresa, chave, corpo) {
       const t1 = await r1.clone().text(); if (!/thinking/i.test(t1)) return r1;
       return await fetch(GEMINI + '/' + m + ':generateContent', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': chave }, body: JSON.stringify(corpo), signal: ac.signal });
     }
-    catch { return new Response(JSON.stringify({ error: { code: 504, status: 'DEADLINE_EXCEEDED', message: 'O modelo ' + m + ' demorou mais de ' + Math.round(IA_PRAZO_CHAMADA / 1000) + ' s para responder.' } }), { status: 503 }); }
+    catch { return new Response(JSON.stringify({ error: { code: 504, status: 'DEADLINE_EXCEEDED', message: 'O modelo ' + m + ' demorou mais de ' + Math.round(prazoModelo / 1000) + ' s para responder.' } }), { status: 503 }); }
     finally { clearTimeout(to); } };
   let modelo = auto ? auto.nome : principal, r = await tenta(modelo), t = await r.text();
   const sumiu = MODELO_SUMIU(r.status, t), ocupado = !sumiu && MODELO_OCUPADO(r.status, t);
@@ -100,7 +104,7 @@ async function chamarIA(env, empresa, chave, corpo) {
     if (tentados.has(m)) continue; tentados.add(m); if (tentados.size > 5 || resta() < 12000) break;
     const r2 = await tenta(m), t2 = await r2.text();
     if (MODELO_SUMIU(r2.status, t2) || MODELO_OCUPADO(r2.status, t2)) continue;
-    if (r2.ok && env.AGENDA) { try { await env.AGENDA.put(sumiu ? kk : kt, JSON.stringify({ nome: m, de: principal, em: Date.now(), motivo: sumiu ? 'desligado' : 'ocupado' }), { expirationTtl: sumiu ? 7 * 24 * 3600 : 3600 }); } catch { } }
+    if (r2.ok && env.AGENDA) { try { await env.AGENDA.put(sumiu ? kk : kt, JSON.stringify({ nome: m, de: principal, em: Date.now(), motivo: sumiu ? 'desligado' : 'ocupado' }), { expirationTtl: sumiu ? 7 * 24 * 3600 : 6 * 3600 }); } catch { } }
     return { r: r2, t: t2, modelo: m, auto: true };
   }
   return { r, t, modelo, auto: false };
