@@ -2955,10 +2955,10 @@ function avisoSemNuvem() {
 /* Versão: APP_VER é o número que aparece para as pessoas (uma versão por dia de atualizações: 15/10 = 1 … 01/11 = 12).
    APP_BUILD sobe a cada publicação e é o que os aparelhos comparam para baixar a versão nova.
    Compatibilidade com aparelhos que ainda estão nas versões antigas (que procuram o texto "const APP_VER = número;"): const APP_VER = 99999; */
-const APP_VER = 49, APP_BUILD = 677;
+const APP_VER = 49, APP_BUILD = 678;
 /* v415: número que as pessoas veem = versão do DIA + ponto + nº da atualização do dia (ex.: 18.1, 18.2…; no dia seguinte 19.1).
    APP_BUILD continua só por dentro (os aparelhos comparam por ele para baixar a versão nova). */
-const APP_SUB = 1, APP_ROT = APP_VER + '.' + APP_SUB;
+const APP_SUB = 2, APP_ROT = APP_VER + '.' + APP_SUB;
 /* 39.15: regra do aplicativo — ao entrar num campo de texto ou número, o cursor vai para o FIM do que já está escrito (depois do último caractere), e não no começo nem selecionando tudo */
 document.addEventListener('focusin', e => { const t = e.target; if (!t || !t.matches || !t.matches('input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=button]):not([type=submit]):not([type=date]):not([type=hidden]):not([type=range]):not([type=color]):not([type=time]), textarea')) return;
   setTimeout(() => { if (document.activeElement !== t) return; try { const n = (t.value || '').length; t.setSelectionRange(n, n); } catch { } }, 0); }, true);
@@ -4595,6 +4595,7 @@ const FE_ACT = {
         if (novo) { n.assetId = novo; delete n.data; } else { n.data = cv.toDataURL('image/jpeg', .7); delete n.assetId; }
         if (!(await save('fotos', f.id, n))) return false;
         if (f.assetId && f.assetId !== novo && ASSETS) { try { await ASSETS.delete(f.assetId); } catch { } }
+        setTimeout(() => { try { fvRefaz(); } catch { } }, 300); /* 49.2: a janela de fotos da OS mostra a foto ajustada */
         return true;
       },
       onDelete: async () => { if (!pode('os')) { toast('Seu nível de acesso não permite apagar fotos.'); return false; } if (!(await del('fotos', f.id))) return false; if (f.assetId && ASSETS) { try { await ASSETS.delete(f.assetId); } catch { } } toast('Foto apagada.'); return true; }
@@ -4636,7 +4637,7 @@ document.addEventListener('click', e => {
     const [col, id] = ref.dataset.fotoRef.split(':'), x = get(col, id);
     if (col === 'produtos' && x && !ref.dataset.editar && ref.closest('[data-act="cart-add"]') && prodFotos(x).length) { fotosTelaCheia(prodFotos(x)); return; } /* 46.3: na lista de Vendas, a foto abre em tela cheia */
     if (col === 'produtos' && x && !ref.dataset.editar) { prodFotoView(id); return; }
-    if (col === 'clientes' && x && x.foto && !ref.dataset.editar) { openModal(x.nome, `<div class="pfv"><div class="pfv-img"><img src="${esc(x.foto)}" alt="${esc(x.nome)}"></div><div class="pfv-tx"><h3>${esc(x.nome)}</h3><dl>${[[docRot(x.doc, x.tipo), x.doc], ['Telefone', x.telefone], ['Endereço', endCliente(x)]].filter(r => r[1]).map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl></div></div>`, `<button type="button" class="btn" data-act="close">Fechar</button><button type="button" class="btn primary" data-act="pfv-cli" data-id="${x.id}">Abrir cadastro</button>`, { wide: true }); return; }
+    if (col === 'clientes' && x && x.foto && !ref.dataset.editar) { openModal(x.nome, `<div class="pfv"><div class="pfv-img"><img src="${esc(x.foto)}" alt="${esc(x.nome)}"></div><div class="pfv-tx"><h3>${esc(x.nome)}</h3><dl>${[[docRot(x.doc, x.tipo), x.doc], ['Telefone', x.telefone], ['Endereço', endCliente(x)]].filter(r => r[1]).map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl></div></div>`, `<button type="button" class="btn danger" data-act="cli-foto-del" data-id="${x.id}" style="margin-right:auto">Excluir foto</button><button type="button" class="btn" data-act="cli-foto-aj" data-id="${x.id}">${ic('edit')}Ajustar foto</button><button type="button" class="btn" data-act="close">Fechar</button><button type="button" class="btn primary" data-act="pfv-cli" data-id="${x.id}">Abrir cadastro</button>`, { wide: true }); return; }
     if (!x || !x.foto) return;
     fotoEditor(x.foto, { titulo: 'Foto — ' + x.nome, max: 480, prop: 1, saida: { w: 480, h: 480 }, trocar: true, onSave: async cv => {
       if (!pode(col)) { toast(`Seu nível de acesso (${nivelNome(meuPapel())}) não permite alterar esta foto.`); return false; }
@@ -4799,7 +4800,7 @@ function prodForm(id, preset = {}) {
       <p class="muted" style="font-size:.82rem;grid-column:1/-1;margin:0">Escolha uma forma. Percentual: o valor base é descontado em partes iguais todo mês do prazo, até fechar o percentual. Vida útil: o valor base é descontado em partes iguais por todos os meses da vida útil. Nas duas formas, o desconto acontece mesmo com o item parado.</p>
       ${p.tipo === 'aluguel' && !deprRegra(p) ? `<div class="banner warn" style="grid-column:1/-1">Sem depreciação definida: este item não desconta desgaste no resultado. Preencha a forma, o valor base e o início.</div>` : ''}
     </div><p class="muted" style="font-size:.82rem">O valor de reposição entra no contrato como valor a ser pago em caso de perda, roubo ou dano sem conserto.</p></fieldset></div></div>`,
-    `${id ? `<button type="button" class="btn danger" data-act="prod-del" data-id="${id}" style="margin-right:auto">Excluir</button><button type="button" class="btn" data-act="aj-abrir" data-id="${id}" title="Ajustar o estoque deste produto (contagem, perda, quebra)">Ajustar estoque</button>${(p.tamanhos || []).length ? `<button type="button" class="btn" data-act="frac-abrir" data-id="${id}" title="Fracionar em tamanhos menores (ex.: galão em garrafas)">Fracionar</button>` : ''}${p.tipo === 'produto' ? `<button type="button" class="btn" data-act="compras" data-prod="${id}" title="Compras deste produto">${ic('tag')}Compras</button>` : ''}<button type="button" class="btn" data-act="prod-dup" data-id="${id}" title="Cria outro item igual a este, com todas as características e fotos; o nome ganha “(cópia)”">${ic('copy')}Duplicar</button><button type="button" class="btn" data-act="uni-esc" data-id="${id}" title="Este produto está cadastrado duas vezes? Compara os dois e junta num só (estoque somado; vendas, OS e orçamentos passam para o que fica)">⧉ Unificar com outro</button><button type="button" class="btn" data-act="prod-ficha" data-id="${id}" title="Imprime a ficha deste item (A4, 80 mm ou 58 mm)">${ic('print')}Imprimir</button><button type="button" class="btn" data-act="prod-etq" data-id="${id}" title="Imprime a etiqueta só deste item, com ou sem preço">${ic('print')}Etiqueta</button>` : ''}<button type="button" class="btn" data-act="close">Cancelar</button><button class="btn primary" type="submit">Salvar</button>`, { form: 'produto', id: id || '' });
+    `${id ? `<button type="button" class="btn danger" data-act="prod-del" data-id="${id}" style="margin-right:auto">Excluir</button><button type="button" class="btn" data-act="aj-abrir" data-id="${id}" title="Ajustar o estoque deste produto (contagem, perda, quebra)">Ajustar estoque</button>${(p.tamanhos || []).length ? `<button type="button" class="btn" data-act="frac-abrir" data-id="${id}" title="Fracionar em tamanhos menores (ex.: galão em garrafas)">Fracionar</button>` : ''}${p.tipo === 'produto' ? `<button type="button" class="btn" data-act="compras" data-prod="${id}" title="Compras deste produto">${ic('tag')}Compras</button>` : ''}<button type="button" class="btn" data-act="prod-dup" data-id="${id}" title="Cria outro item igual a este, com todas as características e fotos; o nome ganha “(cópia)”">${ic('copy')}Duplicar</button><button type="button" class="btn" data-act="uni-esc" data-id="${id}" title="Este produto está cadastrado duas vezes? Compara os dois e junta num só (estoque somado; vendas, OS e orçamentos passam para o que fica)">⧉ Unificar com outro</button><button type="button" class="btn" data-act="prod-ficha" data-id="${id}" title="Imprime a ficha deste item (A4, 80 mm ou 58 mm)">${ic('print')}Imprimir</button><button type="button" class="btn" data-act="prod-etq" data-id="${id}" title="Etiqueta de venda deste item: preço e código de barras (a de patrimônio é a Etiqueta PAT)">${ic('print')}Etiqueta de venda</button>` : ''}<button type="button" class="btn" data-act="close">Cancelar</button><button class="btn primary" type="submit">Salvar</button>`, { form: 'produto', id: id || '' });
   prodTipoShow(p.tipo); compRecalc(); medDesenha(); perfilAplicar(); pfRe(); fracDesenha();
 }
 function prodTipoShow(t) { document.querySelectorAll('#modals [data-show]').forEach(el => el.hidden = !el.dataset.show.split(' ').includes(t)); }
@@ -5959,7 +5960,7 @@ ${o.share ? '' : "window.addEventListener('afterprint',function(){setTimeout(fun
 
 async function imprimirPdf(el, job) {
   if (!DL) { toast('Este aparelho não permite baixar arquivos daqui.'); return; }
-  if (M.et && job.title === 'Etiquetas') { ACT['et-dl'](el); return; }
+  if (M.et && job.title === 'Etiquetas de venda') { ACT['et-dl'](el); return; }
   const t0 = el.innerHTML; el.disabled = true; el.textContent = 'Gerando PDF…';
   try {
     let pdf = null;
@@ -8068,12 +8069,13 @@ function fvLeg(f) { return [ETAPAS[f.etapa] || 'Foto', f.legenda || '', f.at ? t
 function fotosVer(osId, i) { const L = fotosDe(osId); if (!L.length) return toast('Esta OS não tem fotos.'); const o = get('os', osId);
   FV = { osId, i: Math.max(0, Math.min(L.length - 1, i || 0)), z: 1, x: 0, y: 0 };
   openModal(`Fotos · OS ${pad(o.numero)}`, `<div class="fv"><div class="fv-palco" id="fv-palco"><img id="fv-img" alt="" draggable="false"><button type="button" class="fv-nav fv-ant" data-act="fv-ir" data-d="-1" aria-label="Foto anterior">‹</button><button type="button" class="fv-nav fv-prox" data-act="fv-ir" data-d="1" aria-label="Próxima foto">›</button><div class="fv-zoom"><button type="button" data-act="fv-z" data-d="-1" aria-label="Diminuir">−</button><button type="button" data-act="fv-z" data-d="0" id="fv-zv" aria-label="Tamanho normal">100%</button><button type="button" data-act="fv-z" data-d="1" aria-label="Ampliar">+</button></div><div class="fv-info"><b id="fv-n"></b> <span id="fv-leg"></span></div></div><div class="fv-tira" id="fv-tira">${L.map((f, k) => `<button type="button" data-act="fv-pular" data-i="${k}"><img src="${esc(fotoSrc(f))}" alt="" loading="lazy"></button>`).join('')}</div></div>`,
-    `<button type="button" class="btn" data-act="close">Fechar</button><button type="button" class="btn" data-act="fotos-imp" data-id="${osId}" data-todas="1">${ic('print')}Imprimir todas</button><button type="button" class="btn" data-act="fotos-env" data-id="${osId}" data-todas="1">${ic('send')}Enviar todas</button><button type="button" class="btn ul-fixo" data-act="fv-imp1">${ic('print')}Imprimir esta</button><button type="button" class="btn primary ul-fixo" data-act="fv-env1">${ic('send')}Enviar esta</button>`, { wide: true });
+    `<button type="button" class="btn" data-act="close">Fechar</button><button type="button" class="btn" data-act="fotos-imp" data-id="${osId}" data-todas="1">${ic('print')}Imprimir todas</button><button type="button" class="btn" data-act="fotos-env" data-id="${osId}" data-todas="1">${ic('send')}Enviar todas</button><button type="button" class="btn danger" data-act="fv-excluir">Excluir esta</button><button type="button" class="btn" data-act="fv-ajustar">${ic('edit')}Ajustar esta</button><button type="button" class="btn ul-fixo" data-act="fv-imp1">${ic('print')}Imprimir esta</button><button type="button" class="btn primary ul-fixo" data-act="fv-env1">${ic('send')}Enviar esta</button>`, { wide: true });
   const sh = document.querySelector('#modals .ov:last-child .sheet'); if (sh) sh.classList.add('fv-sheet'); fvMostra(); }
 function fvMostra() { if (!FV) return; const L = fotosDe(FV.osId), f = L[FV.i]; if (!f) return; const im = $('#fv-img'); if (!im) return; FV.z = 1; FV.x = 0; FV.y = 0; im.src = fotoSrc(f); fvAplica();
   $('#fv-n').textContent = `${FV.i + 1} de ${L.length}`; $('#fv-leg').textContent = fvLeg(f);
   document.querySelectorAll('#fv-tira button').forEach((b, k) => b.classList.toggle('on', k === FV.i)); document.querySelector('#fv-tira button.on')?.scrollIntoView({ block: 'nearest', inline: 'center' });
   const a = document.querySelector('.fv-ant'), p = document.querySelector('.fv-prox'); if (a) a.hidden = FV.i === 0; if (p) p.hidden = FV.i === L.length - 1; }
+function fvTelaCheia() { if (!FV) return; const L = fotosDe(FV.osId); if (L.length) fotosTelaCheia(L.map(fotoSrc), FV.i); }
 function fvAplica() { const im = $('#fv-img'); if (!im || !FV) return; if (FV.z <= 1) { FV.z = Math.max(1, FV.z); FV.x = 0; FV.y = 0; } im.style.transform = `translate(${FV.x}px, ${FV.y}px) scale(${FV.z})`; im.style.cursor = FV.z > 1 ? 'grab' : 'zoom-in'; const zv = $('#fv-zv'); if (zv) zv.textContent = Math.round(FV.z * 100) + '%'; }
 ACT['fotos-ver'] = el => fotosVer(el.dataset.id, +(el.dataset.i || 0));
 ACT['fv-ir'] = el => { if (!FV) return; const n = fotosDe(FV.osId).length, j = FV.i + Number(el.dataset.d); if (j < 0 || j >= n) return; FV.i = j; fvMostra(); };
@@ -8090,8 +8092,14 @@ function fotosImprimir(L) { if (!L.length) return; const o = get('os', L[0].osId
   abrirJanela({ title: `Fotos OS ${o ? pad(o.numero) : ''}`, body, css: '.fv-doc{padding:18px;max-width:820px;margin:0 auto}.fv-g{display:grid;grid-template-columns:1fr 1fr;gap:12px}.fv-g.um{grid-template-columns:1fr}.fv-g figure{margin:0;break-inside:avoid}.fv-g img{width:100%;max-height:120mm;object-fit:contain;border:1px solid #ccc;border-radius:6px;background:#f6f6f6}.fv-g.um img{max-height:230mm}.fv-g figcaption{font-size:12px;color:#444;margin-top:4px}', fmt: S.pfmt }); }
 ACT['fotos-imp'] = el => fotosImprimir(fotosDe(el.dataset.id));
 ACT['fotos-env'] = el => fotosEnviar(fotosDe(el.dataset.id));
+/* 49.2 PADRÃO DE FOTO (usuário): a janela da foto tem ajustar (editor: cortar, girar, clarear, etapa e legenda) e excluir (pede confirmação) — da foto que está na tela */
+ACT['fv-ajustar'] = () => { if (!FV) return; const f = fotosDe(FV.osId)[FV.i]; if (f) ACT['foto-edit']({ dataset: { id: f.id } }); };
+ACT['fv-excluir'] = () => { if (!FV) return; const f = fotosDe(FV.osId)[FV.i]; if (f) ACT['foto-x']({ dataset: { id: f.id } }); };
+/* depois de ajustar ou excluir, a janela mostra a foto certa (ou fecha, se não sobrou nenhuma) */
+function fvRefaz() { if (!FV || !$('#fv-palco')) return; const n = fotosDe(FV.osId).length; if (!n) { const ov = $('#fv-palco').closest('.ov'); FV = null; try { closeModal(ov); } catch { closeModal(); } return; } FV.i = Math.min(FV.i, n - 1); const t = $('#fv-tira'); if (t) t.innerHTML = fotosDe(FV.osId).map((f, k) => `<button type="button" data-act="fv-pular" data-i="${k}"><img src="${esc(fotoSrc(f))}" alt="" loading="lazy"></button>`).join(''); fvMostra(); }
 ACT['fv-imp1'] = () => { if (!FV) return; const f = fotosDe(FV.osId)[FV.i]; if (f) fotosImprimir([f]); };
 ACT['fv-env1'] = () => { if (!FV) return; const f = fotosDe(FV.osId)[FV.i]; if (f) fotosEnviar([f]); };
+setTimeout(() => { try { ACT_PERM['fv-ajustar'] = 'os'; ACT_PERM['fv-excluir'] = 'os'; Object.assign(AJUDA, { 'fv-ajustar': 'Ajusta a foto que está na tela: cortar, girar, clarear, etapa e legenda.', 'fv-excluir': 'Apaga a foto que está na tela (pede confirmação).' }); } catch { } }, 0);
 setTimeout(() => { try { ['fotos-ver', 'fv-ir', 'fv-pular', 'fv-z', 'fotos-imp', 'fotos-env', 'fv-imp1', 'fv-env1'].forEach(k => ACT_PERM[k] = ''); } catch { } }, 0);
 /* gestos: tocar amplia/volta, pinça amplia, arrastar move (ampliada) ou passa de foto (normal), rodinha amplia, setas do teclado passam */
 (() => { const P = new Map(); let ini = null, pin = null, moveu = false;
@@ -8102,7 +8110,9 @@ setTimeout(() => { try { ['fotos-ver', 'fv-ir', 'fv-pular', 'fv-z', 'fotos-imp',
     if (ini) { const dx = e.clientX - ini.x, dy = e.clientY - ini.y; if (Math.abs(dx) + Math.abs(dy) > 6) moveu = true; if (FV.z > 1) { FV.x = ini.fx + dx; FV.y = ini.fy + dy; fvAplica(); } else { const im = $('#fv-img'); if (im) im.style.transform = `translateX(${dx}px)`; } } });
   const fim = e => { if (!FV || !P.has(e.pointerId)) return; P.delete(e.pointerId); if (P.size < 2) pin = null; if (!ini || P.size) return; const dx = e.clientX - ini.x, dt = Date.now() - ini.t;
     if (FV.z <= 1 && moveu && Math.abs(dx) > 50) { const n = fotosDe(FV.osId).length, j = FV.i + (dx < 0 ? 1 : -1); if (j >= 0 && j < n) { FV.i = j; fvMostra(); } else fvAplica(); }
-    else if (!moveu && dt < 400) { FV.z = FV.z > 1 ? 1 : 2.5; fvAplica(); } else if (FV.z <= 1) fvAplica(); ini = null; };
+    /* 49.2 (usuário: o padrão de foto do aplicativo é o do produto — tocar na foto maximiza; setas passam; Esc sai): tocar na foto da OS abre em tela cheia.
+       Pinça, rodinha do mouse e os botões − 100% + continuam ampliando */
+    else if (!moveu && dt < 400) { if (FV.z > 1) { FV.z = 1; fvAplica(); } else fvTelaCheia(); } else if (FV.z <= 1) fvAplica(); ini = null; };
   document.addEventListener('pointerup', fim); document.addEventListener('pointercancel', fim);
   document.addEventListener('wheel', e => { if (!FV || !e.target.closest || !e.target.closest('#fv-palco')) return; e.preventDefault(); FV.z = Math.max(1, Math.min(6, FV.z * (e.deltaY < 0 ? 1.15 : 1 / 1.15))); fvAplica(); }, { passive: false });
   document.addEventListener('keydown', e => { if (!FV || !$('#fv-palco') || /INPUT|TEXTAREA/.test((document.activeElement || {}).tagName || '')) return; if (e.key === 'ArrowRight') { ACT['fv-ir']({ dataset: { d: 1 } }); e.preventDefault(); } else if (e.key === 'ArrowLeft') { ACT['fv-ir']({ dataset: { d: -1 } }); e.preventDefault(); } }); })();
@@ -8985,7 +8995,7 @@ Object.assign(ACT, {
   },
   /* 26.2: o × da foto já enviada pergunta antes de apagar */
   'foto-x': el => { const f = get('fotos', el.dataset.id); if (!f) return; openModal('Apagar esta foto?', `<img class="big-photo" src="${esc(fotoSrc(f))}" alt="" style="max-height:45vh;object-fit:contain"><p class="muted" style="font-size:.85rem">${esc(ETAPAS[f.etapa] || 'Foto')}${f.legenda ? ' · ' + esc(f.legenda) : ''} · ${tsBR(f.at)}. Ela sai da OS e dos documentos.</p>`, `<button type="button" class="btn" data-act="close">Cancelar</button><button type="button" class="btn danger ul-fixo" data-act="foto-del-ok" data-id="${f.id}">Apagar foto</button>`); },
-  'foto-del-ok': async el => { const f = get('fotos', el.dataset.id); if (!f) return closeModal(); if (await del('fotos', f.id)) { if (f.assetId && ASSETS) { try { await ASSETS.delete(f.assetId); } catch { } } closeModal(); toast('Foto apagada.'); } },
+  'foto-del-ok': async el => { const f = get('fotos', el.dataset.id); if (!f) return closeModal(); if (await del('fotos', f.id)) { if (f.assetId && ASSETS) { try { await ASSETS.delete(f.assetId); } catch { } } closeModal(); toast('Foto apagada.'); try { fvRefaz(); } catch { } } },
   'foto-del': el => arm(el, 'Confirmar: apagar foto', async () => {
     const f = get('fotos', el.dataset.id); if (!f) return;
     if (await del('fotos', f.id)) { if (f.assetId && ASSETS) { try { await ASSETS.delete(f.assetId); } catch { } } closeModal(); toast('Foto apagada.'); }
@@ -9790,7 +9800,7 @@ function etiquetasForm() {
   try { const aj = JSON.parse(lsGet('bancada-etaj') || '[0,0]'); M.et.ajx = num(aj[0]); M.et.ajy = num(aj[1]); } catch { }
   try { M.et.campos = JSON.parse(lsGet('bancada-etcampos') || 'null') || { cor: true, cap: true, compat: false, marca: false, val: false }; } catch { M.et.campos = { cor: true, cap: true }; }
   M.job = () => etJob();
-  openModal('Etiquetas de produtos', `
+  openModal('Etiquetas de venda (preço e código)', `
     <div class="toolbar"><div class="search">${ic('search')}<input id="et-q" placeholder="Buscar produto ou código" autocomplete="off"></div><div class="seg et-estf" role="group" aria-label="Estoque">${[['', 'Todos'], ['com', 'Com estoque'], ['sem', 'Sem estoque']].map(([k, l]) => `<button type="button" class="btn sm${(M.et.estF || '') === k ? ' primary' : ''}" data-act="et-estf" data-v="${k}" aria-pressed="${(M.et.estF || '') === k}">${l}</button>`).join('')}</div><button type="button" class="btn sm" data-act="et-todos" id="et-todos-b">Marcar todos</button><button type="button" class="btn sm ghost" data-act="et-estoque" title="Uma etiqueta por unidade em estoque">Qtd. = estoque</button></div>
 <div class="et-list" id="et-list">${etList()}</div>
     <div id="et-gerar-w" class="banner" hidden><span class="grow"><b id="et-gerar-n">0</b> produto(s) selecionado(s) não têm código. Gere um código interno para eles.</span><button type="button" class="btn sm primary" data-act="et-gerar">Gerar códigos</button></div>
@@ -9910,7 +9920,7 @@ function etLayoutCss(layout) {
 }
 function etJob() {
   const L = etLayoutCss(M.et.layout);
-  return { title: 'Etiquetas', html: etSheet(etLabelsArr(), M.et.layout), css: LABEL_CSS + L.css, pageCss: L.pageCss, pgCss: L.pgCss, fmt: 'a4' };
+  return { title: 'Etiquetas de venda', html: etSheet(etLabelsArr(), M.et.layout), css: LABEL_CSS + L.css, pageCss: L.pageCss, pgCss: L.pgCss, fmt: 'a4' };
 }
 function etFile() {
   const o = M.et, [w, h] = LBL_SIZES[o.tam], labels = etSelecionados().flatMap(([p, q]) => Array(q).fill(p).map(labelHTML)).join('');
@@ -13592,7 +13602,7 @@ async function btConectar(imp, escolher) {
 }
 /* envia em pacotes pequenos (o tamanho que a impressora aguenta), repetindo o pacote se o Bluetooth falhar por um instante */
 async function btEnviar(ch, bytes, imp, prog) {
-  bytes = btComLimpeza(bytes);
+  bytes = btComLimpeza(bytes); BT_ULT_N = bytes.length;
   const tam = Math.max(20, Math.min(512, +(imp && imp.pacote) || 20)), semResp = !!ch.properties.writeWithoutResponse;
   for (let i = 0, n = 0; i < bytes.length; i += tam, n++) {
     if (BT_CANCEL) { try { const cb = btCancelBytes(); for (let k = 0; k < cb.length; k += tam) { const q = cb.slice(k, k + tam); if (semResp) await ch.writeValueWithoutResponse(q); else await ch.writeValue(q); } } catch { } throw Object.assign(new Error('cancelado'), { code: 'cancelado' }); }
@@ -13653,7 +13663,7 @@ const BT_LIMPA = 1800;
 function btComLimpeza(b) { const o = new Uint8Array(BT_LIMPA + 2 + b.length); o.set([0x1b, 0x40], BT_LIMPA); o.set(b, BT_LIMPA + 2); return o; }
 const btCancelBytes = () => { const o = new Uint8Array(BT_LIMPA + 4); o.set([0x1b, 0x40, 0x0a, 0x0a], BT_LIMPA); return o; };
 async function btEnviarSerial(imp, bytes, prog) {
-  bytes = btComLimpeza(bytes);
+  bytes = btComLimpeza(bytes); BT_ULT_N = bytes.length;
   let ultimo = null;
   for (let tent = 0; tent < 5; tent++) {
     if (tent) { btEnvioMsg(`Reconectando à impressora (tentativa ${tent + 1} de 5)… Confira se ela está ligada.`); await btEspera(1000 + tent * 1000); if (BT_CANCEL) throw Object.assign(new Error('cancelado'), { code: 'cancelado' }); }
@@ -13806,7 +13816,13 @@ function btErroConexao(e) {
     `<button type="button" class="btn" data-act="close">Fechar</button>`);
 }
 /* imprime no padrão (ou abre o cadastro, se não houver impressora); se a conexão cair com pacotes grandes, passa para “Segura” e tenta de novo */
-let BT_OCUP = 0, BT_FIM = 0;
+let BT_OCUP = 0, BT_FIM = 0, BT_ULT_N = 0, BT_LIB_T = 0;
+/* 49.2 (usuário: “imprimi 6 vezes pelo computador e todas saíram; fui para o celular e ele não conseguiu comunicação, tentou 5 vezes”):
+   a impressora térmica aceita UMA ligação Bluetooth por vez, e o aparelho que imprimia ficava com a ligação aberta enquanto o Bancada estivesse aberto — o outro aparelho não conseguia ligar.
+   Agora, depois de cada impressão, a ligação é solta sozinha, depois do tempo de a impressora receber tudo (3 s + o tamanho do documento a ~8 KB/s, no máximo 90 s).
+   Se outra impressão começar antes, neste aparelho, ela reaproveita a ligação. Vale para todas as impressões Bluetooth (OS, recibo, etiqueta, relatório, teste). */
+function btLiberarDepois() { clearTimeout(BT_LIB_T); const ms = Math.min(90000, 3000 + Math.round((BT_ULT_N || 0) / 8));
+  BT_LIB_T = setTimeout(async () => { if (BT_OCUP) return; try { if (BT.dev && BT.dev.gatt && BT.dev.gatt.connected) BT.dev.gatt.disconnect(); } catch { } BT.ch = null; try { if (SER.port) await serialFechar(); } catch { } }, ms); }
 /* 49.0 (usuário: “a 1ª etiqueta saiu pelo Bluetooth; na 2ª disse carregado e enviado, mas não imprimiu — tive que fechar, abrir e reiniciar a impressora”):
    a conexão da impressão anterior era reaproveitada sem saber se ainda estava viva; o Bluetooth aceitava os dados (sem confirmação de entrega) e eles se perdiam.
    Agora TODA impressão Bluetooth (OS, recibo, etiqueta, relatório, teste — todas passam por aqui) abre uma conexão nova, como fechar e abrir de novo.
@@ -13819,10 +13835,10 @@ async function btRenovar() {
 async function btImprimir(job, escolher, impId) {
   if (!job) { toast('Abra um documento para imprimir.'); return; }
   if (BT_OCUP && Date.now() - BT_OCUP < 120000) { toast('Já tem uma impressão em andamento. Espere terminar ou toque em Cancelar impressão.'); return; }
-  BT_OCUP = Date.now();
+  BT_OCUP = Date.now(); clearTimeout(BT_LIB_T);
   /* 49.1: volta ao jeito que funcionava (reaproveita a ligação aberta). Na 49.0 cada impressão abria uma ligação nova (btRenovar), o que não resolveu a falha no notebook
      (porta COM do Windows) e mudava o caminho que imprimia várias vezes seguidas no celular. btRenovar fica guardada, sem uso, até a causa do notebook ser confirmada */
-  try { return await btImprimir0(job, escolher, impId); } finally { BT_OCUP = 0; BT_FIM = Date.now(); try { window.focus(); } catch { } }
+  try { return await btImprimir0(job, escolher, impId); } finally { BT_OCUP = 0; BT_FIM = Date.now(); btLiberarDepois(); try { window.focus(); } catch { } }
 }
 async function btImprimir0(job, escolher, impId) {
   let imp = (impId && btImps().find(x => x.id === impId)) || btImpPadrao();
@@ -13857,7 +13873,7 @@ async function btImprimir0(job, escolher, impId) {
 }
 /* página de teste: régua da largura, acentos e (no modo imagem) um bloco de imagem */
 async function btTeste(id) {
-  const imp = btImps().find(x => x.id === id); if (!imp) return;
+  const imp = btImps().find(x => x.id === id); if (!imp) return; clearTimeout(BT_LIB_T);
   let con = null; if ((imp.via || 'ble') === 'ble') { try { con = await btConectar(imp); } catch (e) { if (e && e.name === 'NotFoundError') return; btErroConexao(e); return; }
   if (con.dev.id !== imp.id) btImpAtual(imp.id, { id: con.dev.id }); }
   const cols = imp.papel === 't58' ? 32 : 48, C = btCfg();
@@ -13866,7 +13882,7 @@ async function btTeste(id) {
   if (imp.modo !== 'texto') { try { const bm = await btBitmap('<div class="doc"><p style="text-align:center;font-size:22px;font-weight:700;border:3px solid #000;padding:8px;margin:4px 0">IMAGEM OK</p></div>', '', imp.papel === 't58' ? C.dots58 : C.dots80); out.push(...btImagemCmd(bm, imp)); } catch { } }
   out.push(...btQuebraPal('Tudo legível? Então a comunicação está perfeita.', cols).flatMap(t => [...btCod(t, BT_CP[imp.acentos] || BT_CP.cp850), 0x0a]), ...btFim(C, imp));
   toast('Enviando o teste…'); const t0 = Date.now();
-  try { if (con) await btEnviar(con.ch, new Uint8Array(out), imp); else await btEnviarVia(imp, new Uint8Array(out)); BT_FIM = Date.now(); }
+  try { if (con) await btEnviar(con.ch, new Uint8Array(out), imp); else await btEnviarVia(imp, new Uint8Array(out)); BT_FIM = Date.now(); btLiberarDepois(); }
   catch (e) { BT.ch = null; if (e && e.usb) { btErroConexao(e); return; } toast('O teste foi interrompido. Escolha a velocidade “Segura” e tente de novo.', 6000); return; }
   const seg = Math.max(1, Math.round((Date.now() - t0) / 1000));
   openModal('Como saiu o teste?', `<p>O teste foi enviado para <b>${esc(imp.nome || 'a impressora')}</b> em ${seg} s.</p>
@@ -17343,7 +17359,7 @@ ACT['pat-etq-ok'] = () => { const E = M.patEtq; if (!E) return; const [, W, H] =
     const st = u.serie ? 'Série ' + u.serie : '', fsS = st ? Math.max(5, Math.min(fsS0, livre / (st.length * 0.205))) : fsS0;
     return `<div class="pl"><div class="pn">${esc(l1)}</div>${l2 ? `<div class="pm">${esc(l2)}</div>` : ''}${st ? `<div class="ps" style="font-size:${fsS.toFixed(1)}pt">${esc(st)}</div>` : ''}<div class="pp">${esc(u.pat)}</div><div class="pq">${qrSVG(u.pat)}</div></div>`; }).join('');
   const css = `@page{size:${a4 ? 'A4' : W + 'mm ' + H + 'mm'};margin:${a4 ? '8mm' : '0'}}body{margin:0;font-family:Arial,Helvetica,sans-serif}.pg{display:${a4 ? 'grid;grid-template-columns:repeat(3,70mm)' : 'block'}}.pl{width:${W}mm;height:${H}mm;box-sizing:border-box;padding:${a4 ? 3 : 2}mm;display:grid;grid-template-columns:1fr ${qr}mm;grid-template-rows:auto auto auto 1fr;column-gap:1.5mm;${a4 ? 'border:.2mm dashed #bbb;' : 'page-break-after:always;break-after:page;'}overflow:hidden}.pn{font-size:${H < 35 ? 7.5 : 9}pt;font-weight:700;grid-column:1;overflow:hidden}.pm{font-size:${H < 35 ? 7 : 8.5}pt;font-weight:600;grid-column:1;overflow:hidden}.ps{font-size:${H < 35 ? 6.5 : 7.5}pt;grid-column:1;white-space:nowrap;overflow:hidden}.pp{font-size:${H < 35 ? 11 : 14}pt;font-weight:800;grid-column:1;align-self:end;font-family:monospace}.pq{grid-column:2;grid-row:1/5;align-self:center}.pq svg{width:${qr}mm;height:${qr}mm;display:block}`;
-  closeModal(); previewRel('Etiquetas PAT', `<div class="pg">${cells}</div>`, css + `@media screen{.etq-prev.etq-1c .pg{display:block!important}.etq-prev.etq-1c .pl{margin:0 auto 3mm}.etq-prev .pl{background:#fff;outline:.3mm dashed #7a8a85;outline-offset:0}}` /* 49.1 (usuário: “a etiqueta aparece numa área toda cinza, não marca a área de impressão”): na prévia cada etiqueta tem fundo branco e o contorno do tamanho dela; não sai na impressão */, 'etiquetas_patrimonio.pdf');
+  closeModal(); previewRel('Etiquetas PAT', `<div class="pg">${cells}</div>`, css + `@media screen{.etq-prev.etq-1c .pg{display:block!important}.etq-prev.etq-1c .pl{margin:0 auto 3mm}.etq-prev .pl{background:#fff;outline:.35mm dashed #555;outline-offset:0}}` /* 49.1 (usuário: “a etiqueta aparece numa área toda cinza, não marca a área de impressão”): na prévia cada etiqueta tem fundo branco e o contorno do tamanho dela; não sai na impressão */, 'etiquetas_patrimonio.pdf');
   /* 48.8 (usuário: “a etiqueta ficou muito pequena para ver no celular ou tablet deitado”): na tela, o papel da prévia fica do tamanho da etiqueta (uma por linha em tela estreita) e a prévia amplia para ocupar a largura; a impressão continua igual */
   try { const pv = [...document.querySelectorAll('#modals .prev-paper')].pop(); if (pv) { const umaCol = !a4 || innerWidth < 900; pv.classList.add('etq-prev'); if (umaCol) pv.classList.add('etq-1c'); if (a4) pv.style.setProperty('background', '#fff', 'important'); /* 49.1: na folha A4 o papel fica branco (era transparente e tudo parecia cinza) */ const lw = ((umaCol ? W : 210) + 10) + 'mm'; ['width', 'max-width', 'min-width'].forEach(k => pv.style.setProperty(k, lw, 'important')); setTimeout(() => { try { ajustarPrevias(); } catch { } }, 30); } } catch { } };
 ACT['pat-etq-item'] = el => { const p = get('produtos', el.dataset.id); if (!p) return; patEtqAbrir((p.patrimonio || []).map(u => ({ p, u })), 'Etiquetas PAT · ' + p.nome); };
@@ -23867,6 +23883,15 @@ function pfvTela(box) {
   document.addEventListener('fullscreenchange', function f() { if (!document.fullscreenElement) { document.removeEventListener('fullscreenchange', f); if (lb.isConnected) fecha(); } });
 }
 document.addEventListener('click', e => { const t = e.target; if (!t.closest) return; const img = t.closest('#modals .pfv-img img'); if (img) { e.preventDefault(); pfvTela(img.closest('.pfv')); } });
+/* 49.2 PADRÃO DE FOTO em todo o aplicativo (usuário): na janela da foto (produto, patrimônio, aluguel, cliente, OS/orçamento) Enter maximiza e as setas do teclado passam as fotos;
+   na tela cheia as setas passam e Esc sai. Não age com o cursor num campo de texto nem com a tela cheia já aberta */
+document.addEventListener('keydown', e => { if (e.altKey || e.ctrlKey || e.metaKey || document.querySelector('.pfv-lb')) return; if (!['Enter', 'ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+  const a = document.activeElement; if (a && (/INPUT|TEXTAREA|SELECT/.test(a.tagName) || a.isContentEditable)) return;
+  const ov = [...document.querySelectorAll('#modals .ov')].pop(); if (!ov) return;
+  const box = ov.querySelector('.pfv'), fv = ov.querySelector('#fv-palco');
+  if (e.key === 'Enter') { if (box && box.querySelector('.pfv-img img')) { e.preventDefault(); e.stopImmediatePropagation(); pfvTela(box); } else if (fv && FV) { e.preventDefault(); e.stopImmediatePropagation(); fvTelaCheia(); } return; }
+  if (box && box.querySelectorAll('.pfv-th button').length > 1) { e.preventDefault(); e.stopImmediatePropagation(); pfvPassa(box, e.key === 'ArrowRight' ? 1 : -1); }
+  else if (fv && FV) { e.preventDefault(); e.stopImmediatePropagation(); ACT['fv-ir']({ dataset: { d: e.key === 'ArrowRight' ? 1 : -1 } }); } }, true);
 /* 46.3: regra geral de diagramação — texto nunca corta dentro da caixa. Se o valor (ou o exemplo) não cabe, o campo ganha 2 colunas ou a linha inteira, e a grade encaixa os outros campos sem deixar buraco */
 const FGA_CV = document.createElement('canvas').getContext('2d');
 function fgaTexto(c) { if (c.tagName === 'SELECT') { const o = c.options[c.selectedIndex]; return o ? o.text : ''; } return c.value || c.placeholder || ''; }
@@ -23940,6 +23965,11 @@ ACT['pfv-main'] = async el => {
   const nova = [FS[k], ...FS.filter((_, i) => i !== k)];
   el.disabled = true; if (await save('produtos', id, { ...p, foto: nova[0], fotos: nova.slice(1) })) { scheduleRender(true); toastOk('Foto principal do produto alterada.'); const ov = el.closest('.ov'); if (ov) { ov.dataset.pfvSig = ''; const P = prodFotoView(id, 0, true); ov.querySelector('.sheet-b').innerHTML = P[1]; ov.querySelector('.sheet-f').innerHTML = P[2]; ov.dataset.pfvSig = pfvSig(get('produtos', id)); } } else el.disabled = false;
 };
+/* 49.2 PADRÃO DE FOTO (usuário): a janela da foto do cliente também tem ajustar e excluir */
+ACT['cli-foto-aj'] = el => { closeModal(); const s = document.createElement('span'); s.dataset.fotoRef = 'clientes:' + el.dataset.id; s.dataset.editar = '1'; document.body.appendChild(s); s.click(); s.remove(); };
+ACT['cli-foto-del'] = el => arm(el, 'Confirmar exclusão da foto', async () => { if (!pode('clientes')) { toast(`Seu nível de acesso (${nivelNome(meuPapel())}) não permite alterar esta foto.`); return; }
+  const c = get('clientes', el.dataset.id); if (!c) return; if (await save('clientes', c.id, { ...c, foto: '' })) { closeModal(); scheduleRender(true); toastOk('Foto excluída.'); } });
+setTimeout(() => { try { ACT_PERM['cli-foto-aj'] = 'clientes'; ACT_PERM['cli-foto-del'] = 'clientes'; Object.assign(AJUDA, { 'cli-foto-aj': 'Ajusta a foto do cliente: cortar, girar, clarear.', 'cli-foto-del': 'Apaga a foto do cliente (pede confirmação).' }); } catch { } }, 0);
 ACT['pfv-delfoto'] = el => arm(el, 'Confirmar exclusão da foto', async () => {
   if (!pode('produtos')) { toast(`Seu nível de acesso (${nivelNome(meuPapel())}) não permite alterar fotos.`); return; }
   const id = el.dataset.id, p = get('produtos', id), k = pfvSel(el); if (!p) return; const FS = prodFotos(p).filter((_, i) => i !== k);
@@ -30591,7 +30621,7 @@ ACT_PERM['nuvem-espaco'] = '';
 AJUDA['nuvem-espaco'] = 'Mostra quanto espaço os dados desta empresa ocupam na nuvem e quanto falta para o limite grátis.';
 Object.assign(ACT_PERM, { 'bt-cancelar': '', 'bt-print-em': '', 'bt-voltar': '', 'bt-add-via': '', 'bt-imps': '', 'bt-add': '', 'bt-padrao': '', 'bt-del': '', 'bt-desfaz': '', 'bt-teste': '', 'bt-teste-ok': '', 'bt-ajustes-img': '' });
 Object.assign(AJUDA, { 'bt-imps': 'Impressoras Bluetooth cadastradas neste aparelho: adicionar, escolher a padrão, ajustar e testar.', 'bt-add': 'Procura uma impressora Bluetooth ligada por perto, cadastra e imprime uma página de teste.', 'bt-padrao': 'Usa esta impressora no botão Bluetooth da impressão.', 'bt-del': 'Tira esta impressora do cadastro (dá para restaurar).', 'bt-desfaz': 'Devolve ao cadastro a impressora excluída.', 'bt-teste': 'Imprime uma página de teste para conferir a comunicação, os acentos e a largura.', 'bt-teste-ok': 'Marca a impressora como testada.', 'bt-ajustes-img': 'Largura útil, tamanho da letra, escurecer e avanço do papel.' });
-Object.assign(ACT_PERM, { 'prod-ficha': '', 'prod-etq': '' }); Object.assign(AJUDA, { 'prod-ficha': 'Imprime a ficha só deste item: características, preços, estoque e foto.', 'prod-etq': 'Abre a etiqueta só deste item, com ou sem preço (à vista, a prazo, atacado).' });
+Object.assign(ACT_PERM, { 'prod-ficha': '', 'prod-etq': '' }); Object.assign(AJUDA, { 'prod-ficha': 'Imprime a ficha só deste item: características, preços, estoque e foto.', 'prod-etq': 'Etiqueta de venda deste item: preço (à vista, a prazo, atacado) e código de barras. A etiqueta de patrimônio é a Etiqueta PAT.' });
 
 /* clientes e fornecedores: todas as formas de contato (telefones, WhatsApp, e-mails, site) e as redes sociais, no mesmo padrão da empresa */
 function contRedesHTML(x, pre, comSite) {
