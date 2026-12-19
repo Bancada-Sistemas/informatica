@@ -2955,10 +2955,10 @@ function avisoSemNuvem() {
 /* Versão: APP_VER é o número que aparece para as pessoas (uma versão por dia de atualizações: 15/10 = 1 … 01/11 = 12).
    APP_BUILD sobe a cada publicação e é o que os aparelhos comparam para baixar a versão nova.
    Compatibilidade com aparelhos que ainda estão nas versões antigas (que procuram o texto "const APP_VER = número;"): const APP_VER = 99999; */
-const APP_VER = 49, APP_BUILD = 676;
+const APP_VER = 49, APP_BUILD = 677;
 /* v415: número que as pessoas veem = versão do DIA + ponto + nº da atualização do dia (ex.: 18.1, 18.2…; no dia seguinte 19.1).
    APP_BUILD continua só por dentro (os aparelhos comparam por ele para baixar a versão nova). */
-const APP_SUB = 0, APP_ROT = APP_VER + '.' + APP_SUB;
+const APP_SUB = 1, APP_ROT = APP_VER + '.' + APP_SUB;
 /* 39.15: regra do aplicativo — ao entrar num campo de texto ou número, o cursor vai para o FIM do que já está escrito (depois do último caractere), e não no começo nem selecionando tudo */
 document.addEventListener('focusin', e => { const t = e.target; if (!t || !t.matches || !t.matches('input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=button]):not([type=submit]):not([type=date]):not([type=hidden]):not([type=range]):not([type=color]):not([type=time]), textarea')) return;
   setTimeout(() => { if (document.activeElement !== t) return; try { const n = (t.value || '').length; t.setSelectionRange(n, n); } catch { } }, 0); }, true);
@@ -13820,7 +13820,9 @@ async function btImprimir(job, escolher, impId) {
   if (!job) { toast('Abra um documento para imprimir.'); return; }
   if (BT_OCUP && Date.now() - BT_OCUP < 120000) { toast('Já tem uma impressão em andamento. Espere terminar ou toque em Cancelar impressão.'); return; }
   BT_OCUP = Date.now();
-  try { await btRenovar(); return await btImprimir0(job, escolher, impId); } finally { BT_OCUP = 0; BT_FIM = Date.now(); try { window.focus(); } catch { } }
+  /* 49.1: volta ao jeito que funcionava (reaproveita a ligação aberta). Na 49.0 cada impressão abria uma ligação nova (btRenovar), o que não resolveu a falha no notebook
+     (porta COM do Windows) e mudava o caminho que imprimia várias vezes seguidas no celular. btRenovar fica guardada, sem uso, até a causa do notebook ser confirmada */
+  try { return await btImprimir0(job, escolher, impId); } finally { BT_OCUP = 0; BT_FIM = Date.now(); try { window.focus(); } catch { } }
 }
 async function btImprimir0(job, escolher, impId) {
   let imp = (impId && btImps().find(x => x.id === impId)) || btImpPadrao();
@@ -13856,7 +13858,6 @@ async function btImprimir0(job, escolher, impId) {
 /* página de teste: régua da largura, acentos e (no modo imagem) um bloco de imagem */
 async function btTeste(id) {
   const imp = btImps().find(x => x.id === id); if (!imp) return;
-  await btRenovar(); /* 49.0: conexão nova a cada envio (ver btRenovar) */
   let con = null; if ((imp.via || 'ble') === 'ble') { try { con = await btConectar(imp); } catch (e) { if (e && e.name === 'NotFoundError') return; btErroConexao(e); return; }
   if (con.dev.id !== imp.id) btImpAtual(imp.id, { id: con.dev.id }); }
   const cols = imp.papel === 't58' ? 32 : 48, C = btCfg();
@@ -17335,11 +17336,16 @@ function patEtqAbrir(L, titulo) { if (!L.length) { toast('Nenhuma unidade para e
     `<button type="button" class="btn" data-act="close">Cancelar</button><button type="button" class="btn primary" data-act="pat-etq-ok">${ic('print')}Ver etiquetas</button>`); }
 ACT['pat-etq-tam'] = el => { if (!M.patEtq) return; M.patEtq.tam = el.dataset.v; try { localStorage.setItem('bancada-pat-etq', el.dataset.v); } catch { } el.parentElement.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === el)); };
 ACT['pat-etq-ok'] = () => { const E = M.patEtq; if (!E) return; const [, W, H] = PAT_ETQ_TAM[E.tam] || PAT_ETQ_TAM.a4, a4 = E.tam === 'a4', qr = Math.round(Math.min(H - 6, W * .38));
-  const cells = E.L.map(({ p, u }) => `<div class="pl"><div class="pn">${esc(p.nome)}</div>${u.serie ? `<div class="ps">Série ${esc(u.serie)}</div>` : ''}<div class="pp">${esc(u.pat)}</div><div class="pq">${qrSVG(u.pat)}</div></div>`).join('');
-  const css = `@page{size:${a4 ? 'A4' : W + 'mm ' + H + 'mm'};margin:${a4 ? '8mm' : '0'}}body{margin:0;font-family:Arial,Helvetica,sans-serif}.pg{display:${a4 ? 'grid;grid-template-columns:repeat(3,70mm)' : 'block'}}.pl{width:${W}mm;height:${H}mm;box-sizing:border-box;padding:${a4 ? 3 : 2}mm;display:grid;grid-template-columns:1fr ${qr}mm;grid-template-rows:auto auto 1fr;${a4 ? 'border:.2mm dashed #bbb;' : 'page-break-after:always;break-after:page;'}overflow:hidden}.pn{font-size:${H < 35 ? 7.5 : 9}pt;font-weight:700;grid-column:1;overflow:hidden}.ps{font-size:${H < 35 ? 6.5 : 7.5}pt;grid-column:1}.pp{font-size:${H < 35 ? 11 : 14}pt;font-weight:800;grid-column:1;align-self:end;font-family:monospace}.pq{grid-column:2;grid-row:1/4;align-self:center}.pq svg{width:${qr}mm;height:${qr}mm;display:block}`;
-  closeModal(); previewRel('Etiquetas PAT', `<div class="pg">${cells}</div>`, css + `@media screen{.etq-prev.etq-1c .pg{display:block!important}.etq-prev.etq-1c .pl{margin:0 auto 3mm}}`, 'etiquetas_patrimonio.pdf');
+  /* 49.1 (usuário: “poderia ser o nome — Impressora Bematech —, embaixo o modelo MP-4200 TH e a série na outra linha; não precisa de tantas linhas”):
+     com o Modelo preenchido no cadastro, o nome sai sem o modelo e o modelo vai na linha de baixo; a série fica numa linha só (a letra diminui para caber, mínimo 5 pt) */
+  const pad0 = a4 ? 3 : 2, livre = W - 2 * pad0 - qr - 1.5, fsS0 = H < 35 ? 6.5 : 7.5;
+  const cells = E.L.map(({ p, u }) => { const nm = String(p.nome || '').trim(), mo = String(p.modelo || '').trim(), i = mo ? nm.toLowerCase().lastIndexOf(mo.toLowerCase()) : -1, l1 = i > 0 ? nm.slice(0, i).replace(/[\s\-–·,]+$/, '') : nm, l2 = i > 0 ? nm.slice(i) : '';
+    const st = u.serie ? 'Série ' + u.serie : '', fsS = st ? Math.max(5, Math.min(fsS0, livre / (st.length * 0.205))) : fsS0;
+    return `<div class="pl"><div class="pn">${esc(l1)}</div>${l2 ? `<div class="pm">${esc(l2)}</div>` : ''}${st ? `<div class="ps" style="font-size:${fsS.toFixed(1)}pt">${esc(st)}</div>` : ''}<div class="pp">${esc(u.pat)}</div><div class="pq">${qrSVG(u.pat)}</div></div>`; }).join('');
+  const css = `@page{size:${a4 ? 'A4' : W + 'mm ' + H + 'mm'};margin:${a4 ? '8mm' : '0'}}body{margin:0;font-family:Arial,Helvetica,sans-serif}.pg{display:${a4 ? 'grid;grid-template-columns:repeat(3,70mm)' : 'block'}}.pl{width:${W}mm;height:${H}mm;box-sizing:border-box;padding:${a4 ? 3 : 2}mm;display:grid;grid-template-columns:1fr ${qr}mm;grid-template-rows:auto auto auto 1fr;column-gap:1.5mm;${a4 ? 'border:.2mm dashed #bbb;' : 'page-break-after:always;break-after:page;'}overflow:hidden}.pn{font-size:${H < 35 ? 7.5 : 9}pt;font-weight:700;grid-column:1;overflow:hidden}.pm{font-size:${H < 35 ? 7 : 8.5}pt;font-weight:600;grid-column:1;overflow:hidden}.ps{font-size:${H < 35 ? 6.5 : 7.5}pt;grid-column:1;white-space:nowrap;overflow:hidden}.pp{font-size:${H < 35 ? 11 : 14}pt;font-weight:800;grid-column:1;align-self:end;font-family:monospace}.pq{grid-column:2;grid-row:1/5;align-self:center}.pq svg{width:${qr}mm;height:${qr}mm;display:block}`;
+  closeModal(); previewRel('Etiquetas PAT', `<div class="pg">${cells}</div>`, css + `@media screen{.etq-prev.etq-1c .pg{display:block!important}.etq-prev.etq-1c .pl{margin:0 auto 3mm}.etq-prev .pl{background:#fff;outline:.3mm dashed #7a8a85;outline-offset:0}}` /* 49.1 (usuário: “a etiqueta aparece numa área toda cinza, não marca a área de impressão”): na prévia cada etiqueta tem fundo branco e o contorno do tamanho dela; não sai na impressão */, 'etiquetas_patrimonio.pdf');
   /* 48.8 (usuário: “a etiqueta ficou muito pequena para ver no celular ou tablet deitado”): na tela, o papel da prévia fica do tamanho da etiqueta (uma por linha em tela estreita) e a prévia amplia para ocupar a largura; a impressão continua igual */
-  try { const pv = [...document.querySelectorAll('#modals .prev-paper')].pop(); if (pv) { const umaCol = !a4 || innerWidth < 900; pv.classList.add('etq-prev'); if (umaCol) pv.classList.add('etq-1c'); const lw = ((umaCol ? W : 210) + 10) + 'mm'; ['width', 'max-width', 'min-width'].forEach(k => pv.style.setProperty(k, lw, 'important')); setTimeout(() => { try { ajustarPrevias(); } catch { } }, 30); } } catch { } };
+  try { const pv = [...document.querySelectorAll('#modals .prev-paper')].pop(); if (pv) { const umaCol = !a4 || innerWidth < 900; pv.classList.add('etq-prev'); if (umaCol) pv.classList.add('etq-1c'); if (a4) pv.style.setProperty('background', '#fff', 'important'); /* 49.1: na folha A4 o papel fica branco (era transparente e tudo parecia cinza) */ const lw = ((umaCol ? W : 210) + 10) + 'mm'; ['width', 'max-width', 'min-width'].forEach(k => pv.style.setProperty(k, lw, 'important')); setTimeout(() => { try { ajustarPrevias(); } catch { } }, 30); } } catch { } };
 ACT['pat-etq-item'] = el => { const p = get('produtos', el.dataset.id); if (!p) return; patEtqAbrir((p.patrimonio || []).map(u => ({ p, u })), 'Etiquetas PAT · ' + p.nome); };
 /* 48.4 (usuário: “pode colocar para alugar no patrimônio”): a unidade de patrimônio passa, com o MESMO número PAT e a mesma série, para um equipamento de aluguel
    (um que já existe ou um novo) e pode voltar para o patrimônio quando quiser (se não estiver alugada). Fica registrado nos dois cadastros */
