@@ -1,2 +1,7 @@
 # Funções ou ações removidas DE PROPÓSITO (uma por linha, com o motivo depois de #).
 # A trava tests/check_sumidos.py bloqueia a publicação se algo sumir sem estar aqui.
+PAT_SIT  # 49.0: filtro Todos/Na empresa/Locados trocado pelo filtro padrão FX.pat (várias opções)
+patUnidades  # 49.0: trocado por patLinhas (inclui baixadas e vendidas para os relatórios)
+patRelatorio  # 49.0: trocado pelos relatórios do patrimônio (7 prontos + montar)
+patEtiquetas  # 49.0: Etiquetas PAT da lista usa patEtqAbrir (mesmos tamanhos das etiquetas do item)
+pat-sit  # 49.0: botões Todos/Na empresa/Locados trocados pelo botão Filtros padrão

@@ -2315,7 +2315,9 @@ input.doc-bad{border-color:var(--red)!important}
 .bkp-lk{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:6px}.bkp-lk .lnk{display:inline-flex;align-items:center;gap:5px;font-weight:600}.bkp-lk .i{width:16px;height:16px}
 @media (pointer:coarse){.qa-kb{display:none}.cb.ss>.cb-seta{display:none!important}.cb.ss>.ss-x{right:4px!important}.cb.ss.cb.ss>.ss-in{padding-right:38px!important}.cb.ss:has(>.ss-x[hidden]).cb.ss>.ss-in{padding-right:12px!important}} /* 46.3: no celular, tocar na caixa já abre a lista; sem a setinha sobra espaço para o nome */
 .uso-chk{display:flex;flex-wrap:wrap;gap:6px 18px;margin:2px 0 8px}.uso-chk label{display:flex!important;flex-direction:row!important;align-items:center;gap:8px;font-weight:500;margin:0;cursor:pointer}.uso-chk input{width:18px;height:18px;margin:0;flex:none}.uso-chk small{font-weight:400}
-.uso-c-bl,.uso-p-bl{margin:0 0 8px}.uso-dica{grid-column:1/-1;margin:0;font-size:.8rem}.uso-pats{grid-column:1/-1}.uso-pat{display:flex;align-items:center;gap:10px;padding:4px 0;border-top:1px solid var(--line);font-size:.88rem}.uso-pats>.btn{margin-top:6px}
+.uso-c-bl,.uso-p-bl{margin:0 0 8px}.uso-dica{grid-column:1/-1;margin:0;font-size:.8rem}.uso-pats{grid-column:1/-1}@media (max-width:700px){.pat-tab thead{display:none}.pat-tab,.pat-tab tbody{display:block;width:100%}.pat-tab tr{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:2px 10px;border-top:1px solid var(--line);padding:8px 0}.pat-tab td{display:block;padding:0!important;border:0!important;white-space:normal!important;overflow-wrap:anywhere;min-width:0}.pat-tab td:nth-child(1){grid-row:1/span 4;font-weight:700}.pat-tab td:nth-child(3)::before{content:'Categoria ';color:var(--muted);font-family:var(--f-body,system-ui)}.pat-tab td:nth-child(4)::before{content:'Série ';color:var(--muted);font-family:var(--f-body,system-ui)}.pat-tab td:not(:first-child):not(:last-child){grid-column:2}.pat-tab td.pat-c-va::before{content:'Aluguel ';color:var(--muted);font-family:var(--f-body,system-ui)}.pat-tab td.pat-c-vp::before{content:'Valor do patrimônio ';color:var(--muted);font-family:var(--f-body,system-ui)}.pat-tab td.pat-c-vp{text-align:left!important}.pat-tab td:last-child{grid-column:1/-1}.pat-tab td:last-child>.btn{width:100%;justify-content:center;border:1px solid var(--line)}.tbl-wrap:has(>.pat-tab){overflow:visible}} /* 48.8 (usuário: “a lista do patrimônio no celular ficou incompleta, rolando para o lado”): no celular cada unidade vira um cartão com tudo visível */
+.pat-rel-g button svg{flex:none}.pat-fil{display:inline-flex;align-items:center;gap:6px;font-size:.84rem;font-weight:600;color:var(--muted)}.pat-fil select{width:auto;min-width:130px;padding:5px 8px}.pat-tab tr.pat-lin:hover td{background:var(--hover,rgba(127,127,127,.08))}
+.uso-pat{display:flex;align-items:center;gap:6px 10px;padding:6px 0;border-top:1px solid var(--line);font-size:.88rem;flex-wrap:wrap}.uso-pat>.mono{flex:none;white-space:nowrap;font-weight:700}.uso-pat>.grow{flex:1 1 180px;min-width:0;overflow-wrap:anywhere}.uso-pat>.btn{flex:0 0 auto;white-space:nowrap}.uso-pat>.btn.ghost{border:1px solid var(--line);background:var(--surface)}@media (max-width:640px){.uso-pat>.btn{flex:1 1 auto;justify-content:center;min-height:36px}} /* 48.7: os botões descem para a linha de baixo, sem rolar para o lado */.uso-pats>.btn{margin-top:6px}
 .nf-lin{display:flex;gap:10px;align-items:flex-end;margin-top:8px}.nf-lin>.f{flex:none;margin:0}.nf-lin>.nf-est{flex:1;margin:0;min-width:0}.nf-lin>.nf-est button{flex:1;white-space:nowrap;padding-left:6px;padding-right:6px}#nf-box>.fg{align-items:start}.nf-pc>.btn{width:100%;justify-content:center;height:40px!important;min-height:40px!important;box-sizing:border-box;white-space:nowrap;overflow:hidden;padding-left:8px;padding-right:8px}
 .f>select:not([multiple]){min-height:40px}
 .sheet:has(>form[data-form="os"]) input[type=date],.sheet:has(>form[data-form="os"]) input[type=time],.sheet:has(>form[data-form="os"]) input[type=datetime-local],.sheet:has(>form[data-form="os"]) .f>select:not([multiple]){min-height:0!important}
@@ -2573,6 +2575,9 @@ body.side-toque .app::before{left:0!important}
 .prev-ctl>.prev-fmt>[data-act="bt-print"],.prev-ctl>.prev-fmt>.seg-acoes,.prev-ctl>.prev-fmt>.chip,.prev-ctl>.prev-fmt>[data-act="th-guia"]{grid-column:1/-1;order:-1}
 .prev-ctl>.prev-fmt>[data-act="bt-print"]{order:-2}
 .prev-ctl>.prev-fmt>[data-act="bt-print"]{width:100%;justify-content:center;font-size:.86rem;padding:7px 10px}
+/* 48.8 (usuário: “no celular ou tablet deitado, diminuir os espaços de outras coisas para mostrar o máximo do documento”): tela baixa → os controles da impressora numa linha só e a janela de prévia com a altura toda */
+@media (max-height:560px){.prev-ctl{display:flex!important;flex-wrap:nowrap;overflow-x:auto;gap:6px;padding:4px 6px;margin:0 0 6px;scrollbar-width:none}.prev-ctl::-webkit-scrollbar{display:none}.prev-ctl>.prev-fmt>*{flex:none!important;width:auto!important}.prev-ctl .pc-l{display:none!important}.prev-ctl>.prev-fmt>[data-act="bt-print"]{width:auto!important;padding:4px 10px}#modals .prev-ctl>.prev-fmt>.seg-acoes{display:flex!important;width:auto!important;flex:none!important}#modals .prev-ctl>.prev-fmt>.seg-acoes>*{flex:none!important;width:auto!important;white-space:nowrap}.prev-ctl .seg>button{padding:4px 9px!important}
+  #modals .ov:has(.prev-paper)>.sheet.full>.sheet-h{padding-top:4px!important;padding-bottom:4px!important}} /* a faixa de cima (56 px) continua: é onde ficam os botões do topo */
 .prev-ctl>.prev-fmt>.seg-acoes{display:grid!important;grid-template-columns:1fr 1fr;width:100%!important;gap:4px}
 .prev-ctl>.prev-fmt>.seg-acoes>button{font-size:.8rem!important;white-space:nowrap}
 .prev-ctl>.prev-hint{grid-column:1/-1;order:11;margin:0!important;font-size:.74rem!important;text-align:left!important;opacity:.8}
@@ -2950,10 +2955,10 @@ function avisoSemNuvem() {
 /* Versão: APP_VER é o número que aparece para as pessoas (uma versão por dia de atualizações: 15/10 = 1 … 01/11 = 12).
    APP_BUILD sobe a cada publicação e é o que os aparelhos comparam para baixar a versão nova.
    Compatibilidade com aparelhos que ainda estão nas versões antigas (que procuram o texto "const APP_VER = número;"): const APP_VER = 99999; */
-const APP_VER = 48, APP_BUILD = 675;
+const APP_VER = 49, APP_BUILD = 676;
 /* v415: número que as pessoas veem = versão do DIA + ponto + nº da atualização do dia (ex.: 18.1, 18.2…; no dia seguinte 19.1).
    APP_BUILD continua só por dentro (os aparelhos comparam por ele para baixar a versão nova). */
-const APP_SUB = 7, APP_ROT = APP_VER + '.' + APP_SUB;
+const APP_SUB = 0, APP_ROT = APP_VER + '.' + APP_SUB;
 /* 39.15: regra do aplicativo — ao entrar num campo de texto ou número, o cursor vai para o FIM do que já está escrito (depois do último caractere), e não no começo nem selecionando tudo */
 document.addEventListener('focusin', e => { const t = e.target; if (!t || !t.matches || !t.matches('input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=button]):not([type=submit]):not([type=date]):not([type=hidden]):not([type=range]):not([type=color]):not([type=time]), textarea')) return;
   setTimeout(() => { if (document.activeElement !== t) return; try { const n = (t.value || '').length; t.setSelectionRange(n, n); } catch { } }, 0); }, true);
@@ -4259,7 +4264,7 @@ function cliList() {
 const TIPOS = { produto: 'Produto', servico: 'Serviço', aluguel: 'Equipamento de aluguel' };
 V.produtos = () => `<div class="pg-fixo"><div class="page-head"><div><p class="eyebrow">Catálogo e estoque</p><h1>Produtos e estoque</h1></div><div class="actions"><button type="button" class="btn qr-ico" data-act="cam-scan" data-target="q-prod" title="Ler código de barras ou QR code com a câmera" aria-label="Ler código">${ic('qr')}</button><button class="btn" data-act="rel-filtro" data-t="prod" title="Imprimir relatório">${ic('print')}Relatório</button>${DL ? `<button class="btn" data-act="prod-xlsx">${ic('down')}Excel</button>` : ''}<button class="btn" data-act="etiquetas" title="Imprimir etiquetas">${ic('tag')}Etiquetas</button><button class="btn" data-act="cons-menu" title="Ajustar estoque, inventário, insumos de uso interno e relatórios">Estoque</button><button class="btn" data-act="uni-modo" title="Produto cadastrado duas vezes? Marque os dois na lista (use a busca) e compare para unificar">⧉ Unificar repetidos</button>${S.produtos.length ? `<button class="btn danger" data-act="prod-del-todos">Excluir todos…</button>` : ''}<button class="btn primary" data-act="prod-new">${ic('plus')}Novo item</button></div></div>
   <div class="toolbar">
-  ${fxBarra('produtos', `<div class="search">${ic('search')}<input id="q-prod" data-q="produtos" placeholder="Buscar por nome, código, nº da nota ou compatível" value="${esc(S.q.produtos || '')}"></div>`, `<button type="button" class="btn${S.filt.produtos === 'patrimonio' ? ' primary' : ''}" data-act="prod-patrim" title="Patrimônio da empresa: números PAT e situação de cada unidade" style="flex:none">Patrimônio</button><button type="button" class="btn${S.filt.produtos === 'avulsos' ? ' primary' : ''}" data-act="prod-avulsos" title="Itens digitados como avulsos em vendas, orçamentos e OS que ainda não estão no cadastro" style="flex:none">Itens avulsos</button>`)}${(fxSel('produtos').est || []).includes('baixo') ? `<button class="btn" data-act="baixo-print">${ic('print')}Imprimir relatório de estoque baixo</button>` : ''}</div></div>
+  ${fxBarra(S.filt.produtos === 'patrimonio' ? 'pat' : 'produtos', `<div class="search">${ic('search')}<input id="q-prod" data-q="produtos" placeholder="${S.filt.produtos === 'patrimonio' ? 'Buscar por PAT, nº de série, nome, marca ou cliente' : 'Buscar por nome, código, nº da nota ou compatível'}" value="${esc(S.q.produtos || '')}"></div>`, `<button type="button" class="btn${S.filt.produtos === 'patrimonio' ? ' primary' : ''}" data-act="prod-patrim" title="Patrimônio da empresa: números PAT e situação de cada unidade" style="flex:none">Patrimônio</button><button type="button" class="btn${S.filt.produtos === 'avulsos' ? ' primary' : ''}" data-act="prod-avulsos" title="Itens digitados como avulsos em vendas, orçamentos e OS que ainda não estão no cadastro" style="flex:none">Itens avulsos</button>`)}${(fxSel('produtos').est || []).includes('baixo') ? `<button class="btn" data-act="baixo-print">${ic('print')}Imprimir relatório de estoque baixo</button>` : ''}</div></div>
   <div id="list">${prodList()}</div>`;
 /* 43.4: produtos por TEMPO — ordem e filtro por data de cadastro, última nota de compra e última entrada no estoque.
    Nota de compra = compra lançada em Contas a pagar (data da compra). Entrada no estoque = compra lançada com “Dar entrada no estoque” ou ajuste de estoque que aumentou a quantidade.
@@ -4299,7 +4304,7 @@ function prodRowHTML(p) {
     return `<div class="row click" data-act="prod-edit" data-id="${p.id}">${thumb(p.foto, p.tipo === 'servico' ? 'os' : p.tipo === 'aluguel' ? 'alugueis' : 'produtos', 40, 'produtos:' + p.id)}<div class="grow"><div><b>${esc(p.nome)}</b>${exChip(p)}</div>${prodDtLinha(p)}<div class="muted mono" style="font-size:.78rem">${esc([TIPOS[p.tipo], p.codigo, p.serie && 'Série ' + p.serie, p.categoria, p.subcategoria].filter(Boolean).join(' · '))}</div>${p.compativel ? `<div class="muted" style="font-size:.76rem">Compatível: ${esc(p.compativel)}</div>` : ''}${p.validade ? `<div class="muted" style="font-size:.76rem">Validade ${dBR(p.validade)}${p.validade < today() ? ' · <b style="color:var(--red)">vencido</b>' : ''}</div>` : ''}</div>${right}</div>`;
   }
 function prodList() {
-  if (S.filt.produtos === 'patrimonio') return patLista(norm(S.q.produtos || ''));
+  if (S.filt.produtos === 'patrimonio') return patLista();
   const f = S.filt.produtos === 'avulsos' ? 'avulsos' : 'todos', q = norm(S.q.produtos || '');
   if (f === 'avulsos') { const L = avulsosIdx().filter(x => !q || norm(x.nome).includes(q)); return L.length ? `<section class="panel av-lista"><p class="muted" style="margin:0 0 6px;font-size:.88rem">Itens digitados como avulsos em vendas, orçamentos e OS que ainda não estão no cadastro. Toque para cadastrar como item definitivo.</p>${L.map(avLinha).join('')}</section>` : `<div class="panel">${emptyBox('Nenhum item avulso', 'Os itens digitados como avulsos em vendas, orçamentos e OS aparecem aqui para virar item definitivo.')}</div>`; }
   let ps = prodOrdenar(fxAplica('produtos', [...S.produtos]));
@@ -5865,8 +5870,9 @@ function ajustarPrevias(root) {
   (root || document).querySelectorAll('#modals .prev-paper').forEach(p => {
     const box = p.parentElement; if (!box || !p.isConnected) return; thNowrap(p, p.classList.contains('th') ? null : 0);
     p.style.zoom = 1; const w = p.offsetWidth; if (!w) return;
-    const disp = box.clientWidth - 16, th = p.classList.contains('th'), max = th ? (innerWidth > 1300 ? 1.7 : 1.4) : (innerWidth > 1600 ? 1.5 : innerWidth > 1100 ? 1.25 : 1);
-    p.style.zoom = Math.max(.3, Math.min(max, disp / w)).toFixed(3); p.dataset.zFit = p.style.zoom;
+    const disp = box.clientWidth - 16, th = p.classList.contains('th'), max = p.classList.contains('etq-prev') ? 3 : th ? (innerWidth > 1300 ? 1.7 : 1.4) : (innerWidth > 1600 ? 1.5 : innerWidth > 1100 ? 1.25 : 1); /* 48.8: etiquetas ampliam até 3× na tela */
+    let zf = disp / w; if (p.classList.contains('etq-prev')) { try { const pl = p.querySelector('.pl'), ctl = box.querySelector('.prev-ctl'), dispH = box.clientHeight - (ctl ? ctl.offsetHeight + 10 : 0) - 24; if (pl && dispH > 60) zf = Math.min(zf, dispH / (pl.offsetHeight + 12)); } catch { } } /* 48.8: a etiqueta inteira cabe na tela (largura e altura) */
+    p.style.zoom = Math.max(.3, Math.min(max, zf)).toFixed(3); p.dataset.zFit = p.style.zoom;
   }); if (typeof pzSync === 'function') setTimeout(pzSync, 0);
 }
 let ajTimer = 0;
@@ -5985,7 +5991,8 @@ function prepararImpressao(job) {
   const fmt = job.fmt || S.pfmt, f = PFMT[fmt] || PFMT.a4, th = fmt !== 'a4';
   document.getElementById('print-area')?.remove(); document.getElementById('print-page')?.remove();
   const area = document.createElement('div'); area.id = 'print-area'; if (th) area.className = 'th' + (fmt === 't58' ? ' th58' : '');
-  area.innerHTML = `<style>${job.css || ''}</style>${job.html}`; document.body.appendChild(area); thNowrap(area, th ? f.w - 2 * f.m : 186);
+  /* 49.0: o estilo do documento vale só na impressão — antes ficava solto na página e mudava as tabelas da tela depois de fechar a prévia (ex.: lista do patrimônio) */
+  area.innerHTML = `<style>@media print{${job.css || ''}}</style>${job.html}`; document.body.appendChild(area); thNowrap(area, th ? f.w - 2 * f.m : 186);
   const pst = document.createElement('style'); pst.id = 'print-page';
   pst.textContent = `@media print{${job.pageCss || (th ? `@page{margin:${f.m}mm}` : '@page{size:A4;margin:12mm}')}${job.pgCss ? `#print-area{${job.pgCss};padding:0!important}` : (th ? `#print-area{width:auto!important;max-width:${f.w - 2 * f.m}mm!important;margin:0 auto!important;overflow:visible!important}#print-area .doc{width:100%!important;min-width:0!important}` : '')}}`;
   document.head.appendChild(pst);
@@ -9575,7 +9582,6 @@ const LABEL_CSS = `
 `;
 /* patrimonio (37.22): numero PAT sequencial que nunca se repete; o contador fica em ajustes/patrimonio */
 async function patGerar(n, series) { const d = (S.ajustes || []).find(x => x.id === 'patrimonio') || {}, ini = Math.max(1, Math.floor(num(d.prox)) || 1), out = []; for (let i = 0; i < n; i++) out.push({ pat: 'PAT-' + String(ini + i).padStart(4, '0'), serie: (series[i] || '').trim(), situacao: 'empresa', criadoEm: Date.now() }); const na = { ...d, id: 'patrimonio', prox: ini + n }; S.ajustes = [...(S.ajustes || []).filter(x => x.id !== 'patrimonio'), na]; await save('ajustes', 'patrimonio', { ...d, prox: ini + n }); return out; }
-let PAT_SIT = 'todos';
 /* patrimonio (39.1): a situação de cada unidade vem dos aluguéis ativos. As unidades do produto, na ordem do PAT, saem como “Locado” conforme a quantidade alugada, com o nº do aluguel. */
 async function patSinc() {
   const ativos = (S.alugueis || []).filter(a => a.status === 'ativo').sort((a, b) => (a.numero || 0) - (b.numero || 0));
@@ -9594,34 +9600,104 @@ const _saveBasePat = save;
 save = async function (col, id, data) { const r = await _saveBasePat(col, id, data); if (col === 'alugueis') { try { await patSinc(); } catch (e) { console.warn(e); } } return r; };
 const _delBasePat = del;
 del = async function (col, id, opt) { const r = await _delBasePat(col, id, opt); if (col === 'alugueis') { try { await patSinc(); } catch (e) { console.warn(e); } } return r; };
-function patUnidades(sit) {
-  const L = []; (S.produtos || []).filter(p => !p.excluido && Array.isArray(p.patrimonio)).forEach(p => p.patrimonio.forEach(u => L.push({ p, u })));
-  return L.filter(({ u }) => sit === 'todos' || (u.situacao === 'locado' ? 'locado' : 'empresa') === sit).sort((a, b) => String(a.u.pat).localeCompare(String(b.u.pat)));
-}
+/* ===== 49.0 PATRIMÔNIO NO FILTRO PADRÃO (usuário: “preciso de filtros no modelo padrão, onde eu possa selecionar mais de uma opção, montar meus relatórios e imprimir;
+   vários tipos de impressão; o produto tem que ser clicável, nos dois formatos”). Cada linha = uma unidade (as baixadas e vendidas também, quando filtradas).
+   Os filtros (FX.pat) ficam junto do FX dos produtos; aqui ficam as linhas, a tela e os relatórios. ===== */
 const patSitTxt = u => u.situacao === 'locado' ? 'Locado' + (u.alugNum ? ' · ALG ' + pad(u.alugNum) : '') : u.aVenda ? 'Na empresa · à venda' : 'Na empresa';
-function patLista(q) {
-  const todas = patUnidades('todos'), nL = todas.filter(x => x.u.situacao === 'locado').length;
-  const Lf = patUnidades(PAT_SIT).filter(({ p, u }) => !q || norm(p.nome).includes(q) || norm(u.pat).includes(q) || norm(u.serie || '').includes(q));
-  const seg = [['todos', 'Todos'], ['empresa', 'Na empresa'], ['locado', 'Locados']].map(([k, l]) => `<button type="button" class="${PAT_SIT === k ? 'on' : ''}" data-act="pat-sit" data-v="${k}">${l}</button>`).join('');
-  return `<section class="panel"><p class="muted" style="margin:0 0 6px;font-size:.88rem">Patrimônio da empresa: ${todas.length} unidade(s), ${nL} locada(s). Cada unidade tem um número PAT automático. A situação muda sozinha: a unidade alugada vira “Locado” e volta para “Na empresa” quando o aluguel é devolvido ou cancelado.</p>
-  <div class="actions" style="justify-content:flex-start;margin:6px 0"><div class="seg">${seg}</div><button type="button" class="btn sm" data-act="pat-rel">Imprimir relação</button><button type="button" class="btn sm" data-act="pat-etq"${Lf.length ? '' : ' disabled'}>Etiquetas PAT</button></div>
-  ${Lf.length ? `<div class="tbl-wrap"><table class="rt"><thead><tr><th>Número PAT</th><th>Equipamento</th><th>Nº de série</th><th>Situação</th><th></th></tr></thead><tbody>${Lf.map(({ p, u }) => `<tr><td class="mono">${esc(u.pat)}</td><td>${esc(p.nome)}</td><td class="mono">${esc(u.serie || '—')}</td><td>${esc(patSitTxt(u))}</td><td>${u.situacao === 'locado' ? '' : `<button type="button" class="btn sm ghost" data-act="pat-baixa" data-id="${esc(p.id)}" data-pat="${esc(u.pat)}">Dar baixa</button>`}</td></tr>`).join('')}</tbody></table></div>` : emptyBox('Nenhum patrimônio', PAT_SIT === 'todos' ? 'Itens de aluguel e unidades marcadas como patrimônio aparecem aqui.' : 'Nenhuma unidade nesta situação.')}</section>`;
+const patDia = ts => { if (!ts) return ''; const d = new Date(ts); if (isNaN(d)) return ''; return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+function patLinhas() { const L = [];
+  (S.produtos || []).filter(p => p && !p.excluido && !p.deletado).forEach(p => {
+    (Array.isArray(p.patrimonio) ? p.patrimonio : []).forEach(u => L.push({ id: p.id + ':' + u.pat, p, u, bx: null, exemplo: p.exemplo, teste: p.teste }));
+    /* baixa por motivo e venda; a passagem para um equipamento de aluguel não é baixa (a unidade continua no patrimônio, no cadastro do aluguel) */
+    (Array.isArray(p.patBaixas) ? p.patBaixas : []).filter(b => b && (b.para === 'baixa' || b.para === 'vendido')).forEach(b => L.push({ id: p.id + ':' + b.pat + ':bx' + (b.baixaEm || ''), p, u: b, bx: b, exemplo: p.exemplo, teste: p.teste })); });
+  return L; }
+const patAlug = r => r && !r.bx && r.u.situacao === 'locado' ? ((S.alugueis || []).find(a => a.numero === r.u.alugNum && a.status === 'ativo') || null) : null;
+const patMM = r => [r.p.marca, r.p.modelo].filter(Boolean).join(' ');
+const patSitR = r => r.bx ? (r.bx.para === 'vendido' ? 'Vendida' + (r.bx.vendaNum ? ' · venda nº ' + pad(r.bx.vendaNum) : '') : 'Baixa' + (r.bx.motivo ? ' · ' + r.bx.motivo : '')) : patSitTxt(r.u);
+const patGrupoSit = r => r.bx ? (r.bx.para === 'vendido' ? 'Vendidas' : 'Baixadas') : r.u.situacao === 'locado' ? 'Locados' : r.u.aVenda ? 'À venda' : r.p.tipo === 'aluguel' ? 'Disponíveis para aluguel' : 'Na empresa';
+const patPrecoV = r => { if (r.bx || !r.u.aVenda) return null; const v = get('produtos', r.u.aVenda); return v ? num(v.preco) : null; };
+const PAT_ORD = { pat: 'Número PAT', az: 'Equipamento (A → Z)', cat: 'Categoria', sit: 'Situação', ent: 'Entrada mais recente' };
+function patOrdenar(L) { const o = S.ord.pat || 'pat', c = (a, b) => String(a || '').localeCompare(String(b || ''), 'pt-BR', { numeric: true }), pk = (a, b) => c(a.u.pat, b.u.pat);
+  return [...L].sort((a, b) => o === 'az' ? c(a.p.nome, b.p.nome) || pk(a, b) : o === 'cat' ? c(a.p.categoria || '~', b.p.categoria || '~') || c(a.p.nome, b.p.nome) || pk(a, b) : o === 'sit' ? c(patGrupoSit(a), patGrupoSit(b)) || pk(a, b) : o === 'ent' ? (num(b.u.criadoEm) - num(a.u.criadoEm)) || pk(a, b) : pk(a, b)); }
+function patLista() {
+  const vivas = patLinhas().filter(r => !r.bx), nL = vivas.filter(r => r.u.situacao === 'locado').length, L = FX.pat.itens(), vA = patMostra('valug'), vP = patMostra('vpat');
+  return `<section class="panel"><p class="muted" style="margin:0 0 6px;font-size:.88rem">Patrimônio da empresa: ${vivas.length} unidade(s), ${nL} locada(s). Cada unidade tem um número PAT automático. A situação muda sozinha: a unidade alugada vira “Locado” e volta para “Na empresa” quando o aluguel é devolvido ou cancelado.</p>
+  <div class="actions" style="justify-content:flex-start;margin:6px 0;flex-wrap:wrap"><button type="button" class="btn sm" data-act="pat-rel">${ic('print')}Relatórios</button><button type="button" class="btn sm" data-act="pat-etq"${L.some(r => !r.bx) ? '' : ' disabled'}>${ic('tag')}Etiquetas PAT</button></div>
+  <p class="muted" style="margin:2px 0 6px;font-size:.84rem">Mostrando ${L.length} unidade(s). Toque na linha para abrir o cadastro do item.</p>
+  ${L.length && (vA || vP) ? `<p class="pat-tot" style="margin:0 0 6px;font-size:.9rem">${L.length} unidade(s)${vP ? ' · <b>' + esc(patSomaTxt(patSomaV(L))) + '</b>' : ''}</p>` : ''}
+  ${L.length ? `<div class="tbl-wrap"><table class="rt pat-tab${vA ? ' pat-va' : ''}${vP ? ' pat-vp' : ''}"><thead><tr><th>Número PAT</th><th>Equipamento</th><th>Categoria</th><th>Nº de série</th><th>Situação</th>${vA ? '<th>Valor do aluguel</th>' : ''}${vP ? '<th class="r">Valor do patrimônio</th>' : ''}<th></th></tr></thead><tbody>${L.map(r => { const { p, u } = r, a = patAlug(r); return `<tr class="pat-lin" data-act="prod-edit" data-id="${esc(p.id)}" title="Abrir o cadastro de ${esc(p.nome)}" style="cursor:pointer"><td class="mono">${esc(u.pat)}</td><td>${esc(p.nome)}${p.tipo === 'aluguel' ? ' <small class="muted">(aluguel)</small>' : ''}</td><td>${esc(p.categoria || '—')}</td><td class="mono">${esc(u.serie || '—')}</td><td>${esc(patSitR(r))}${a ? `<br><small class="muted">${esc(cliNome(a.clienteId))}</small>` : ''}</td>${vA ? `<td class="pat-c-va">${esc(PAT_COLS.valug[1](r) || '—')}</td>` : ''}${vP ? `<td class="pat-c-vp r mono">${esc(PAT_COLS.custo[1](r))}</td>` : ''}<td>${r.bx || u.situacao === 'locado' ? '' : `<button type="button" class="btn sm ghost" data-act="pat-baixa" data-id="${esc(p.id)}" data-pat="${esc(u.pat)}">Dar baixa</button>`}</td></tr>`; }).join('')}</tbody></table></div>` : emptyBox('Nenhuma unidade', vivas.length ? 'Nenhuma unidade com estes filtros. Toque em Filtros para mudar.' : 'Itens de aluguel e unidades marcadas como patrimônio aparecem aqui.')}</section>`;
 }
-function patRelatorio() {
-  const L = patUnidades(PAT_SIT);
-  const rows = L.map(({ p, u }) => `<tr><td>${esc(u.pat)}</td><td>${esc(p.nome)}</td><td>${esc(u.serie || '—')}</td><td>${esc(patSitTxt(u))}</td></tr>`).join('');
-  const html = `<div class="doc">${docHead('Relação do patrimônio', '', 'Filtro: ' + (PAT_SIT === 'todos' ? 'todas as unidades' : PAT_SIT === 'locado' ? 'locadas' : 'na empresa'))}<table class="rt"><thead><tr><th>Número PAT</th><th>Equipamento</th><th>Nº de série</th><th>Situação</th></tr></thead><tbody>${rows || '<tr><td colspan="4">Nenhuma unidade</td></tr>'}</tbody></table><div class="tot"><div class="g"><span>Total: ${L.length} unidade(s) · ${L.filter(x => x.u.situacao === 'locado').length} locada(s)</span></div></div></div>`;
-  previewRel('Relação do patrimônio', html, RT_CSS, 'patrimonio.pdf');
+/* ---- relatórios: 7 prontos + “montar” com os filtros da tela (colunas e agrupamento à escolha). Quantidade com subtotal; valores (custo, preço) só informativos, sem soma ---- */
+const patVal = v => v == null || !(v > 0) ? '—' : valOcultos() ? '*****' : brl(v);
+/* 49.0 (usuário autorizou a exceção da regra de valores para o patrimônio): valor do patrimônio = custo de compra de cada unidade, com total; só as unidades que estão no patrimônio
+   (baixadas e vendidas aparecem, mas não somam); unidade sem custo cadastrado fica fora da soma e o total avisa quantas */
+const patMostra = k => ((fxSel('pat').mostra) || []).includes(k);
+const patVPat = r => r.bx ? null : num(r.p.custo) > 0 ? num(r.p.custo) : 0;
+function patSomaV(L) { const V = L.filter(r => !r.bx), sem = V.filter(r => !(num(r.p.custo) > 0)).length; return { tot: r2(sum(V, r => num(r.p.custo) > 0 ? num(r.p.custo) : 0)), n: V.length, sem, fora: L.length - V.length }; }
+const patSomaTxt = (S0, curto) => `valor do patrimônio ${valOcultos() ? '*****' : brl(S0.tot)}${S0.sem ? ` (${S0.sem} unidade(s) sem custo cadastrado, fora da soma)` : ''}${!curto && S0.fora ? ` · ${S0.fora} baixada(s)/vendida(s) não somam` : ''}`;
+const PAT_COLS = {
+  pat: ['Número PAT', r => r.u.pat], nome: ['Equipamento', r => r.p.nome], mm: ['Marca / modelo', patMM], cat: ['Categoria', r => r.p.categoria || ''], serie: ['Nº de série', r => r.u.serie || ''],
+  sit: ['Situação', patSitR], ent: ['Entrada', r => r.u.criadoEm ? dBR(patDia(r.u.criadoEm)) : ''], cli: ['Cliente', r => { const a = patAlug(r); return a ? cliNome(a.clienteId) : ''; }],
+  alug: ['Aluguel nº', r => { const a = patAlug(r); return a ? pad(a.numero) : ''; }], saida: ['Saída', r => { const a = patAlug(r); return a && a.inicio ? dBR(a.inicio) : ''; }], dev: ['Devolução prevista', r => { const a = patAlug(r); return a && a.fim ? dBR(a.fim) : ''; }],
+  custo: ['Valor do patrimônio', r => r.bx ? 'fora (saiu do patrimônio)' : num(r.p.custo) > 0 ? patVal(num(r.p.custo)) : 'sem valor'],
+  valug: ['Valor do aluguel', r => { if (r.p.tipo !== 'aluguel') return ''; const t = alugPrecosTxt(r.p); return t ? (valOcultos() ? '*****' : t) : 'sem preço'; }], preco: ['Preço de venda', r => patVal(patPrecoV(r))],
+  bx: ['Data da baixa', r => r.bx && r.bx.baixaEm ? dBR(patDia(r.bx.baixaEm)) : ''], mot: ['Motivo / destino', r => r.bx ? (r.bx.para === 'vendido' ? 'Vendida' + (r.bx.vendaNum ? ' (venda nº ' + pad(r.bx.vendaNum) + ')' : '') : (r.bx.motivo || 'Baixa') + (r.bx.motivoDesc ? ': ' + r.bx.motivoDesc : '')) : ''] };
+const PAT_GRUPOS = { '': 'Sem agrupar', sit: 'Situação', cat: 'Categoria', marca: 'Marca', eq: 'Equipamento' };
+const patGrupoDe = (g, r) => g === 'sit' ? patGrupoSit(r) : g === 'cat' ? (r.p.categoria || 'Sem categoria') : g === 'marca' ? (r.p.marca || 'Sem marca') : g === 'eq' ? r.p.nome : '';
+const PAT_PRONTOS = [
+  { id: 'comp', t: 'Relação completa', d: 'Todas as unidades do patrimônio com todas as informações', sit: ['empresa', 'locado'], cols: ['pat', 'nome', 'mm', 'cat', 'serie', 'sit', 'ent', 'custo'] },
+  { id: 'sit', t: 'Por situação', d: 'Agrupado: na empresa, locados, à venda, para aluguel — com a quantidade de cada grupo', sit: ['empresa', 'locado'], grupo: 'sit', cols: ['pat', 'nome', 'cat', 'serie', 'sit'] },
+  { id: 'cat', t: 'Por categoria', d: 'Agrupado por categoria, com a quantidade de cada uma', sit: ['empresa', 'locado'], grupo: 'cat', cols: ['pat', 'nome', 'mm', 'serie', 'sit'] },
+  { id: 'loc', t: 'Locados', d: 'Cliente, número do aluguel, saída e devolução prevista', sit: ['locado'], cols: ['pat', 'nome', 'serie', 'cli', 'alug', 'saida', 'dev'] },
+  { id: 'venda', t: 'À venda', d: 'Unidades postas à venda, com o preço de venda', sit: ['venda'], cols: ['pat', 'nome', 'mm', 'serie', 'preco'] },
+  { id: 'bx', t: 'Baixas e vendidas', d: 'O que saiu do patrimônio: motivo, descrição e data', sit: ['baixa', 'vendido'], cols: ['pat', 'nome', 'serie', 'bx', 'mot'] },
+  { id: 'ficha', t: 'Ficha de cada unidade', d: 'Uma ficha por unidade com todos os dados e os aluguéis do equipamento', sit: ['empresa', 'locado'], ficha: true }];
+function patRelHTML(L, o) {
+  const cols = (o.cols || []).filter(c => PAT_COLS[c]), g = o.grupo || '', blocos = [];
+  if (g) { const M0 = new Map(); L.forEach(r => { const k = patGrupoDe(g, r); if (!M0.has(k)) M0.set(k, []); M0.get(k).push(r); }); [...M0.keys()].sort((a, b) => a.localeCompare(b, 'pt-BR')).forEach(k => blocos.push([k, M0.get(k)])); } else blocos.push(['', L]);
+  const tab = R => `<table class="rt"><thead><tr>${cols.map(c => `<th>${esc(PAT_COLS[c][0])}</th>`).join('')}</tr></thead><tbody>${R.map(r => `<tr>${cols.map(c => { let v = ''; try { v = PAT_COLS[c][1](r); } catch { } return `<td${c === 'custo' || c === 'preco' ? ' class="r"' : c === 'sit' || c === 'mot' ? ' class="sit"' : ''}>${esc(v == null || v === '' ? '—' : String(v))}</td>`; }).join('')}</tr>`).join('')}</tbody></table>`;
+  const vp = cols.includes('custo');
+  const corpo = blocos.map(([k, R]) => `${k ? `<h3 style="margin:12px 0 4px;font-size:13px">${esc(k)} · ${R.length} unidade(s)${vp ? ' · ' + esc(patSomaTxt(patSomaV(R), true)) : ''}</h3>` : ''}${tab(R)}`).join('');
+  return `<div class="doc">${docHead(o.t, '', o.sub || '')}${L.length ? corpo : '<p>Nenhuma unidade.</p>'}<div class="tot"><div class="g"><span>Total: ${L.length} unidade(s)${g ? ' em ' + blocos.length + ' grupo(s)' : ''}</span></div>${vp ? `<div class="g"><span>${esc(patSomaTxt(patSomaV(L)).replace(/^v/, 'V'))}</span></div>` : ''}</div>${vp ? '<p class="muted" style="font-size:10px;margin-top:6px">Valor do patrimônio = custo de compra do cadastro do item, por unidade.</p>' : ''}${cols.some(c => c === 'valug' || c === 'preco') ? '<p class="muted" style="font-size:10px;margin-top:4px">Valor do aluguel e preço de venda são só informativos (sem soma).</p>' : ''}</div>`;
 }
-function patEtiquetas() {
-  const L = patUnidades(PAT_SIT); if (!L.length) { toast('Nenhuma unidade para etiquetar.'); return; }
-  const cells = L.map(({ p, u }) => `<div class="pl"><div class="pn">${esc(p.nome)}</div>${u.serie ? `<div class="ps">Série ${esc(u.serie)}</div>` : ''}<div class="pp">${esc(u.pat)}</div><div class="pq">${qrSVG(u.pat)}</div></div>`).join('');
-  const css = '@page{size:A4;margin:8mm}body{margin:0;font-family:Arial,Helvetica,sans-serif}.pg{display:grid;grid-template-columns:repeat(3,70mm);gap:0}.pl{width:70mm;height:35mm;box-sizing:border-box;padding:3mm;display:grid;grid-template-columns:1fr 22mm;grid-template-rows:auto auto 1fr;border:.2mm dashed #bbb;overflow:hidden}.pn{font-size:9pt;font-weight:700;grid-column:1}.ps{font-size:7.5pt;grid-column:1}.pp{font-size:11pt;font-weight:700;font-family:monospace;grid-column:1;align-self:end}.pq{grid-column:2;grid-row:1/4;width:22mm;height:22mm}.pq svg{width:100%;height:100%}';
-  previewRel('Etiquetas PAT', `<div class="pg">${cells}</div>`, css, 'etiquetas_patrimonio.pdf');
+function patFichaHTML(L, o) {
+  const tdk = '<td class="rt-k" style="white-space:nowrap;width:1%;font-weight:700;vertical-align:top;padding-right:14px">', tr = (a, b) => b ? `<tr class="rt-kv">${tdk}${esc(a)}</td><td class="sit">${esc(b)}</td></tr>` : '';
+  const fichas = L.map(r => { const { p, u } = r, a = patAlug(r), H = (S.alugueis || []).filter(x => (x.itens || []).some(i => i.produtoId === p.id)).sort((x, y) => (y.numero || 0) - (x.numero || 0));
+    return `<div class="pat-ficha" style="break-inside:avoid;page-break-inside:avoid;margin:0 0 14px;border:1px solid #bbb;border-radius:6px;padding:8px 10px"><h3 style="margin:0 0 6px;font-size:14px">${esc(u.pat)} · ${esc(p.nome)}</h3><table class="rt"><tbody>
+      ${tr('Marca / modelo', patMM(r))}${tr('Categoria', p.categoria || '')}${tr('Nº de série', u.serie || '')}${tr('Tipo', p.tipo === 'aluguel' ? 'Equipamento de aluguel' : 'Patrimônio da empresa')}${tr('Situação', patSitR(r))}${tr('Entrada no patrimônio', u.criadoEm ? dBR(patDia(u.criadoEm)) : '')}
+      ${a ? tr('Locado para', cliNome(a.clienteId) + ' · aluguel nº ' + pad(a.numero) + (a.inicio ? ' · saída ' + dBR(a.inicio) : '') + (a.fim ? ' · devolução prevista ' + dBR(a.fim) : '')) : ''}
+      ${tr('Valor do patrimônio', r.bx ? '' : num(p.custo) > 0 ? patVal(num(p.custo)) : 'sem custo cadastrado')}${tr('Valor do aluguel', p.tipo === 'aluguel' ? PAT_COLS.valug[1](r) : '')}${tr('Preço de venda', patPrecoV(r) ? patVal(patPrecoV(r)) : '')}${r.bx ? tr('Data da baixa', r.bx.baixaEm ? dBR(patDia(r.bx.baixaEm)) : '') + tr('Motivo / destino', PAT_COLS.mot[1](r)) : ''}</tbody></table>
+      <p style="margin:8px 0 2px;font-size:11px;font-weight:700">Aluguéis deste equipamento (${H.length})</p>${H.length ? `<table class="rt"><thead><tr><th>Aluguel nº</th><th>Cliente</th><th>Saída</th><th>Devolução</th><th>Situação</th></tr></thead><tbody>${H.slice(0, 30).map(x => `<tr><td>${pad(x.numero)}</td><td>${esc(cliNome(x.clienteId))}</td><td>${x.inicio ? dBR(x.inicio) : '—'}</td><td>${x.fim ? dBR(x.fim) : '—'}</td><td>${esc(({ ativo: 'Ativo', devolvido: 'Devolvido', cancelado: 'Cancelado', agendado: 'Agendado' })[x.status] || x.status || '')}</td></tr>`).join('')}</tbody></table>${H.length > 30 ? `<p class="muted" style="font-size:10px">Mostrando os 30 mais recentes de ${H.length}.</p>` : ''}` : '<p class="muted" style="font-size:11px;margin:0">Nenhum aluguel deste equipamento.</p>'}</div>`; }).join('');
+  return `<div class="doc">${docHead(o.t, '', o.sub || '')}${fichas || '<p>Nenhuma unidade.</p>'}<p class="muted" style="font-size:10px">Os aluguéis listados são do equipamento (o cadastro); o aplicativo registra a unidade só no aluguel ativo, por isso os aluguéis antigos não dizem qual unidade foi.</p></div>`;
 }
-ACT['pat-sit'] = el => { PAT_SIT = el.dataset.v || 'todos'; render(); };
-ACT['pat-rel'] = () => patRelatorio();
-ACT['pat-etq'] = () => patEtiquetas();
+function patRelPronto(id) { const P = PAT_PRONTOS.find(x => x.id === id); if (!P) return;
+  const G = FX.pat.grupos().find(x => x.id === 'sit'), ops = G.ops.filter(o => P.sit.includes(o[0])), L = patOrdenar(semExRun(() => fxAplica('pat', patLinhas(), {})).filter(r => ops.some(o => { try { return o[2](r); } catch { return false; } })));
+  if (!L.length) { toast('Nenhuma unidade para este relatório.'); return; }
+  const cols = [...(P.cols || [])]; if (patMostra('valug') && !cols.includes('valug')) cols.push('valug'); if (patMostra('vpat') && !cols.includes('custo')) cols.push('custo');
+  const o = { ...P, cols, t: 'Patrimônio · ' + P.t, sub: 'Situação: ' + ops.map(x => x[1]).join(', ') };
+  closeModal(); previewRel(o.t, P.ficha ? patFichaHTML(L, o) : patRelHTML(L, o), RT_CSS, 'patrimonio_' + P.id + '.pdf'); }
+function patRelPref() { let o = {}; try { o = JSON.parse(lsGet('bancada-pat-rel') || '{}') || {}; } catch { } return { cols: Array.isArray(o.cols) && o.cols.length ? o.cols.filter(c => PAT_COLS[c]) : ['pat', 'nome', 'mm', 'cat', 'serie', 'sit'], grupo: PAT_GRUPOS[o.grupo] !== undefined ? o.grupo : '', ficha: !!o.ficha }; }
+ACT['pat-rel'] = () => { const P = patRelPref(); [['valug', 'valug'], ['vpat', 'custo']].forEach(([m, c]) => { if (patMostra(m) && !P.cols.includes(c)) P.cols = Object.keys(PAT_COLS).filter(x => x === c || P.cols.includes(x)); }); const A = fxAtivos('pat'), n = FX.pat.itens().length, q = String(S.q.produtos || '').trim(); M.patRel = P;
+  openModal('Relatórios do patrimônio', `<p class="muted" style="margin:0 0 6px;font-size:.86rem">Prontos (usam todas as unidades, sem os filtros da tela):</p>
+    <div class="more-grid pat-rel-g" style="grid-template-columns:1fr">${PAT_PRONTOS.map(x => `<button type="button" data-act="pat-rel-pronto" data-v="${x.id}">${ic('print')}<span><b>${esc(x.t)}</b><br><span class="muted" style="font-size:.8rem;font-weight:500">${esc(x.d)}</span></span></button>`).join('')}</div>
+    <h3 style="margin:14px 0 4px;font-size:1rem">Montar o meu relatório</h3>
+    <p class="muted" style="margin:0 0 6px;font-size:.86rem">Usa as <b>${n} unidade(s)</b> da tela, com os filtros e a busca de agora: ${esc(A.length ? A.map(a => a.t).join(' · ') : 'sem filtros')}${q ? ' · busca “' + esc(q) + '”' : ''}. <button type="button" class="btn sm" data-act="pat-rel-filtros">${ic('funil')}Mudar os filtros</button></p>
+    <div class="fx-g"><div class="fx-gt">Formato</div><div class="fx-ops"><button type="button" class="fx-op un${P.ficha ? '' : ' on'}" data-act="pat-rel-fmt" data-v="tab">Tabela</button><button type="button" class="fx-op un${P.ficha ? ' on' : ''}" data-act="pat-rel-fmt" data-v="ficha">Ficha de cada unidade</button></div></div>
+    <div class="fx-g" id="pat-rel-tab"${P.ficha ? ' hidden' : ''}><div class="fx-gt">Agrupar por</div><div class="fx-ops">${Object.entries(PAT_GRUPOS).map(([k, t]) => `<button type="button" class="fx-op un${P.grupo === k ? ' on' : ''}" data-act="pat-rel-grp" data-v="${k}">${esc(t)}</button>`).join('')}</div>
+      <div class="fx-gt" style="margin-top:8px">Colunas</div><div class="fx-ops">${Object.entries(PAT_COLS).map(([k, c]) => `<button type="button" class="fx-op${P.cols.includes(k) ? ' on' : ''}" data-act="pat-rel-col" data-v="${k}">${esc(c[0])}</button>`).join('')}</div></div>`,
+    `<button type="button" class="btn" data-act="close">Fechar</button><button type="button" class="btn primary ul-fixo" data-act="pat-rel-ver"${n ? '' : ' disabled'}>${ic('print')}Ver relatório</button>`, { wide: true }); };
+ACT['pat-rel-pronto'] = el => patRelPronto(el.dataset.v);
+ACT['pat-rel-filtros'] = () => { closeModal(); fxAbrir('pat'); };
+ACT['pat-rel-fmt'] = el => { const P = M.patRel; if (!P) return; P.ficha = el.dataset.v === 'ficha'; el.parentElement.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === el)); const t = $('#pat-rel-tab'); if (t) t.hidden = P.ficha; };
+ACT['pat-rel-grp'] = el => { const P = M.patRel; if (!P) return; P.grupo = el.dataset.v; el.parentElement.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === el)); };
+ACT['pat-rel-col'] = el => { const P = M.patRel; if (!P) return; const k = el.dataset.v, i = P.cols.indexOf(k); if (i >= 0) P.cols.splice(i, 1); else P.cols = Object.keys(PAT_COLS).filter(c => c === k || P.cols.includes(c)); el.classList.toggle('on', i < 0); };
+ACT['pat-rel-ver'] = () => { const P = M.patRel; if (!P) return; if (!P.ficha && !P.cols.length) { toast('Marque pelo menos uma coluna.'); return; } try { lsSet('bancada-pat-rel', JSON.stringify(P)); } catch { }
+  const L = FX.pat.itens(); if (!L.length) { toast('Nenhuma unidade com estes filtros.'); return; } const A = fxAtivos('pat'), q = String(S.q.produtos || '').trim();
+  const o = { t: P.ficha ? 'Patrimônio · fichas' : 'Patrimônio · relatório', cols: P.cols.filter(c => c !== 'mostra'), grupo: P.grupo, sub: [A.length ? 'Filtros: ' + A.map(a => a.t).join(' · ') : 'Sem filtros', q ? 'Busca: “' + q + '”' : '', 'Ordem: ' + (PAT_ORD[S.ord.pat || 'pat'] || '')].filter(Boolean).join(' · ') };
+  closeModal(); previewRel(o.t, P.ficha ? patFichaHTML(L, o) : patRelHTML(L, o), RT_CSS, 'patrimonio.pdf'); };
+/* etiquetas das unidades da tela (com os filtros), no mesmo padrão de tamanhos das etiquetas do item (folha A4 ou térmica) */
+ACT['pat-etq'] = () => patEtqAbrir(FX.pat.itens().filter(r => !r.bx).map(r => ({ p: r.p, u: r.u })), 'Etiquetas PAT');
+setTimeout(() => { try { Object.assign(ACT_PERM, { 'pat-rel-pronto': '', 'pat-rel-filtros': '', 'pat-rel-fmt': '', 'pat-rel-grp': '', 'pat-rel-col': '', 'pat-rel-ver': '' }); Object.assign(AJUDA, { 'pat-rel': 'Relatórios do patrimônio: os prontos e o que você monta com os filtros da tela, escolhendo colunas e agrupamento.', 'pat-rel-pronto': 'Abre a prévia deste relatório pronto do patrimônio.', 'pat-rel-filtros': 'Abre os filtros do patrimônio (várias opções em cada grupo).', 'pat-rel-fmt': 'Tabela ou uma ficha por unidade.', 'pat-rel-grp': 'Agrupa as linhas do relatório, com a quantidade de cada grupo.', 'pat-rel-col': 'Mostra ou tira esta coluna do relatório.', 'pat-rel-ver': 'Abre a prévia do relatório montado: imprimir, Bluetooth, PDF, WhatsApp.' }); } catch { } }, 0);
 const codeOf = p => String(p.codigo || (p.tipo === 'aluguel' ? p.serie : '') || '').trim();
 function eanCheck(d12) { let s = 0; for (let i = 0; i < 12; i++) s += (+d12[i]) * (i % 2 ? 3 : 1); return (10 - s % 10) % 10; }
 const eanOk = c => /^\d{13}$/.test(c) && eanCheck(c.slice(0, 12)) === +c[12];
@@ -11292,7 +11368,7 @@ REL_FILT.eq = { nome: 'Equipe e níveis de acesso', f: [['todos', 'Toda a equipe
 const relBase = t => t === 'ctr' ? S.contratos : t === 'atd' ? S.atendimentos : t === 'aniv' ? anivBase() : t === 'desp' ? S.despesas : t === 'forn' ? S.fornecedores : t === 'eq' ? S.equipe : t === 'os' ? S.os : t === 'alug' ? S.alugueis : t === 'rec' ? contasAbertas() : t === 'prod' ? S.produtos : t === 'cli' ? S.clientes : S.orcamentos;
 /* filtro de datas dos relatórios de OS, aluguel, orçamento, contas a pagar e a receber */
 const REL_DATA = { os: ['Data de entrada', o => o.at ? dayISO(o.at) : ''], alug: ['Data de retirada', a => a.inicio || (a.at ? dayISO(a.at) : '')], orc: ['Data do orçamento', o => o.at ? dayISO(o.at) : ''], desp: ['Vencimento', d => d.vencimento || ''], rec: ['Vencimento', x => x.venc || ''] };
-let RF_DE = '', RF_ATE = '';
+let RF_DE = '', RF_ATE = '', RF_PK = 'tudo';
 const rfOk = (t, x) => { const D = REL_DATA[t]; if (!D || (!RF_DE && !RF_ATE)) return true; const d = D[1](x); if (!d) return false; return (!RF_DE || d >= RF_DE) && (!RF_ATE || d <= RF_ATE); };
 const rfPer = () => !RF_DE && !RF_ATE ? '' : RF_DE && RF_ATE ? (RF_DE === RF_ATE ? dBR(RF_DE) : dBR(RF_DE) + ' a ' + dBR(RF_ATE)) : RF_DE ? 'a partir de ' + dBR(RF_DE) : 'até ' + dBR(RF_ATE);
 /* 28.6 REGRA (todo o aplicativo): relatório pedido numa tela com BUSCA preenchida sai só com o que a busca achou (ex.: “anderson” → só os Anderson
@@ -11423,27 +11499,62 @@ function relFiltroHtml(t, k) {
   return { titulo, html };
 }
 function rfLista(t) { const R = REL_FILT[t], B = relBaseD(t); return R.f.map(([k, l, fn]) => `<button type="button" data-act="rel-filtro-ok" data-t="${t}" data-f="${k}">${ic('print')}<span style="flex:1">${l}</span><span class="chip">${B.filter(fn).length}</span></button>`).join(''); }
+/* 49.0 REGRA (usuário): todo lugar com filtros de várias escolhas tem favoritos. No “Imprimir relatório” de cada tela o favorito guarda o período
+   (os atalhos — Este mês, 30 dias… — ficam como atalho, acompanhando a data de hoje) e os filtros deste relatório; depois é só tocar no que deve sair */
+const RF_PER_ROT = { tudo: 'Tudo', hoje: 'Hoje', 7: '7 dias', 30: '30 dias', mes: 'Este mês', mesant: 'Mês passado', prox: 'Próximos 30 dias', ano: 'Este ano' };
+const rfFavK = t => 'rel-' + t;
+function rfFavDesc(t, f) { const s = f.sel || {}, G = rfXDefs(t), per = s.pk ? RF_PER_ROT[s.pk] || s.pk : s.de || s.ate ? (s.de ? dBR(s.de) : '…') + ' a ' + (s.ate ? dBR(s.ate) : '…') : '';
+  const fx = G.filter(([k]) => Array.isArray((s.x || {})[k]) ? s.x[k].length : (s.x || {})[k]).map(([k, l, ops]) => l.replace(/ \(.*\)$/, '') + ': ' + (Array.isArray(s.x[k]) ? s.x[k].map(v => (ops.find(o => o[0] === v) || [, v])[1]).join(', ') : (ops.find(o => o[0] === s.x[k]) || [, s.x[k]])[1]));
+  return [REL_DATA[t] && per ? 'Período: ' + per : '', ...fx].filter(Boolean).join(' · ') || 'sem filtros'; }
+function rfFavIgual(f) { const s = f.sel || {}; return JSON.stringify(s.x || {}) === JSON.stringify(RF_X) && (s.pk ? s.pk === RF_PK : !RF_PK && (s.de || '') === RF_DE && (s.ate || '') === RF_ATE); }
+function rfFavsHTML(t) { const L = fxFavs(rfFavK(t));
+  return `<div class="fx-favs rf-favs" id="rf-favs" data-t="${t}">${L.map(f => `<button type="button" class="fx-fav${rfFavIgual(f) ? ' on' : ''}" data-act="rf-fav" data-t="${t}" data-id="${esc(f.id)}" title="${esc(rfFavDesc(t, f))}">★ ${esc(f.nome)}</button>`).join('')}<button type="button" class="fx-fav" data-act="rf-fav-novo" data-t="${t}" title="Guarda o período e os filtros escolhidos agora">★ Salvar como favorito</button>${L.length ? `<button type="button" class="fx-fav ger" data-act="rf-favs" data-t="${t}" title="Renomear e excluir os favoritos">✎</button>` : ''}</div>`; }
+function rfFavsRepinta(t) { const b = $('#rf-favs'); if (b) b.outerHTML = rfFavsHTML(t); }
+/* aplica o favorito na janela aberta: período, caixas e listas */
+function rfFavAplicar(t, f) { const s = f.sel || {}; RF_X = JSON.parse(JSON.stringify(s.x || {}));
+  if (s.pk) { RF_PK = s.pk; [RF_DE, RF_ATE] = rfAtalho(s.pk); } else { RF_PK = ''; RF_DE = s.de || ''; RF_ATE = s.ate || ''; }
+  document.querySelectorAll('.rf-seg button').forEach(b => b.classList.toggle('on', !!RF_PK && b.dataset.k === RF_PK)); const a = $('#rf-de'), b2 = $('#rf-ate'); if (a) a.value = RF_DE; if (b2) b2.value = RF_ATE;
+  document.querySelectorAll('[data-rfx]').forEach(x => { x.value = RF_X[x.dataset.rfx] || ''; });
+  document.querySelectorAll('[data-rfxm]').forEach(x => { x.checked = (RF_X[x.dataset.rfxm] || []).includes(x.value); });
+  document.querySelectorAll('[data-rfxall]').forEach(x => { const L = [...document.querySelectorAll(`[data-rfxm="${x.dataset.rfxall}"]`)]; x.checked = L.length > 0 && L.every(i => i.checked); });
+  rfAtualiza(t); rfFavsRepinta(t); }
+Object.assign(ACT, {
+  'rf-fav': el => { const t = el.dataset.t, f = fxFavs(rfFavK(t)).find(x => x.id === el.dataset.id); if (!f) return; rfFavAplicar(t, f); toast(`★ ${f.nome}: escolhas aplicadas. Agora toque no que deve sair no relatório.`); },
+  'rf-fav-novo': el => { const t = el.dataset.t; M.rfFav = { t, sel: { pk: RF_PK || '', de: RF_PK ? '' : RF_DE, ate: RF_PK ? '' : RF_ATE, x: JSON.parse(JSON.stringify(RF_X)) } };
+    openModal('Salvar como favorito', `<p class="muted" style="margin-top:0">${esc(rfFavDesc(t, M.rfFav))}</p>${field('Nome do favorito', `<input id="rf-fav-nome" maxlength="60" placeholder="Ex.: Impressoras do mês">`)}`, `<button type="button" class="btn" data-act="close">Cancelar</button><button type="button" class="btn primary ul-fixo" data-act="rf-fav-salvar">Salvar</button>`); setTimeout(() => $('#rf-fav-nome')?.focus(), 60); },
+  'rf-fav-salvar': async () => { const X = M.rfFav, nome = String(($('#rf-fav-nome') || {}).value || '').trim(); if (!X) return; if (!nome) { toast('Dê um nome ao favorito.'); return; }
+    await fxFavsSalvar(rfFavK(X.t), [...fxFavs(rfFavK(X.t)), { id: uid(), nome, sel: X.sel }]); closeModal(); rfFavsRepinta(X.t); toast(`★ Favorito “${nome}” salvo.`); },
+  'rf-favs': el => { const t = el.dataset.t; M.rfFavT = t; rfFavsGerir(t); },
+  'rf-fg-ren': el => { const t = M.rfFavT, f = fxFavs(rfFavK(t)).find(x => x.id === el.dataset.id); if (!f) return; openModal('Renomear favorito', field('Nome', `<input id="rf-rn" value="${esc(f.nome)}" maxlength="60">`), `<button type="button" class="btn" data-act="close">Cancelar</button><button type="button" class="btn primary ul-fixo" data-act="rf-fg-ren-ok" data-id="${esc(f.id)}">Salvar</button>`); setTimeout(() => $('#rf-rn')?.select(), 60); },
+  'rf-fg-ren-ok': async el => { const t = M.rfFavT, nome = String(($('#rf-rn') || {}).value || '').trim(); if (!nome) return; await fxFavsSalvar(rfFavK(t), fxFavs(rfFavK(t)).map(f => f.id === el.dataset.id ? { ...f, nome } : f)); closeModal(); rfFavsGerir(t, true); rfFavsRepinta(t); },
+  'rf-fg-del': el => arm(el, 'Confirmar: excluir', async () => { const t = M.rfFavT; await fxFavsSalvar(rfFavK(t), fxFavs(rfFavK(t)).filter(f => f.id !== el.dataset.id)); rfFavsGerir(t, true); rfFavsRepinta(t); toast('Favorito excluído.'); })
+});
+function rfFavsGerir(t, troca) { const L = fxFavs(rfFavK(t));
+  const corpo = L.length ? `<div class="list">${L.map(f => `<div class="row"><div class="grow" style="min-width:0"><b>★ ${esc(f.nome)}</b><div class="muted" style="font-size:.8rem">${esc(rfFavDesc(t, f))}</div></div><span style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end"><button type="button" class="btn sm" data-act="rf-fg-ren" data-id="${esc(f.id)}">Renomear</button><button type="button" class="btn sm danger" data-act="rf-fg-del" data-id="${esc(f.id)}">Excluir</button></span></div>`).join('')}</div>` : emptyBox('Nenhum favorito', 'Escolha o período e os filtros e toque em “★ Salvar como favorito”.');
+  if (troca && document.querySelector('#modals .ov:last-child #rf-fg')) { $('#rf-fg').innerHTML = corpo; return; }
+  openModal(`Favoritos · ${(REL_FILT[t] || {}).nome || 'relatório'}`, `<div id="rf-fg" class="sem-afp sem-filtro">${corpo}</div>`, `<button type="button" class="btn primary" data-act="close">Fechar</button>`); }
+setTimeout(() => { try { ['rf-fav', 'rf-fav-novo', 'rf-fav-salvar', 'rf-favs', 'rf-fg-ren', 'rf-fg-ren-ok', 'rf-fg-del'].forEach(k => ACT_PERM[k] = ''); Object.assign(AJUDA, { 'rf-fav': 'Aplica o período e os filtros guardados neste favorito.', 'rf-fav-novo': 'Guarda o período e os filtros escolhidos agora como favorito deste relatório.', 'rf-fav-salvar': 'Salva o favorito com este nome.', 'rf-favs': 'Renomear e excluir os favoritos deste relatório.', 'rf-fg-ren': 'Muda o nome do favorito.', 'rf-fg-ren-ok': 'Salva o novo nome.', 'rf-fg-del': 'Exclui este favorito (pede confirmação).' }); } catch { } }, 0);
 function rfAtualiza(t) {
-  const l = $('#rf-lista'); if (l) l.innerHTML = rfLista(t);
+  const l = $('#rf-lista'); if (l) l.innerHTML = rfLista(t); try { if ($('#rf-favs')) rfFavsRepinta(t); } catch { }
   const i = $('#rf-info'); if (i) i.textContent = RF_DE && RF_ATE && RF_DE > RF_ATE ? 'A data inicial está depois da data final.' : rfPer() ? `Só entram registros com ${REL_DATA[t][0].toLowerCase()} ${rfPer().startsWith('a partir') || rfPer().startsWith('até') ? rfPer() : (RF_DE === RF_ATE ? 'em ' : 'de ') + rfPer()}.` : 'Sem filtro de data: saem todos os registros.';
 }
 document.addEventListener('change', e => { const t = e.target; if (!t || !t.dataset || !t.dataset.rpf) return; (M.rpF = M.rpF || {})[t.dataset.rpf] = t.value; if (t.dataset.rpf === 'canc') lsSet('bancada-rel-canc', t.value); if (t.dataset.rpf === 'tick') lsSet('bancada-rel-tick', t.value); });
-document.addEventListener('input', e => { const t = e.target; if (!t || (t.id !== 'rf-de' && t.id !== 'rf-ate')) return; if (t.id === 'rf-de') RF_DE = t.value; else RF_ATE = t.value; document.querySelectorAll('.rf-seg button').forEach(b => b.classList.remove('on')); rfAtualiza(t.dataset.t); });
+document.addEventListener('input', e => { const t = e.target; if (!t || (t.id !== 'rf-de' && t.id !== 'rf-ate')) return; RF_PK = ''; if (t.id === 'rf-de') RF_DE = t.value; else RF_ATE = t.value; document.querySelectorAll('.rf-seg button').forEach(b => b.classList.remove('on')); rfAtualiza(t.dataset.t); });
 Object.assign(ACT, {
   'rel-filtro': el => {
     const t = el.dataset.t, R = REL_FILT[t]; if (!R) return;
-    RF_DE = ''; RF_ATE = ''; RF_X = {}; RF_BUSCA = el.dataset.todos ? null : rfBuscaPegar();
+    RF_DE = ''; RF_ATE = ''; RF_PK = 'tudo'; RF_X = {}; RF_BUSCA = el.dataset.todos ? null : rfBuscaPegar();
     const D = REL_DATA[t];
     const datas = D ? `<fieldset class="rf-box"><legend>${ic('alugueis')}Período — ${D[0].toLowerCase()}</legend>
       <div class="seg rf-seg">${[['tudo', 'Tudo'], ['hoje', 'Hoje'], ['7', '7 dias'], ['30', '30 dias'], ['mes', 'Este mês'], ['mesant', 'Mês passado'], ...(t === 'desp' || t === 'rec' ? [['prox', 'Próximos 30 dias']] : []), ['ano', 'Este ano']].map(([k, l]) => `<button type="button" data-act="rf-at" data-k="${k}" data-t="${t}" class="${k === 'tudo' ? 'on' : ''}">${l}</button>`).join('')}</div>
       <div class="fg rf-dt">${field('De', `<input type="date" id="rf-de" data-t="${t}">`)}${field('Até', `<input type="date" id="rf-ate" data-t="${t}">`)}</div>
       <p class="muted rf-info" id="rf-info">Sem filtro de data: saem todos os registros.</p></fieldset>` : '';
-    openModal(`Imprimir relatório — ${R.nome}`, `${rfXHtml(t) || t === 'prod' ? `<div class="rf-top">${datas}${rfXHtml(t)}${t === 'prod' ? prodRelOpcHtml() : ''}</div>` : datas}${RF_BUSCA ? `<div class="banner" style="margin:6px 0"><span class="grow">🔎 Só os da busca <b>“${esc(RF_BUSCA.q)}”</b> (${relBase(t).filter(x => RF_BUSCA.ids.has(x.id)).length}).</span><button type="button" class="btn sm" data-act="rf-busca-tira" data-t="${t}">Incluir todos</button></div>` : ''}<p class="muted">Quais registros devem sair no relatório?</p><div class="more-grid" style="grid-template-columns:1fr" id="rf-lista" data-t="${t}">${rfLista(t)}</div>`,
+    openModal(`Imprimir relatório — ${R.nome}`, `${D || rfXDefs(t).length ? rfFavsHTML(t) : ''}${rfXHtml(t) || t === 'prod' ? `<div class="rf-top">${datas}${rfXHtml(t)}${t === 'prod' ? prodRelOpcHtml() : ''}</div>` : datas}${RF_BUSCA ? `<div class="banner" style="margin:6px 0"><span class="grow">🔎 Só os da busca <b>“${esc(RF_BUSCA.q)}”</b> (${relBase(t).filter(x => RF_BUSCA.ids.has(x.id)).length}).</span><button type="button" class="btn sm" data-act="rf-busca-tira" data-t="${t}">Incluir todos</button></div>` : ''}<p class="muted">Quais registros devem sair no relatório?</p><div class="more-grid" style="grid-template-columns:1fr" id="rf-lista" data-t="${t}">${rfLista(t)}</div>`,
       `<button type="button" class="btn" data-act="close">Cancelar</button>`, { wide: !!D || !!rfXHtml(t) });
     if (el.dataset.f) setTimeout(() => { const b = document.querySelector(`#rf-lista [data-f="${el.dataset.f}"]`); if (b) { b.classList.add('on'); try { b.focus({ preventScroll: true }); } catch { } } }, 60);
   },
   'rf-busca-tira': el => { RF_BUSCA = null; const b = el.closest('.banner'); if (b) b.remove(); rfAtualiza(el.dataset.t); },
-  'rf-at': el => { const t = el.dataset.t; [RF_DE, RF_ATE] = rfAtalho(el.dataset.k); el.parentNode.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === el)); const a = $('#rf-de'), b = $('#rf-ate'); if (a) a.value = RF_DE; if (b) b.value = RF_ATE; rfAtualiza(t); },
+  'rf-at': el => { const t = el.dataset.t; RF_PK = el.dataset.k; [RF_DE, RF_ATE] = rfAtalho(el.dataset.k); el.parentNode.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === el)); const a = $('#rf-de'), b = $('#rf-ate'); if (a) a.value = RF_DE; if (b) b.value = RF_ATE; rfAtualiza(t); },
   'rel-filtro-ok': el => {
     if (RF_DE && RF_ATE && RF_DE > RF_ATE) { toast('A data inicial está depois da data final.'); return; }
     if (el.dataset.t === 'prod') prodRelOpcLer();
@@ -13695,12 +13806,21 @@ function btErroConexao(e) {
     `<button type="button" class="btn" data-act="close">Fechar</button>`);
 }
 /* imprime no padrão (ou abre o cadastro, se não houver impressora); se a conexão cair com pacotes grandes, passa para “Segura” e tenta de novo */
-let BT_OCUP = 0;
+let BT_OCUP = 0, BT_FIM = 0;
+/* 49.0 (usuário: “a 1ª etiqueta saiu pelo Bluetooth; na 2ª disse carregado e enviado, mas não imprimiu — tive que fechar, abrir e reiniciar a impressora”):
+   a conexão da impressão anterior era reaproveitada sem saber se ainda estava viva; o Bluetooth aceitava os dados (sem confirmação de entrega) e eles se perdiam.
+   Agora TODA impressão Bluetooth (OS, recibo, etiqueta, relatório, teste — todas passam por aqui) abre uma conexão nova, como fechar e abrir de novo.
+   Espera uns segundos depois da impressão anterior antes de desligar, para não cortar o fim dela. */
+async function btRenovar() {
+  const falta = BT_FIM ? 2500 - (Date.now() - BT_FIM) : 0; if (falta > 0) await btEspera(falta);
+  try { if (BT.dev && BT.dev.gatt && BT.dev.gatt.connected) BT.dev.gatt.disconnect(); } catch { } BT.ch = null;
+  try { if (SER.port) await serialFechar(); } catch { }
+}
 async function btImprimir(job, escolher, impId) {
   if (!job) { toast('Abra um documento para imprimir.'); return; }
   if (BT_OCUP && Date.now() - BT_OCUP < 120000) { toast('Já tem uma impressão em andamento. Espere terminar ou toque em Cancelar impressão.'); return; }
   BT_OCUP = Date.now();
-  try { return await btImprimir0(job, escolher, impId); } finally { BT_OCUP = 0; try { window.focus(); } catch { } }
+  try { await btRenovar(); return await btImprimir0(job, escolher, impId); } finally { BT_OCUP = 0; BT_FIM = Date.now(); try { window.focus(); } catch { } }
 }
 async function btImprimir0(job, escolher, impId) {
   let imp = (impId && btImps().find(x => x.id === impId)) || btImpPadrao();
@@ -13736,6 +13856,7 @@ async function btImprimir0(job, escolher, impId) {
 /* página de teste: régua da largura, acentos e (no modo imagem) um bloco de imagem */
 async function btTeste(id) {
   const imp = btImps().find(x => x.id === id); if (!imp) return;
+  await btRenovar(); /* 49.0: conexão nova a cada envio (ver btRenovar) */
   let con = null; if ((imp.via || 'ble') === 'ble') { try { con = await btConectar(imp); } catch (e) { if (e && e.name === 'NotFoundError') return; btErroConexao(e); return; }
   if (con.dev.id !== imp.id) btImpAtual(imp.id, { id: con.dev.id }); }
   const cols = imp.papel === 't58' ? 32 : 48, C = btCfg();
@@ -13744,7 +13865,7 @@ async function btTeste(id) {
   if (imp.modo !== 'texto') { try { const bm = await btBitmap('<div class="doc"><p style="text-align:center;font-size:22px;font-weight:700;border:3px solid #000;padding:8px;margin:4px 0">IMAGEM OK</p></div>', '', imp.papel === 't58' ? C.dots58 : C.dots80); out.push(...btImagemCmd(bm, imp)); } catch { } }
   out.push(...btQuebraPal('Tudo legível? Então a comunicação está perfeita.', cols).flatMap(t => [...btCod(t, BT_CP[imp.acentos] || BT_CP.cp850), 0x0a]), ...btFim(C, imp));
   toast('Enviando o teste…'); const t0 = Date.now();
-  try { if (con) await btEnviar(con.ch, new Uint8Array(out), imp); else await btEnviarVia(imp, new Uint8Array(out)); }
+  try { if (con) await btEnviar(con.ch, new Uint8Array(out), imp); else await btEnviarVia(imp, new Uint8Array(out)); BT_FIM = Date.now(); }
   catch (e) { BT.ch = null; if (e && e.usb) { btErroConexao(e); return; } toast('O teste foi interrompido. Escolha a velocidade “Segura” e tente de novo.', 6000); return; }
   const seg = Math.max(1, Math.round((Date.now() - t0) / 1000));
   openModal('Como saiu o teste?', `<p>O teste foi enviado para <b>${esc(imp.nome || 'a impressora')}</b> em ${seg} s.</p>
@@ -17200,7 +17321,10 @@ function usoBlocoHTML(p) { const m = usoMarcas(p), id = p && p.id;
     <label><input type="checkbox" name="usoC" id="p-uso-c"${m.c ? ' checked' : ''}> <span><b>Consumo próprio</b> <small class="muted">acaba no uso: tinta, papel</small></span></label>
     <label><input type="checkbox" name="usoP" id="p-uso-p"${m.p ? ' checked' : ''}> <span><b>Patrimônio</b> <small class="muted">fica na empresa: impressora, lanterna</small></span></label></div>
     <div class="fg uso-c-bl"${m.c ? '' : ' hidden'}>${field('Tirar agora para consumo (un)', inp('p-consq', 'consQtd', '', 'inputmode="decimal" placeholder="Ex.: 2"'), 'full')}<p class="muted uso-dica">Sai do estoque e fica registrado como consumo próprio (Ajustes de estoque).</p></div>
-    <div class="fg uso-p-bl"${m.p ? '' : ' hidden'}>${field('Viram patrimônio agora (un)', inp('p-patqtd', 'patQtd', '', 'inputmode="numeric" placeholder="Ex.: 1"'), 'full')}${field('Nº de série do fabricante (opcional, um por linha)', '<textarea id="p-patser-p" name="patSeriesP" rows="2" placeholder="Ex.: X5KJ0021"></textarea>', 'full')}<p class="muted uso-dica">Saem do estoque de venda. O número PAT de cada unidade é gerado sozinho e nunca se repete.</p>${id ? usoPatLista(get('produtos', id)) : ''}</div>`; }
+    <div class="fg uso-p-bl"${m.p ? '' : ' hidden'}>${(() => { /* 48.7 (usuário: “salvei e as informações desapareceram; ficou fora do contexto”): primeiro as unidades que JÁ estão no patrimônio; os campos para pôr MAIS unidades vêm depois, com título claro (ficam vazios porque são só para acrescentar) */
+      const pp = id && get('produtos', id), tem = pp && ((pp.patrimonio || []).length || (S.produtos || []).some(x => x.tipo === 'aluguel' && (x.patrimonio || []).some(u => u.dePatrimonio === pp.id)));
+      const campos = `${field(tem ? 'Acrescentar mais unidades ao patrimônio (un)' : 'Viram patrimônio agora (un)', inp('p-patqtd', 'patQtd', '', 'inputmode="numeric" placeholder="Ex.: 1"'), 'full')}${field('Nº de série do fabricante de cada unidade nova (opcional, um por linha)', '<textarea id="p-patser-p" name="patSeriesP" rows="2" placeholder="Ex.: X5KJ0021"></textarea>', 'full')}<p class="muted uso-dica">O que tiver no estoque de venda sai do estoque; o que faltar entra direto no patrimônio. O número PAT de cada unidade é gerado sozinho e nunca se repete.</p>`;
+      return tem ? `${usoPatLista(pp)}<details class="full uso-mais" style="grid-column:1/-1;margin-top:6px"><summary style="cursor:pointer;font-weight:600">+ Acrescentar mais unidades ao patrimônio</summary><div class="fg" style="margin-top:6px">${campos}</div></details>` : campos; })()}</div>`; }
 document.addEventListener('change', e => { const t = e.target; if (!t || !t.matches || !t.matches('#p-uso-c, #p-uso-p')) return; const f = t.closest('form'); if (!f) return; const b = f.querySelector(t.id === 'p-uso-c' ? '.uso-c-bl' : '.uso-p-bl'); if (b) b.hidden = !t.checked;
   /* 48.7 (usuário: “marquei patrimônio e não preencheu a unidade nem o nº de série”): com o nº de série do item, já vem 1 unidade e a série dela (se ainda não estiver no patrimônio) */
   if (t.id === 'p-uso-p' && t.checked) { try { const ser = String((f.querySelector('#p-serie') || {}).value || '').trim(), q = f.querySelector('#p-patqtd'), ts = f.querySelector('#p-patser-p'), p = f.dataset.id && get('produtos', f.dataset.id), ja = ser && p && (p.patrimonio || []).some(u => osSerieNorm(u.serie) === osSerieNorm(ser)); if (ser && !ja) { if (q && !q.value.trim()) q.value = '1'; if (ts && !ts.value.trim()) ts.value = ser; } } catch { } } });
@@ -17213,7 +17337,9 @@ ACT['pat-etq-tam'] = el => { if (!M.patEtq) return; M.patEtq.tam = el.dataset.v;
 ACT['pat-etq-ok'] = () => { const E = M.patEtq; if (!E) return; const [, W, H] = PAT_ETQ_TAM[E.tam] || PAT_ETQ_TAM.a4, a4 = E.tam === 'a4', qr = Math.round(Math.min(H - 6, W * .38));
   const cells = E.L.map(({ p, u }) => `<div class="pl"><div class="pn">${esc(p.nome)}</div>${u.serie ? `<div class="ps">Série ${esc(u.serie)}</div>` : ''}<div class="pp">${esc(u.pat)}</div><div class="pq">${qrSVG(u.pat)}</div></div>`).join('');
   const css = `@page{size:${a4 ? 'A4' : W + 'mm ' + H + 'mm'};margin:${a4 ? '8mm' : '0'}}body{margin:0;font-family:Arial,Helvetica,sans-serif}.pg{display:${a4 ? 'grid;grid-template-columns:repeat(3,70mm)' : 'block'}}.pl{width:${W}mm;height:${H}mm;box-sizing:border-box;padding:${a4 ? 3 : 2}mm;display:grid;grid-template-columns:1fr ${qr}mm;grid-template-rows:auto auto 1fr;${a4 ? 'border:.2mm dashed #bbb;' : 'page-break-after:always;break-after:page;'}overflow:hidden}.pn{font-size:${H < 35 ? 7.5 : 9}pt;font-weight:700;grid-column:1;overflow:hidden}.ps{font-size:${H < 35 ? 6.5 : 7.5}pt;grid-column:1}.pp{font-size:${H < 35 ? 11 : 14}pt;font-weight:800;grid-column:1;align-self:end;font-family:monospace}.pq{grid-column:2;grid-row:1/4;align-self:center}.pq svg{width:${qr}mm;height:${qr}mm;display:block}`;
-  closeModal(); previewRel('Etiquetas PAT', `<div class="pg">${cells}</div>`, css, 'etiquetas_patrimonio.pdf'); };
+  closeModal(); previewRel('Etiquetas PAT', `<div class="pg">${cells}</div>`, css + `@media screen{.etq-prev.etq-1c .pg{display:block!important}.etq-prev.etq-1c .pl{margin:0 auto 3mm}}`, 'etiquetas_patrimonio.pdf');
+  /* 48.8 (usuário: “a etiqueta ficou muito pequena para ver no celular ou tablet deitado”): na tela, o papel da prévia fica do tamanho da etiqueta (uma por linha em tela estreita) e a prévia amplia para ocupar a largura; a impressão continua igual */
+  try { const pv = [...document.querySelectorAll('#modals .prev-paper')].pop(); if (pv) { const umaCol = !a4 || innerWidth < 900; pv.classList.add('etq-prev'); if (umaCol) pv.classList.add('etq-1c'); const lw = ((umaCol ? W : 210) + 10) + 'mm'; ['width', 'max-width', 'min-width'].forEach(k => pv.style.setProperty(k, lw, 'important')); setTimeout(() => { try { ajustarPrevias(); } catch { } }, 30); } } catch { } };
 ACT['pat-etq-item'] = el => { const p = get('produtos', el.dataset.id); if (!p) return; patEtqAbrir((p.patrimonio || []).map(u => ({ p, u })), 'Etiquetas PAT · ' + p.nome); };
 /* 48.4 (usuário: “pode colocar para alugar no patrimônio”): a unidade de patrimônio passa, com o MESMO número PAT e a mesma série, para um equipamento de aluguel
    (um que já existe ou um novo) e pode voltar para o patrimônio quando quiser (se não estiver alugada). Fica registrado nos dois cadastros */
@@ -17563,7 +17689,10 @@ function exLinha(box, baixo) {
 }
 /* 36.2 REGRA (todo o aplicativo): na barra de baixo cabem 3 botões; se o Imprimir tem um documento só, em vez de abrir a barrinha
    “Bluetooth / Imprimir” ele já aparece como dois botões lado a lado — Bluetooth · Imprimir · Fechar (um toque a menos) */
-function iprBtDireto(box) { if (!box || !box.matches || !box.matches('.sheet-f')) return false; if (innerWidth <= 600 && box.closest('.ov') && box.closest('.ov').querySelector('.doc-comp-bt [data-act="bt-print"], .prev-ctl [data-act="bt-print"]')) return false; const main = [...box.children].find(b => b.classList.contains('ipr-main')); if (!main || box.querySelector(':scope > .ipr-btd')) return false;
+function iprBtDireto(box) { if (!box || !box.matches || !box.matches('.sheet-f')) return false;
+  /* 49.0: mesma regra do prevOrganizar (abaixo de 900 px ele tira o Bluetooth do rodapé porque já está no alto da prévia). Antes aqui era só até 600 px:
+     entre 600 e 900 (celular deitado, tablet) um punha e o outro tirava, sem parar — o rodapé piscava e o toque em Imprimir abria o “Mais” */
+  { const ov = box.closest('.ov'); if (ov && ((innerWidth < 900 && ov.querySelector('.prev-ctl [data-act="bt-print"]')) || (innerWidth <= 600 && ov.querySelector('.doc-comp-bt [data-act="bt-print"]')))) return false; } const main = [...box.children].find(b => b.classList.contains('ipr-main')); if (!main || box.querySelector(':scope > .ipr-btd')) return false;
   const L = iprOpcoes(main); if (L && L.length > 1) return false; const vis = [...box.children].filter(b => (b.tagName === 'BUTTON' || b.matches('a.btn,label.btn,.sig-grp,.ul-grp')) && !b.hidden && !b.classList.contains('ul-mais') && !b.classList.contains('ipr-oc') && !b.classList.contains('ul-oc')); if (vis.length > 2) return false;
   const bt = document.createElement('button'); bt.type = 'button'; bt.className = 'btn ipr-btd'; bt.title = 'Imprime direto na impressora térmica Bluetooth'; bt.innerHTML = `${ic('print')}Bluetooth`; bt.onclick = ev => { ev.preventDefault(); ev.stopPropagation(); const L2 = iprOpcoes(main); iprBluetooth(main, L2 && L2[0] || null); };
   box.insertBefore(bt, main); main.dataset.iprDireto = '1'; return true; }
@@ -17721,7 +17850,10 @@ window.addEventListener('click', e => {
   if (!e.isTrusted || !e.detail) return; /* teclado (Enter, Ctrl+P, atalho) e cliques do próprio app imprimem direto */
   e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); b.dataset.iprAte = Date.now() + 700;
   const ab = b.parentElement && b.parentElement.querySelector('.ipr-menu'); if (ab) { ab.remove(); return; }
-  if (b.dataset.iprDireto) { const L = iprOpcoes(b); iprRodar(b, L && L[0] || null); return; } /* 36.2: o Bluetooth já está ao lado: Imprimir vai direto */
+  /* 36.2: o Bluetooth já está ao lado: Imprimir vai direto.
+     49.0 (usuário: “cliquei em Imprimir e só jogou para a impressora; o Bluetooth estava no Mais”): só vai direto se o botão Bluetooth estiver À VISTA ao lado;
+     se ele foi para o “Mais” (falta de espaço), o Imprimir volta a perguntar: Bluetooth ou impressora comum */
+  if (b.dataset.iprDireto) { const btd = b.parentElement && b.parentElement.querySelector(':scope > .ipr-btd'); if (btd && btd.offsetParent && !btd.hidden && !btd.classList.contains('ul-oc')) { const L = iprOpcoes(b); iprRodar(b, L && L[0] || null); return; } }
   iprAbrir(b);
 }, true);
 /* 36.2 REGRA (todo o aplicativo): um Imprimir só por janela. Se a barra de baixo já tem Imprimir, some o ícone de imprimir de cima
@@ -20494,6 +20626,22 @@ FX.produtos = { titulo: 'produtos e serviços', arq: 'produtos', pad: {}, ordPad
     ...(() => { const C = [...new Set(S.produtos.map(x => (x.categoria || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR')); return C.length ? [{ id: 'cat', nome: 'Categoria', ops: [...C.map(c => [c, c, x => (x.categoria || '').trim() === c]), ['_sem', 'Sem categoria', x => !(x.categoria || '').trim()]] }] : []; })()],
   base: () => S.produtos, itens: () => fxBusca('produtos', prodOrdenar(fxAplica('produtos', S.produtos)), x => [x.nome, x.codigo, x.categoria, x.marca, x.modelo, x.serie, ...(x.patrimonio || []).flatMap(u => [u.pat, u.serie]), prodNotasTxt(x)]),
   get cols() { return [['Código', x => x.codigo || ''], ['Nome', x => x.nome], ...(prodOrdDt() ? [[prodOrdDt().t, x => prodOrdDt().f(x) ? dBR(prodOrdDt().f(x)) : '']] : []), ['Tipo', x => x.tipo === 'servico' ? 'Serviço' : x.tipo === 'aluguel' ? 'Aluguel' : 'Produto'], ['Categoria', x => x.categoria || ''], ['Estoque', x => x.tipo === 'produto' ? num(x.estoque) : ''], ['Patrimônio', x => (x.patrimonio || []).length || ''], ['Preço (R$)', x => num(x.preco)]]; } }; /* 48.7 (usuário): o patrimônio aparece com a quantidade nos relatórios, não como 0 */
+/* 49.0: patrimônio no filtro padrão — cada linha é uma unidade (ver patLinhas) */
+FX.pat = { titulo: 'patrimônio', arq: 'patrimonio', pad: { sit: ['empresa', 'locado'] }, ordPad: 'pat', ord: PAT_ORD,
+  grupos: () => { const L = patLinhas(), uni = f => [...new Set(L.map(f).map(v => String(v || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+    const G = [{ id: 'sit', nome: 'Situação', ops: [['empresa', 'Na empresa', r => !r.bx && r.u.situacao !== 'locado'], ['locado', 'Locados', r => !r.bx && r.u.situacao === 'locado'], ['venda', 'À venda', r => !r.bx && !!r.u.aVenda], ['aluguel', 'Disponíveis para aluguel', r => !r.bx && r.p.tipo === 'aluguel'], ['baixa', 'Baixadas (sem uso, perda…)', r => !!r.bx && r.bx.para === 'baixa'], ['vendido', 'Vendidas', r => !!r.bx && r.bx.para === 'vendido']] },
+      { id: 'tipo', nome: 'Tipo', ops: [['proprio', 'Patrimônio da empresa', r => r.p.tipo !== 'aluguel'], ['aluguel', 'Equipamento de aluguel', r => r.p.tipo === 'aluguel']] }];
+    const C = uni(r => r.p.categoria); if (C.length) G.push({ id: 'cat', nome: 'Categoria', ops: [...C.map(c => [c, c, r => String(r.p.categoria || '').trim() === c]), ['_sem', 'Sem categoria', r => !String(r.p.categoria || '').trim()]] });
+    const Mc = uni(r => r.p.marca); if (Mc.length) G.push({ id: 'marca', nome: 'Marca', ops: [...Mc.map(c => [c, c, r => String(r.p.marca || '').trim() === c]), ['_sem', 'Sem marca', r => !String(r.p.marca || '').trim()]] });
+    G.push({ id: 'serie', nome: 'Nº de série', ops: [['com', 'Com nº de série', r => !!String(r.u.serie || '').trim()], ['sem', 'Sem nº de série', r => !String(r.u.serie || '').trim()]] });
+    const Mo = uni(r => r.bx && r.bx.para === 'baixa' ? r.bx.motivo : ''); if (Mo.length) G.push({ id: 'mot', nome: 'Motivo da baixa', ops: Mo.map(c => [c, c, r => !!r.bx && String(r.bx.motivo || '').trim() === c]) });
+    /* 49.0 (usuário: “quero escolher, nos filtros, se aparece o valor do patrimônio e o valor do aluguel — e salvar nos favoritos”): não tira linhas, só escolhe o que aparece */
+    G.unshift({ id: 'mostra', nome: 'Mostrar valores (na lista e nos relatórios)', ops: [['vpat', 'Valor do patrimônio', () => true], ['valug', 'Valor do aluguel', () => true]] });
+    G.push(fxPerG('pent', 'Entrada no patrimônio', r => patDia(r.u.criadoEm), 'pat'), fxPerG('pbx', 'Data da baixa ou da venda', r => r.bx ? patDia(r.bx.baixaEm) : '', 'pat'));
+    return G; },
+  base: () => patLinhas(), itens: () => { S.q.pat = S.q.produtos || ''; return patOrdenar(fxBusca('pat', fxAplica('pat', patLinhas()), r => { const a = patAlug(r); return [r.p.nome, r.p.marca, r.p.modelo, r.p.categoria, r.u.pat, r.u.serie, a ? cliNome(a.clienteId) : '', a ? pad(a.numero) : '']; })); },
+  get cols() { return [['Número PAT', r => r.u.pat], ['Equipamento', r => r.p.nome], ['Marca / modelo', r => patMM(r)], ['Categoria', r => r.p.categoria || ''], ['Nº de série', r => r.u.serie || ''], ['Situação', r => patSitR(r)], ['Cliente', r => { const a = patAlug(r); return a ? cliNome(a.clienteId) : ''; }], ['Entrada', r => r.u.criadoEm ? dBR(patDia(r.u.criadoEm)) : ''],
+    ...(patMostra('valug') ? [['Aluguel por período', r => PAT_COLS.valug[1](r)]] : []), ...(patMostra('vpat') ? [['Valor do patrimônio (R$)', r => r.bx ? 'fora (saiu do patrimônio)' : num(r.p.custo) > 0 ? num(r.p.custo) : 'sem valor']] : [])]; } };
 FX.desp = { titulo: 'contas a pagar', arq: 'contas_a_pagar', pad: { sit: ['avencer', 'vencidas'] },
   grupos: () => [{ id: 'sit', nome: 'Situação', ops: [['avencer', 'A vencer', d => !d.pago && !(d.vencimento < today())], ['vencidas', 'Vencidas', d => !d.pago && d.vencimento < today()], ['pagas', 'Pagas', d => !!d.pago]] },
     ...(() => { const C = despCats(); return C.length ? [{ id: 'cat', nome: 'Categoria', ops: C.map(c => [c, c, d => d.categoria === c]) }] : []; })(),
