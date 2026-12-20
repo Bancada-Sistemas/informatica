@@ -228,3 +228,129 @@ Em ambos: exigir PIN de pelo menos 6 dígitos e bloqueio após tentativas errada
 ## Próximo passo sugerido
 
 Me envie as **regras do Firestore atuais** (cole aqui). Com elas eu confirmo ou descarto o risco S1 e escrevo as regras novas.
+
+---
+
+## Parte 5 — Derivar outros aplicativos (pessoal, imobiliária, material de construção…)
+
+Este objetivo muda a recomendação das partes 1 e 4: com **um único** aplicativo, migrar para React compensa pouco; com **vários aplicativos que compartilham 70–80% das funções**, a organização em módulos passa a ser a decisão mais importante do projeto.
+
+### 5.1 O que o app atual já tem a favor
+
+| Já existe | Onde | Por que ajuda |
+|---|---|---|
+| Campo `sistema` na configuração de cada empresa (`"sistema": "informatica"`) | `empresas/*.json` | os workers já aceitam vários sistemas |
+| Planos que ligam e desligam telas (`PLANOS_PADRAO`, `planoTem`) | linha ~21753 | já é um "liga/desliga de módulos", mas só escolhe entre as 18 telas fixas do `NAV` |
+| Uma base Firebase por empresa | `firebaseConfig` | dados de cada cliente já ficam separados |
+| `ponte-ia` e `ponte-busca` independentes do app | `ponte-*/worker.js` | podem servir todos os derivados |
+| Módulos de dinheiro prontos: contas a pagar/receber, caixa, séries repetidas, comissão e remuneração, crediário/carnê, boleto, relatórios | blocos 9290, 12857, 12995, 10094… | base do financeiro dos três exemplos |
+| Venda fracionada, medidas, atacado, etiquetas, inventário, lista de compra | blocos 13096, 13362, 7640 | já servem material de construção e a lista de mercado |
+
+### 5.2 O que atrapalha hoje
+
+1. **Tudo é um arquivo só.** Para tirar a OS do app de imobiliária seria preciso esconder telas (como os planos fazem) ou copiar o arquivo e apagar à mão. Esconder deixa o código da OS dentro do app (mais tamanho, mais superfície de ataque). Copiar triplica a manutenção: cada correção de segurança teria que ser repetida em 4 cópias.
+2. **Vocabulário fixo de informática.** "OS", "laudo", "equipamento", "técnico", "cliente", "produto" aparecem no texto, nas mensagens de WhatsApp, nos documentos, no manual embutido e nos nomes das coleções. Em imobiliária, "cliente" seria proprietário/inquilino/comprador e "produto" seria imóvel.
+3. **As telas "Aluguéis" e "Contratos" são pensadas para equipamentos** (checklist de visita dos equipamentos alugados, aditivo, parque de equipamentos). Imóvel precisa de outra coisa: reajuste anual (IGP-M/IPCA), repasse ao proprietário, taxa de administração, IPTU/condomínio, vistoria de entrada/saída, garantia (fiador, caução).
+4. **Modelo de dados e regras de segurança** ficam presos a uma lista fixa (`COLS`) e a regras do Firestore escritas para essa lista.
+
+### 5.3 Arquitetura recomendada: núcleo + módulos + aplicativo
+
+Em vez de copiar o app, um repositório (monorepo) com três camadas:
+
+```
+bancada/
+  packages/
+    nucleo/            ← igual para todos os apps
+      dados/             Firebase, fila offline, numeração, lixeira, log de uso
+      acesso/            login, papéis, permissões (aplicadas nas REGRAS do servidor)
+      ui/                modal, lista com filtro, formulário, campo com busca, impressão/PDF/Excel
+      financeiro/        contas a pagar/receber, séries repetidas, caixa, relatórios, remuneração
+      agenda/            agenda, aniversários, alertas
+      cadastros/         pessoas (clientes/fornecedores), itens (produtos/imóveis)
+    modulos/           ← cada um pode ser ligado ou não
+      os/                ordens de serviço, laudo, equipamentos         (informática)
+      pdv/               vendas, caixa, fracionar, atacado, etiquetas   (loja, material de construção)
+      locacao/           aluguéis e contratos                           (equipamentos e imóveis)
+      imoveis/           imóvel, proprietário, vistoria, repasse, reajuste, comissão   (novo)
+      compras-pessoais/  lista de mercado, categorias, orçamento mensal, metas        (novo)
+      orcamentos/ contratos-servico/ ...
+  apps/
+    informatica/       manifesto + tema + vocabulário
+    pessoal/
+    imobiliaria/
+    materiais/
+```
+
+Cada aplicativo é só um **manifesto** (arquivo de configuração) com: nome, ícone, cores, lista de módulos ligados, vocabulário (`cliente → inquilino`, `produto → imóvel`), coleções do banco e projeto Firebase. O `build` de cada app inclui **apenas** os módulos que ele usa: o app imobiliária nem recebe o código da OS.
+
+Consequências boas:
+- Uma correção no núcleo (por exemplo, a de senhas da Fase 2 de segurança) vale para todos os apps na mesma hora.
+- Um app novo de um "tipo" já conhecido vira um manifesto e um tema. O trabalho de verdade fica nos módulos novos.
+- Cada módulo é testado uma vez.
+
+### 5.4 Mapa: quais funções cada app aproveita
+
+Legenda: ✅ usa como está · 🔧 usa com adaptação · 🆕 precisa ser criado · — não tem
+
+| Função do app atual | Pessoal (gastos/mercado) | Imobiliária | Material de construção |
+|---|---|---|---|
+| Início / Agenda | ✅ | ✅ (visitas, vistorias) | ✅ (entregas) |
+| Contas a pagar | ✅ (contas da casa, cartão) | ✅ (repasses, comissões, despesas) | ✅ |
+| Contas a receber | 🔧 (salário, outras rendas) | ✅ (aluguéis do mês) | ✅ (crediário, carnê) |
+| Séries repetidas | ✅ (aluguel, luz, assinaturas) | ✅ (aluguel mensal) | ✅ |
+| Relatórios / faturamento | 🔧 (por categoria/mês) | ✅ | ✅ |
+| Caixa (abrir/fechar) | — | 🔧 | ✅ |
+| PDV / vendas | — | 🔧 (venda de imóvel: proposta → escritura) | ✅ |
+| Produtos / estoque | 🔧 (itens de compra, preços, estoque da despensa) | 🔧 vira **Imóveis** 🆕 | ✅ |
+| Fracionar, medidas, atacado | — | — | ✅ (já tem) |
+| Etiquetas, código de barras | 🔧 (ler código no mercado) | — | ✅ |
+| Orçamentos | — | 🔧 (propostas) | ✅ |
+| Aluguéis | — | 🔧 (locação de imóvel) | 🔧 (aluguel de ferramenta) |
+| Contratos | — | 🔧 (contrato de locação, reajuste) 🆕 | 🔧 |
+| Clientes / Fornecedores | 🔧 (só lojas/estabelecimentos) | 🔧 (proprietários, inquilinos, compradores, fiadores) | ✅ |
+| Funcionários + comissão | — | ✅ (corretores) | ✅ |
+| Ordem de serviço | — | — | — |
+| Câmera: foto, OCR, leitor de código | ✅ (nota fiscal, produto) | ✅ (fotos do imóvel, vistoria) | ✅ |
+| Pesquisa de produto na web + IA | ✅ (comparar preços) | 🔧 | ✅ |
+| WhatsApp / PDF / impressão | 🔧 | ✅ (contrato, recibo) | ✅ |
+| Controle de acesso por papel | 🔧 (usuário único ou família) | ✅ | ✅ |
+| **Novos para o app** | lista de mercado por categoria, orçamento mensal, metas, comparação de preços, ler cupom fiscal | cadastro de imóvel (fotos, características), vistoria com fotos, reajuste IGP-M/IPCA, repasse ao proprietário, taxa de administração, boleto/PIX do aluguel, comissão de venda | orçamento de obra (lista de materiais), entregas, cálculo de cobertura/m², cliente construtora |
+
+Leitura rápida:
+- **Material de construção** é o mais próximo do app atual. Quase tudo já existe; a maior parte do trabalho é separar a OS e ajustar vocabulário.
+- **Imobiliária** reaproveita bastante o financeiro, mas o **módulo de imóveis/locação é novo** (reajuste, repasse, vistoria). É o que mais exige trabalho de domínio.
+- **Pessoal** é o mais simples em dados (uma pessoa, uma conta), mas muda o uso: celular primeiro, lançamento rápido, sem caixa nem OS. Vale ter um app bem enxuto, não o app inteiro escondido.
+
+### 5.5 Segurança quando há vários apps
+
+1. **Dados financeiros pessoais** são mais sensíveis do que os de uma loja. O app pessoal deve ter Firebase próprio, regras simples (`só o dono do uid lê e grava`) e App Check desde o primeiro dia.
+2. **Um projeto Firebase por empresa** (como hoje) continua sendo o modelo mais seguro, mas multiplica o trabalho de configurar regras. Com o núcleo compartilhado, as **regras viram um arquivo único gerado a partir do manifesto** (cada app diz quais coleções tem e quem as acessa) e publicado por script. Hoje isso é um passo manual do manual (passo B6).
+3. **Workers:** manter `ponte-ia` e `ponte-busca` como serviços comuns, com a verificação de login do Firebase **para todos os sistemas**, e uma lista de projetos Firebase permitidos por sistema.
+4. **Senhas:** resolver a Fase 2 (senha de operador) **uma vez no núcleo**, antes de criar os derivados. Se for copiada, o problema se espalha.
+5. **Bibliotecas:** com `npm` e um `package-lock` por monorepo, `npm audit` e Dependabot cobrem todos os apps juntos.
+
+### 5.6 Plano revisado (substitui a Parte 4)
+
+| Passo | O que | Resultado |
+|---|---|---|
+| 1 | Fases 0 e 1 de segurança (conferências + regras do Firestore) | o app atual protegido; regras viram modelo para os próximos |
+| 2 | Testes das regras de negócio do app atual | rede de segurança para refatorar |
+| 3 | Criar o monorepo (Vite + TypeScript), mover o `index.html` para módulos **sem mudar o comportamento** | mesmo app, código dividido |
+| 4 | Extrair o **núcleo** (dados, acesso, UI, financeiro, agenda, cadastros) e a camada de **manifesto/vocabulário** | base reutilizável |
+| 5 | Separar o módulo **OS** do núcleo; o app `informatica` passa a ser núcleo + módulos | prova de que "sem OS" funciona |
+| 6 | Primeiro derivado: **material de construção** (o mais próximo) | valida a arquitetura |
+| 7 | Segundo derivado: **pessoal** (enxuto, fácil de testar na prática) | uso real e rápido de feedback |
+| 8 | Terceiro derivado: **imobiliária** (exige o módulo novo de imóveis/locação) | maior investimento de domínio |
+| 9 | Aos poucos, converter telas para React dentro do núcleo | modernização sem parar produto |
+
+Aqui o React deixa de ser "reescrever tudo": entra no passo 9 como forma de organizar a interface, depois que a divisão em módulos já está feita e testada.
+
+**Estimativa para os passos 2 a 6** (núcleo + app informática + materiais de construção): 14 a 20 sessões. Cada derivado seguinte: 4 a 6 sessões para o pessoal; 8 a 14 para a imobiliária, por causa do domínio novo. São estimativas amplas e devem ser revistas depois do passo 3, quando eu souber o quanto o código se separa sem atrito.
+
+### 5.7 Decisões que preciso de você
+
+1. **Os derivados serão só seus ou também vendidos a clientes?** Isso define se cada cliente terá Firebase próprio (como hoje), e quanto investir em onboarding automático.
+2. **Um repositório (monorepo) ou repositórios separados?** Recomendo um monorepo. Hoje o repositório `informatica` publica direto no GitHub Pages; o monorepo precisaria de uma publicação automática (GitHub Actions) por app.
+3. **Imobiliária:** loja ou imobiliária completa? Quais pontos são indispensáveis desde o início (reajuste, repasse, boleto, vistoria com fotos)?
+4. **App pessoal:** só para você ou para a família (vários usuários)? Precisa ler cupom/nota fiscal (QR da NFC-e)?
+5. **Posso congelar novas funções no app atual** enquanto o núcleo é extraído? Cada função nova no `index.html` durante a migração é trabalho dobrado.
