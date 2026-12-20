@@ -354,3 +354,65 @@ Aqui o React deixa de ser "reescrever tudo": entra no passo 9 como forma de orga
 3. **Imobiliária:** loja ou imobiliária completa? Quais pontos são indispensáveis desde o início (reajuste, repasse, boleto, vistoria com fotos)?
 4. **App pessoal:** só para você ou para a família (vários usuários)? Precisa ler cupom/nota fiscal (QR da NFC-e)?
 5. **Posso congelar novas funções no app atual** enquanto o núcleo é extraído? Cada função nova no `index.html` durante a migração é trabalho dobrado.
+
+---
+
+## Parte 6 — O app atual como base única: derivados gerados, não copiados
+
+Pedido: usar este aplicativo como **base**; para criar outro, indicar o que se quer e receber as ferramentas necessárias **sem distorcer** layout, configurações e forma de trabalhar; e uma alteração feita na base (por exemplo, no layout de fotos dos produtos) **chegar automaticamente** a todos os derivados, sem causar problemas.
+
+### 6.1 Isto é possível, com uma condição
+
+O modelo certo é **gerar** cada derivado a partir da base, nunca **copiar** o arquivo. Uma cópia feita à mão vira um app independente: a alteração futura na base não chega nela. No modelo gerado:
+
+- Um derivado é só uma **pasta pequena** com o manifesto (módulos ligados, vocabulário, cores, projeto Firebase) e, se houver, os módulos exclusivos dele (por exemplo, "imóveis").
+- Todo o resto vem da base **a cada geração**. Mudou a tela de fotos na base → na próxima geração todos os derivados a têm igual.
+- O comando seria algo como: "novo app *materiais*, com PDV, estoque, orçamentos, crediário e comissão, sem OS, vocabulário X". Eu crio o manifesto e gero o app.
+
+### 6.2 O que impede isso hoje (medido)
+
+A OS não está isolada. Há cerca de **620 referências** a OS, laudo e equipamento espalhadas pelo `index.html` fora dos blocos da própria OS: alertas, pesquisa, relatórios, permissões, planos, início, manual e as pontes. Concentram-se nas linhas 15000 a 17999.
+
+Por isso, **recortar o texto** do arquivo atual para tirar a OS quebraria o app (botões que chamam funções que não existem). Antes de gerar derivados é preciso um trabalho único de preparação:
+
+1. Cada módulo passa a **se registrar** no núcleo (`registrarModulo({ telas, acoes, permissoes, cartoesDoInicio, relatorios, alertas, colecoes, textosDoManual })`).
+2. O núcleo **nunca cita** um módulo pelo nome. Quem tem OS, tem OS; quem não tem, não tem rastro dela.
+3. Esse trabalho **não muda comportamento**: só reorganiza onde o código mora.
+
+### 6.3 Como garantir "sem distorcer" e "sem dar problema"
+
+Promessa honesta: **nenhuma mudança chega a um app em uso se alguma verificação automática falhar.** Não posso prometer ausência absoluta de problemas; prometo que eles aparecem num relatório, não no app do cliente.
+
+| Garantia | Como |
+|---|---|
+| Layout idêntico ao original | Antes de mexer em qualquer coisa, tirar fotos de **todas as telas** do app atual (Playwright/Chromium, já disponível no ambiente) como referência. Após cada etapa, comparar pixel a pixel. Diferença = a etapa não passa. |
+| Mesmas contas | Testes automáticos das regras de negócio (venda, juros, caixa, carnê, remuneração, estoque) com resultados do app atual como "gabarito". |
+| Derivado = base nas telas comuns | A cada geração, comparar as telas que o derivado e a base têm em comum. Se divergirem sem estar declarado no manifesto, bloqueia. |
+| Dados compatíveis | Cada mudança no formato dos dados (por exemplo, o campo de fotos) exige **migração versionada**, porque cada empresa tem o seu Firebase e aparelhos antigos continuam abertos. Já existe controle de versão (`versao.json`, `APP_VER`); passa a valer para o formato dos dados também. |
+| Regras de segurança | Geradas do manifesto e testadas no emulador do Firebase em cada geração. |
+| Volta atrás | Cada publicação guarda a versão anterior; voltar é um clique. |
+
+### 6.4 Onde "automático" precisa de um freio
+
+A alteração da base **sobe sozinha** para todos os derivados até uma **versão de teste** de cada um. Para chegar à versão em uso (loja, imobiliária, finanças pessoais), recomendo **um clique seu de aprovação**: são sistemas com dinheiro, e uma regressão num deles não deve chegar a todos de uma vez. Se você preferir 100% automático, é só uma opção do processo, mas não a recomendo.
+
+Um caso a tratar: se um derivado **substitui** de propósito algo da base (por exemplo, a tela de "produtos" vira "imóveis" com campos próprios), uma mudança na base nessa mesma tela pode conflitar. Regra: derivado só personaliza por **pontos de extensão** (campos extras, vocabulário, módulos), nunca editando arquivos do núcleo. Assim os conflitos ficam raros e, quando ocorrem, a geração acusa em qual tela.
+
+### 6.5 Ordem de execução (ajustada)
+
+| # | Etapa | Verificação de "sem distorção" |
+|---|---|---|
+| 1 | Segurança: conferências e regras do Firestore | — |
+| 2 | **Rede de proteção:** fotos de todas as telas + testes das contas do app atual | cria o gabarito |
+| 3 | Separar `index.html` em módulos com Vite, **mesmo resultado** | telas idênticas ao gabarito |
+| 4 | Criar o **registro de módulos** e tirar do núcleo as citações a OS, PDV, etc. | telas idênticas ao gabarito |
+| 5 | **Gerador**: manifesto → app. Primeiro, o manifesto "informática" (tudo ligado) deve gerar um app idêntico ao original | idêntico ao gabarito |
+| 6 | Manifesto "informática **sem** OS" → prova que a retirada funciona | sem OS, sem erro, telas comuns idênticas |
+| 7 | Publicação automática por app (teste automático, produção com aprovação) | — |
+| 8 | Primeiro derivado real: material de construção | — |
+
+Os passos 2 a 5 são o investimento que dá o que você quer. Depois deles, criar um derivado passa a ser um manifesto + módulos novos, e uma alteração na base chega a todos.
+
+### 6.6 Pergunta de fundo
+
+O app atual **pode continuar publicado como está** durante todo esse trabalho: eu trabalho numa estrutura nova ao lado e só troco a publicação quando a versão gerada for idêntica ao original. Para isso, preciso do seu OK em manter novas funções no app atual fora do período das etapas 3 a 5 (ou aceitar que cada função nova será repetida na estrutura nova).
