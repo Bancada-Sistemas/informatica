@@ -620,3 +620,94 @@ A **visita a domicílio** é o maior ponto novo em relação ao app base: precis
 3. Linha branca: o atendimento é só em oficina, ou **também a domicílio**? (Muda bastante o app.)
 4. Mercadinho: vai emitir **nota fiscal** ou será controle interno? Em caso de emissão, qual regime (MEI, Simples) e em quais estados?
 5. Mercadinho: usa **balança**? Qual modelo (etiqueta com código de balança, ou balança ligada ao computador)?
+
+---
+
+## Parte 9 — Viabilidade, tempo e consumo (plano de US$ 20/mês)
+
+Premissa deste estudo: o app atual está **congelado**.
+
+### 9.1 Volume de trabalho (medido)
+
+| Item | Medida |
+|---|---|
+| Código do app | 3,85 MB; JavaScript ≈ 3,57 MB, CSS ≈ 0,28 MB |
+| Equivalente em texto para a IA | ≈ **1 milhão de tokens** (estimativa por tamanho; não cabe de uma vez na memória de uma conversa, então é lido em fatias) |
+| Maior bloco isolado | uma linha de 230 KB (o manual embutido) |
+| Workers | ≈ 80 KB (ponte-ia + ponte-busca) |
+| Referências à OS espalhadas fora do bloco da OS | ≈ 620 |
+
+### 9.2 Viabilidade (resumo)
+
+| Objetivo | Viável? | Observação |
+|---|---|---|
+| Endurecer a segurança do app atual | **Sim**, baixo risco | depende das regras do Firestore, que ainda não vi |
+| Rede de proteção (fotos das telas e testes das contas) | **Sim** | trabalho bem delimitado; é a melhor medição do consumo |
+| Dividir em módulos mantendo o resultado idêntico | **Sim, com esforço médio-alto** | o acoplamento da OS é o principal obstáculo |
+| Gerar derivados automaticamente a partir da base | **Sim**, depois da etapa anterior | só funciona se o núcleo não citar módulos |
+| Celulares, linha branca, material de construção | **Sim**, próximos da base | dependem do pacote de segmento |
+| Mercadinho | **Sim**, com decisão fiscal e balança | emissão de nota é decisão de negócio |
+| Pessoal | **Sim** | módulo novo (genérico, marcas, consumo, voz) |
+| Imobiliária | **Sim**, mas é o maior | domínio novo, conteúdo jurídico, revisão de advogado |
+| Reescrever tudo em React | **Possível, caro** | deixar por último e só nas telas que justificarem |
+
+### 9.3 Estimativa em "blocos de trabalho"
+
+Um **bloco** = uma sessão focada que entrega algo verificado (código + testes + enviado ao repositório). Não é horas nem tokens exatos.
+
+| Etapa | Blocos (faixa) |
+|---|---|
+| Segurança: regras, senhas, ponte de busca, SRI/CSP | 4 a 6 |
+| Rede de proteção (fotos das telas + testes das contas) | 2 a 3 |
+| Módulos + núcleo + registro de módulos + gerador + publicação automática | 10 a 14 |
+| Pacote de segmento da OS + informática gerada idêntica | 2 a 3 |
+| App celulares | 3 a 5 |
+| App linha branca | 5 a 8 |
+| App mercadinho (sem fiscal) | 5 a 9 |
+| App material de construção | 4 a 7 |
+| App pessoal | 6 a 10 |
+| App imobiliária | 12 a 18 |
+| **Total (7 apps + base)** | **≈ 53 a 83 blocos** |
+| Conversão opcional de telas para React (depois) | + 18 a 26 |
+
+Esses números são **estimativas de ordem de grandeza** e vão mudar. A faixa se estreita depois da etapa de módulos.
+
+### 9.4 O que consome mais "crédito"
+
+1. **Ler o código.** Ler as 24 mil linhas inteiras custa cerca de 1 milhão de tokens de entrada. Releituras e conversas longas repetem esse custo.
+2. **Escrever código novo à mão.** Digitar de novo trechos grandes custa muito mais do que transformá-los por **script** (dividir por módulos, trocar nomes, mover blocos). O plano de módulos usa scripts sempre que possível, de propósito.
+3. **Voltar atrás.** Mudar de ideia no meio de uma etapa duplica o custo. Por isso a ordem recomendada (segurança → rede de proteção → módulos → derivados) e o congelamento do app.
+4. **Execução de testes e capturas de tela** acontece no ambiente de trabalho e **não consome tokens**, só a leitura dos relatórios.
+
+### 9.5 Sobre o plano de US$ 20
+
+- Não consigo ver o seu medidor de uso, e **não encontrei um número oficial confiável** de limites do plano Pro: as páginas oficiais voltaram sem conteúdo na pesquisa, e as fontes de terceiros divergem e podem estar defasadas.
+- O que as fontes concordam: o uso tem **uma janela de 5 horas** e **um limite semanal**, compartilhados entre o chat e o Claude Code; os limites mudaram várias vezes em 2025 e 2026.
+- Consequência prática: um bloco **pesado** (como o de dividir o código em módulos) pode consumir uma janela inteira de 5 horas; blocos leves (um app derivado pequeno) consomem menos.
+
+**Cenários de tempo, sem prometer** (dependem do limite real do plano):
+
+| Se o plano comportar | 53 a 83 blocos levariam |
+|---|---|
+| ~4 blocos por semana | 13 a 21 semanas (3 a 5 meses) |
+| ~2 blocos por semana | 27 a 42 semanas (6 a 10 meses) |
+| ~1 bloco por semana | 53 a 83 semanas (1 a 1,5 ano) |
+
+### 9.6 Como saber o que cabe no seu plano, sem apostar
+
+1. **Piloto**: fazer a etapa de "rede de proteção" (2 a 3 blocos). Antes e depois, olhar o medidor em *Configurações → Uso* na sua conta. Isso dá o consumo real de um bloco e permite calcular o resto.
+2. **Pontos de parada** com valor por si só:
+   - depois da segurança, o app atual está mais seguro;
+   - depois da rede de proteção, qualquer mudança futura tem teste;
+   - depois dos módulos, o app atual tem manutenção mais fácil;
+   - depois do primeiro derivado, existe um segundo produto.
+   Qualquer um desses pontos é um bom lugar para parar se o consumo estiver alto.
+3. **Alternativas se o plano apertar nas fases pesadas** (dividir o código, criar o núcleo): usar temporariamente um plano superior ou o pagamento por uso, e voltar ao de US$ 20 depois. Confirmar preços e limites atuais antes de decidir.
+
+### 9.7 Recomendação
+
+1. Começar pelo **piloto** (rede de proteção) e medir.
+2. Em paralelo, você me envia as **regras do Firestore** para a etapa de segurança.
+3. Só depois do piloto decidir o ritmo e se compensa um plano maior nas etapas de módulos e núcleo.
+
+Fontes consultadas (terceiros e não oficiais; confirme no site oficial): [Anthropic — about Claude's Pro plan usage](https://support.claude.com/en/articles/8324991-about-claude-s-pro-plan-usage), [DataCamp — Claude Code usage limits](https://www.datacamp.com/tutorial/claude-code-usage-limits), [TechCrunch — new rate limits](https://techcrunch.com/2025/07/28/anthropic-unveils-new-rate-limits-to-curb-claude-code-power-users/), [Portkey — everything we know about Claude Code limits](https://blog.portkey.ai/blog/claude-code-limits).
