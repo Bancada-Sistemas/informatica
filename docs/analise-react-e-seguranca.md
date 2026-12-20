@@ -509,3 +509,114 @@ Decisões já tomadas: os apps serão **também para venda**; **um repositório 
 3. **Reajuste:** quais índices as imobiliárias do seu público usam? Confirmo com pesquisa antes de fixar os 2 ou 3 modelos.
 4. **App pessoal:** só você ou a família (vários usuários, estoque compartilhado)? E celular iPhone, Android ou os dois (muda a voz)?
 5. **Cobrança dos apps vendidos:** assinatura mensal por empresa? Isso define o desenho do provisionamento.
+
+---
+
+## Parte 8 — Mais três apps: mercadinho, assistência de celulares e assistência de linha branca
+
+Com os apps anteriores, a lista de produtos a gerar a partir da base passa a ser:
+
+| # | App | Tipo | Módulos principais |
+|---|---|---|---|
+| 1 | Informática (a própria base) | assistência | OS + PDV + financeiro + aluguéis + contratos |
+| 2 | **Celulares** | assistência | OS (perfil celular) + PDV (peças e acessórios) + financeiro |
+| 3 | **Linha branca** | assistência em oficina e a domicílio | OS (perfil linha branca) + visita técnica + financeiro |
+| 4 | **Mercadinho** | comércio | PDV + estoque + caixa + fiado + compras + financeiro |
+| 5 | Material de construção | comércio | PDV + estoque + fracionar + orçamento de obra + entrega |
+| 6 | Pessoal | gastos da casa | financeiro + agenda + estoque doméstico + compras |
+| 7 | Imobiliária | locação e venda | locação + imóveis + contratos + vistoria + financeiro |
+
+### 8.1 Correção ao que escrevi na Parte 7
+
+Na Parte 7 tratei a leitura de nota fiscal como parcialmente nova. Reli o código: **já existe** a "compra pela NOTA FISCAL" (bloco v445, linha ~17026). A IA lê fornecedor, CNPJ, número, data e itens da foto, do QR da NFC-e ou do texto. Cada item é comparado com o cadastro (código de barras, referência já confirmada com aquele fornecedor, descrição). O que não for reconhecido vai para uma tela de **divergências**, e a escolha fica guardada para a próxima nota. Isso serve diretamente ao app pessoal e ao mercadinho. O que ainda falta para o pessoal é a baixa por consumo, o genérico com marcas e o favorito.
+
+### 8.2 O app já é guiado por "tipo de equipamento"
+
+A boa notícia para os três apps de assistência: o app atual **já varia por tipo de equipamento** em vários pontos, com a configuração da empresa podendo sobrescrever os padrões.
+
+| O que varia por tipo | Onde está hoje |
+|---|---|
+| Lista de tipos (`TIPOS_EQ`: Notebook, Celular, Tablet, Impressora…) | linha 6554 |
+| Testes do laudo (`TESTES_TIPO`) | linha ~17670 |
+| Acessórios deixados (`ACC_PADRAO`) | linha ~17540 |
+| Recomendações ao cliente (`REC_PADRAO`) | linha ~17708 |
+| **Checklist de entrada** por perfil, com tipos de pergunta (opções, obrigatória…) (`CHK_PADRAO`) | linha ~17336 |
+| Características do produto por tipo (`PERFIS`: tinta, toner, fonte…) | linha ~13206 |
+| Senha do equipamento: texto, PIN ou desenho de 9 pontos | linha ~17764 |
+| Leitura da etiqueta/foto para preencher tipo, marca, modelo e série | linha ~12222 |
+
+O problema: os **padrões estão escritos dentro do código** em tabelas de informática. Para os novos apps, eles precisam sair do código e virar um **pacote de segmento** (um arquivo de dados por segmento).
+
+### 8.3 Proposta: pacote de segmento
+
+Um app de assistência = **o mesmo módulo de OS** + **um pacote de segmento**. O pacote define, sem mudar o código da OS:
+
+- **Tipos de equipamento** do segmento.
+- **Campos por tipo** (com formato e se são sensíveis): texto, número, escolha, máscara (IMEI, MAC), foto.
+- **Testes do laudo** por tipo.
+- **Checklist de entrada** por tipo (estado do aparelho).
+- **Acessórios** que costumam ser deixados.
+- **Tipos e grupos de peça** (para o cadastro e para o orçamento).
+- **Recomendações ao cliente**, **prazos de garantia** padrão e **textos** do termo e do laudo.
+- **Vocabulário** ("aparelho", "equipamento", "eletrodoméstico").
+
+A empresa continua podendo ajustar tudo nas Configurações, como hoje (isso é um argumento de venda). O pacote só muda o ponto de partida.
+
+### 8.4 Celulares — o que muda
+
+| Item | Proposta |
+|---|---|
+| Identificação | IMEI 1 e IMEI 2 (com validação do dígito), nº de série, modelo, cor, capacidade, versão do sistema; endereço **MAC** (Wi-Fi e Bluetooth) |
+| Contas | e-mail e conta do aparelho (Google, Apple ID, Samsung); bloqueios ativos (iCloud/Buscar iPhone, Google FRP) como pergunta obrigatória na entrada |
+| Senhas | senha de tela (texto, PIN, desenho) e, se necessário, da conta |
+| Entrada | estado da tela, oxidação, marcas de queda, selos de garantia, chip e cartão de memória deixados, saúde da bateria, **fotos da entrada** |
+| Testes | tela e touch, câmeras, carga, áudio, sensores, biometria, Wi-Fi/Bluetooth, sinal, botões |
+| Peças | tela, bateria, conector de carga, câmera, alto-falante, placa, tampa |
+| Termo | autorização de acesso para teste, aviso de perda de dados e de perda de garantia por abertura |
+
+*Entendi "Mac" como **endereço MAC**. Se você quis dizer outra coisa (por exemplo, aparelhos da Apple), avise.*
+
+**Cuidado com senhas de clientes.** Senha de conta (iCloud, Google) é dado muito sensível. Recomendo:
+1. Guardar **só o necessário** e só se o cliente autorizar por escrito no termo (o app já tem assinatura).
+2. Campo visível apenas a quem tem a permissão específica (já existe `remoto`) e **apagado automaticamente na entrega** do aparelho.
+3. Guardar **cifrado**, não em texto aberto. Isso é diferente do hash das senhas de operador (S2): aqui a senha precisa ser recuperável, então a proteção vem de **regras do servidor + cifragem do campo**.
+4. Registro de cada vez que a senha foi vista (o log de uso já existe).
+
+### 8.5 Linha branca — o que muda
+
+| Item | Proposta |
+|---|---|
+| Tipos | geladeira, freezer, fogão, micro-ondas, máquina de lavar, secadora, lava-louças, ar-condicionado, forno elétrico, purificador… |
+| Identificação | marca, modelo, **nº de série** (foto da etiqueta, o app já lê etiqueta), voltagem, capacidade (litros/kg), tipo de gás (fogão: GLP/GN), data de compra, garantia de fábrica |
+| Defeito | **código de erro** mostrado, tempo de uso, relato do cliente, fotos do defeito |
+| Atendimento | **oficina ou domicílio**. Em domicílio: endereço, janela de horário, técnico, **taxa de visita** e deslocamento, e confirmação por WhatsApp. Reaproveita a agenda e as regras de deslocamento dos contratos. |
+| Testes e checklists | por tipo: geladeira (compressor, termostato, vedação, degelo, ventilador, gás), micro-ondas (aquecimento, magnetron, porta, prato), máquina de lavar (drenagem, centrífuga, bomba, trava da porta), fogão (acendimento, queimadores, forno, registro de gás) |
+| Peças | compressor, termostato, placa eletrônica, resistência, bomba, motor, magnetron, válvula, mangueira… |
+| Termo | **segurança com gás e eletricidade**, garantia do serviço e da peça, orçamento recusado (taxa de visita) |
+
+A **visita a domicílio** é o maior ponto novo em relação ao app base: precisa de roteiro do dia do técnico e comprovante de visita com assinatura do cliente na hora (o app já tem assinatura desenhada e checklist de visita).
+
+### 8.6 Mercadinho — o que muda
+
+| Já existe e serve | Falta ou preciso confirmar |
+|---|---|
+| PDV, caixa, sangria/reforço, formas de pagamento, Pix com QR, **fiado** (crediário/carnê), fracionar e venda por medida, atacado, etiquetas e código de barras, impressão térmica Bluetooth, fornecedores, contas a pagar/receber, compra pela nota fiscal, equipe com permissões | **Balança**: não encontrei suporte a código de balança (EAN que carrega peso/preço) nem leitura de peso por balança conectada. Em mercadinho é essencial para frios, hortifruti e açougue. |
+| | **Validade e lote** dos produtos, com alerta de vencimento e perda. Não encontrei. |
+| | **Emissão fiscal (NFC-e)**. O app **lê** notas de compra, mas **não emite** nota de venda. Vender como sistema de mercadinho exige decidir: integrar com um emissor fiscal (serviço terceirizado, com certificado digital e cadastro da empresa; tem custo mensal por cliente) ou declarar claramente que o sistema é de **controle interno, sem emissão fiscal**. Esta decisão muda produto, preço e responsabilidade. |
+| | Promoções e combos, curva ABC, giro e **ruptura**, preço por unidade de medida, inventário rápido |
+| | Integração com maquininha (TEF/POS): aparece pouco no código |
+
+### 8.7 Impacto no plano
+
+1. **Ordem dos derivados**, ajustada: primeiro **celulares** (menor distância do app base, valida o pacote de segmento) e **mercadinho** (valida a geração sem OS), depois linha branca, materiais de construção, pessoal e imobiliária.
+2. **Prioridade na separação do código:** o módulo de OS deve nascer **já dirigido por pacote de segmento**. Fazer isso na Parte 6, etapa 4, evita refazer depois.
+3. **Estimativa** (ampla, a revisar depois da etapa 4): celulares 3 a 5 sessões; linha branca 5 a 8 (visita a domicílio); mercadinho 5 a 9 sem fiscal, mais o que a integração fiscal exigir.
+4. **Revisão por quem trabalha no ramo.** Testes, checklists e peças dos pacotes devem ser revisados por técnico de celular e de linha branca, para o app falar a língua do balcão.
+
+### 8.8 Perguntas em aberto
+
+1. "Mac" é o **endereço MAC** do aparelho, ou outra coisa?
+2. Celulares: o app deve guardar **senhas de conta** do cliente (iCloud/Google) ou só e-mail e aviso de bloqueio ativo? Eu recomendo a segunda opção como padrão, com a primeira só com termo assinado.
+3. Linha branca: o atendimento é só em oficina, ou **também a domicílio**? (Muda bastante o app.)
+4. Mercadinho: vai emitir **nota fiscal** ou será controle interno? Em caso de emissão, qual regime (MEI, Simples) e em quais estados?
+5. Mercadinho: usa **balança**? Qual modelo (etiqueta com código de balança, ou balança ligada ao computador)?
