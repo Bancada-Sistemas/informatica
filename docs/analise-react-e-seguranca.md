@@ -416,3 +416,96 @@ Os passos 2 a 5 são o investimento que dá o que você quer. Depois deles, cria
 ### 6.6 Pergunta de fundo
 
 O app atual **pode continuar publicado como está** durante todo esse trabalho: eu trabalho numa estrutura nova ao lado e só troco a publicação quando a versão gerada for idêntica ao original. Para isso, preciso do seu OK em manter novas funções no app atual fora do período das etapas 3 a 5 (ou aceitar que cada função nova será repetida na estrutura nova).
+
+---
+
+## Parte 7 — Requisitos informados: imobiliária e app pessoal
+
+Decisões já tomadas: os apps serão **também para venda**; **um repositório único**; o app atual é a **base**.
+
+### 7.1 O que a venda dos apps exige a mais
+
+| Tema | O que fazer |
+|---|---|
+| Isolamento entre clientes | Um projeto Firebase por empresa (como hoje) + regras geradas do manifesto + App Check. É o item de segurança mais importante para quem vende. |
+| LGPD | Imobiliária guarda CPF, endereço, documentos, fotos de interior de casas. O app precisa de termo de uso e política de privacidade por produto (já existem `termos.html` e `privacidade.html`; revisar por produto), registro de acesso (o log de uso já existe) e exclusão/exportação de dados do titular. |
+| Entrada de clientes | Criar a empresa (Firebase + `empresas/<codigo>.json` + regras) hoje é manual. Para vender com segurança, vira um script de **provisionamento** por produto. |
+| Cobrança e planos | Os planos já existem (`PLANOS_PADRAO`). Falta decidir como cobrar (assinatura mensal, por empresa) e como suspender (`suspensa` já existe no cadastro da empresa). |
+
+### 7.2 Imobiliária
+
+**Requisitos informados**
+1. Sempre atualizada com a lei do inquilinato.
+2. Reajuste pelos percentuais vigentes no mercado, mostrando 2 ou 3 modelos mais usados.
+3. Em todo aluguel ou venda: cadastro de **ambientes** (nome livre) com até **5 fotos** cada.
+4. Fotos com o mesmo padrão do app: editar a imagem, tocar para ampliar em tela cheia, passar com seta ou deslizando o dedo, mostrando o nome do ambiente ("Cozinha 1", "Cozinha 2"…).
+5. Contratos e acompanhamento financeiro (em dia / atrasado) no padrão do app.
+6. Rescisão de contrato seguindo as regras vigentes.
+
+**1. "Sempre atualizada com a lei" — o que dá e o que não dá**
+- **Não é possível** o app ficar atualizado sozinho com a legislação, e eu não consigo garantir isso. Também não posso substituir um advogado.
+- **O que é possível e recomendo:** uma **tabela de regras jurídicas versionada**, separada do código. Cada regra tem fonte (artigo de lei), data de vigência e texto. Quando a lei muda, atualiza-se a tabela (e, quando preciso, um modelo de contrato) e **todos os apps vendidos recebem** pela geração automática da Parte 6.
+- **Revisão por advogado**: os modelos de contrato e os cálculos de multa devem ser revisados por um advogado especializado em direito imobiliário antes de vender, e de novo a cada mudança da tabela. O app deve exibir "modelo; confirme com seu advogado".
+- **Pontos de partida** (a confirmar por advogado, não são parecer): Lei do Inquilinato (Lei 8.245/1991) e a regra de reajuste com periodicidade mínima anual (Lei 10.192/2001). Os pontos que o módulo teria que tratar incluem: multa de rescisão proporcional ao tempo restante, uma única modalidade de garantia por contrato, limite da caução, direito de preferência do inquilino na venda, prazos de aviso e de desocupação, e a vistoria de entrada e de saída.
+- **Mudança da lei fora do app:** acompanhar projetos e alterações costuma exigir uma pessoa (advogado ou consultoria) avisando. Posso montar o processo (tabela, testes que quebram se uma regra mudar, histórico de versões), mas **alguém precisa ser o responsável por avisar de que a lei mudou**.
+
+**2. Reajuste**
+- **Não colocar percentuais fixos no código.** Os índices mudam todo mês. O app deve **consultar a fonte oficial** (séries do Banco Central, API pública) por uma função da ponte, guardar o histórico e mostrar o acumulado dos últimos 12 meses.
+- **Modelos mais usados** (a confirmar na pesquisa de mercado antes da venda): IGP-M (FGV), IPCA (IBGE) e INPC (IBGE). Cada contrato escolhe um índice, com opção de **valor ou percentual fixo** negociado. O app calcula o novo aluguel, mostra o cálculo e o aviso ao inquilino.
+- Alerta antes do aniversário do contrato (já existe o mecanismo de alertas e a agenda).
+
+**3 e 4. Ambientes e fotos**
+- Modelo: `imóvel → ambientes (nome) → fotos (até 5)`. O rótulo exibido segue "nome + número" ("Cozinha 1, 2, 3…").
+- **Reaproveita** o editor de fotos do app (`fotoEditor`: recorte, rotação, lápis, círculo, seta, brilho, contraste). A visualização em **tela cheia com passagem** por seta e deslize precisa de adaptação: o app atual tem o editor, mas não encontrei uma galeria com legenda de ambiente. Seria um componente novo, usado também em vistoria.
+- **Atenção técnica:** o app **não usa Firebase Storage**; as fotos ficam no banco (coleção `fotos`), que tem **limite de 1 MiB por registro** (há até um aviso no app para isso). Para uma imobiliária com muitas fotos, é preciso decidir: manter no banco com compressão forte (cada foto em seu próprio registro) ou passar a usar o Storage (exige o plano pago Blaze do Firebase). Isso afeta custo e a apresentação ao cliente; eu avalio com testes de tamanho antes de decidir.
+- A mesma estrutura serve à **vistoria de entrada e de saída**: ambiente com fotos e observações, assinada pelas partes (o app já tem assinatura desenhada) e comparação entrada × saída.
+
+**5 e 6. Contratos, inadimplência e rescisão**
+- Reaproveita: contratos de serviço (mensalidade e vencimento), contas a receber, carnê/boleto, lembrete de cobrança, ficha financeira do cliente, assinatura.
+- **Novos:** contrato de locação (partes, imóvel, prazo, valor, índice, garantia, multa), repasse ao proprietário com taxa de administração, cálculo de **rescisão** (tempo restante × multa proporcional) mostrando a base legal, e aviso de atraso com multa e juros conforme o contrato.
+- **Venda de imóvel:** proposta → aceite → comissão do corretor (reaproveita o cálculo de comissão da remuneração). Documentação e escritura ficam fora do app; o app guarda os arquivos e prazos.
+
+### 7.3 App pessoal (finanças e compras da casa)
+
+**Requisitos informados**
+1. Financeiro, agenda, produtos e compras parecidos com os do app base.
+2. **Entrada de compra a partir da nota** (fiscal ou não): ler preço, desconto, frete, fornecedor, data e itens; dar entrada no estoque da casa.
+3. **Dar baixa** no consumo por **comando de voz** ou digitação ("consumi um saco de arroz").
+4. **Estoque mínimo**, **cotação de preços** e **histórico de compras** com consumo médio e valor médio dos últimos meses.
+5. **Produto genérico com várias marcas** (Arroz: Rampinelli, Tijuão, Seu Zé): a baixa e o alerta de falta valem para o genérico; é possível **marcar uma marca favorita** para a próxima compra.
+
+**Como cada item seria feito**
+
+| Requisito | Solução | O que já existe |
+|---|---|---|
+| Ler nota (foto) | Foto da nota → IA (Gemini pela `ponte-ia`) devolve os dados em campos (fornecedor, data, itens, quantidade, preço unitário, desconto, frete, total). **Sempre uma tela de conferência** antes de salvar, porque a leitura pode errar. Nota sem valor fiscal funciona do mesmo jeito. | câmera, OCR no aparelho (tesseract), leitura de código, IA pela ponte, "compras" |
+| QR da NFC-e | Opcional: ler o QR do cupom abre a consulta da SEFAZ, mas o formato muda por estado e pode exigir captcha. Recomendo começar só com foto + IA e tratar o QR depois. | leitor de QR (zxing) |
+| Entrada no estoque | Cada item da nota casa com um produto da casa (a IA sugere, você confirma); itens novos são criados. | estoque, ajuste, inventário |
+| Baixa por voz | Reconhecimento de voz do navegador (o app já usa `SpeechRecognition`), com a frase interpretada pela IA ("acabou o arroz" → baixa 1 unidade de Arroz). Em iPhone o reconhecimento de voz do navegador é limitado; plano B: gravar o áudio e transcrever pela IA. | `SpeechRecognition` já presente |
+| Baixa por digitação | Atalho rápido "consumi…" no início da tela. | ajuste de estoque |
+| Estoque mínimo e alerta de falta | Alerta e **lista de compras automática** quando abaixo do mínimo, e botão "está faltando" que cria o item na lista. | lista da compra, alertas |
+| Histórico e médias | Todo preço pago fica no histórico por item e por marca; relatório de consumo mensal médio, preço médio e variação. | relatórios, ficha, séries |
+| Cotação | Comparar preço entre lojas (histórico por fornecedor) e, opcionalmente, pesquisa na web. | pesquisa de produtos (ponte de busca) |
+| **Genérico + marcas + favorita** | **Novo**: um item "Arroz 5 kg" (genérico) com **variações** por marca; estoque, mínimo e consumo ficam no genérico; cada compra registra a marca e o preço; uma variação pode ser marcada como favorita e aparece primeiro na lista de compras. | **não existe**; é um módulo novo, o coração deste app |
+
+**Decisões que mudam o desenho**
+- O genérico precisa de **unidade padrão** (kg, pacote, litro) e **conversão** entre tamanhos (pacote 5 kg vs 1 kg), senão a baixa e o consumo médio saem errados. O app atual já tem medidas e fracionamento que servem de base.
+- "Mesmo peso" entre marcas é o caso simples. Se uma marca vier em 5 kg e outra em 1 kg, o app deve converter para a unidade do genérico.
+- Dados financeiros pessoais: Firebase próprio, regras `só o dono`, App Check.
+
+### 7.4 Impacto no plano da Parte 6
+
+- A etapa 1 (segurança) agora também é **requisito de venda**, não só melhoria.
+- Acrescento ao plano:
+  - **Galeria de fotos com legenda** como componente do núcleo (serve ao produto, ao imóvel, à vistoria e à OS).
+  - Tabela de **regras jurídicas versionada** e **provedor de índices** (Banco Central) na ponte.
+  - Módulo **estoque doméstico** (genérico + marcas + favorita + consumo + leitura de nota).
+- Ordem dos derivados, ajustada: **material de construção** (valida a arquitetura) → **pessoal** (módulo novo menor, uso imediato) → **imobiliária** (maior, depende de revisão jurídica).
+
+### 7.5 Perguntas em aberto
+
+1. **Responsável jurídico:** você tem ou terá um advogado para revisar os contratos e as regras da imobiliária antes de vender?
+2. **Fotos:** aceita avaliar o plano pago do Firebase (Blaze) para guardar fotos de imóveis, ou prefere manter fotos mais compactas dentro do banco?
+3. **Reajuste:** quais índices as imobiliárias do seu público usam? Confirmo com pesquisa antes de fixar os 2 ou 3 modelos.
+4. **App pessoal:** só você ou a família (vários usuários, estoque compartilhado)? E celular iPhone, Android ou os dois (muda a voz)?
+5. **Cobrança dos apps vendidos:** assinatura mensal por empresa? Isso define o desenho do provisionamento.
