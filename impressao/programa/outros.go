@@ -28,6 +28,8 @@ func iniciar() bool {
 func pasta() string                   { return os.Getenv("BANCADA_PASTA_TESTE") }
 func semJanela(c *exec.Cmd) *exec.Cmd { return c }
 
+func registraApp(string) {}
+
 func arqChave() string { return os.Getenv("BANCADA_CHAVE_TESTE") }
 
 func listaWindows() ([]impWin, error) {

@@ -125,7 +125,11 @@ func registraApp(alvo string) {
 		u.SetStringValue("DisplayName", "Bancada Impressão")
 		u.SetStringValue("DisplayVersion", versao)
 		u.SetStringValue("Publisher", "Bancada")
-		u.SetStringValue("DisplayIcon", alvo)
+		ico := alvo
+		if _, e := os.Stat(arqIco()); e == nil {
+			ico = arqIco()
+		}
+		u.SetStringValue("DisplayIcon", ico)
 		u.SetStringValue("UninstallString", `"`+alvo+`" /remover`)
 		u.SetDWordValue("NoModify", 1)
 		u.SetDWordValue("NoRepair", 1)
@@ -171,7 +175,7 @@ func remover(alvo string, sim bool) {
 	if temRegra() {
 		comoAdministrador(`/c netsh advfirewall firewall delete rule name="` + regraFw + `"`)
 	}
-	for _, a := range []string{arqChave(), arqSit(), arqNovo(), arqAntigo()} {
+	for _, a := range []string{arqChave(), arqSit(), arqNovo(), arqAntigo(), arqBin(), arqIco()} {
 		os.Remove(a)
 	}
 	if !sim {

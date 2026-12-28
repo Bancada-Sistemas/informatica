@@ -36,7 +36,7 @@ const (
 	maxBytes = 30 << 20
 )
 
-var versao = "1.3"
+var versao = "1.4"
 
 var origens = map[string]bool{"https://bancada-sistemas.github.io": true}
 
@@ -217,7 +217,7 @@ func estado(w http.ResponseWriter, r *http.Request) {
 		ips = append(ips, ip.String())
 	}
 	pc, _ := os.Hostname()
-	responde(w, 200, map[string]any{"ok": true, "programa": "Bancada Impressão", "versao": versao, "pc": pc, "ips": ips, "id": ident(), "chave": hex.EncodeToString(chave), "atualiza": leSit(), "auto": !leSit().Manual, "fase": faseAgora()})
+	responde(w, 200, map[string]any{"ok": true, "programa": "Bancada Impressão", "versao": versao, "pc": pc, "ips": ips, "id": ident(), "chave": hex.EncodeToString(chave), "atualiza": leSit(), "auto": !leSit().Manual, "fase": faseAgora(), "cor": leSit().Cor})
 }
 
 // o celular pergunta se é este o computador certo
@@ -505,6 +505,7 @@ func servidor() *http.Server {
 	mx.HandleFunc("/testar", guarda(local(testar)))
 	mx.HandleFunc("/atualizar", guarda(local(soPost(pedeAtualizar))))
 	mx.HandleFunc("/auto", guarda(local(soPost(pedeAuto))))
+	mx.HandleFunc("/icone", guarda(local(soPost(pedeIcone))))
 	mx.HandleFunc("/remover", guarda(local(soPost(pedeRemover))))
 	mx.HandleFunc("/ola", guarda(ola))
 	mx.HandleFunc("/imprimir", guarda(imprimir))

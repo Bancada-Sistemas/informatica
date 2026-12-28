@@ -34,7 +34,8 @@ type situacao struct {
 	Para   string `json:"para,omitempty"` // versão que não entrou
 	Vezes  int    `json:"vezes,omitempty"`
 	De     string `json:"de,omitempty"`
-	Em     int64  `json:"em,omitempty"` // quando atualizou
+	Em     int64  `json:"em,omitempty"`  // quando atualizou
+	Cor    string `json:"cor,omitempty"` // cor do aplicativo usada no ícone
 }
 
 var (
@@ -121,6 +122,7 @@ type publicada struct {
 	Versao string `json:"versao"`
 	Sha256 string `json:"sha256"`
 	Bytes  int    `json:"bytes"`
+	Icones []vaga `json:"icones"`
 }
 
 // o programa responde nesta versão?
@@ -188,6 +190,7 @@ func troca(p publicada) error {
 		return errors.New("o arquivo baixado não confere com o oficial; não foi instalado")
 	}
 	diz("conferindo")
+	pintaIcones(d, p.Icones)
 	os.Remove(arqNovo())
 	if e := os.WriteFile(arqNovo(), d, 0o755); e != nil {
 		return errors.New("não consegui guardar o arquivo novo. Confira o espaço livre do computador e o antivírus")
