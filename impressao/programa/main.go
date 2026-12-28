@@ -32,7 +32,7 @@ import (
 )
 
 const (
-	versao   = "1.1"
+	versao   = "1.2"
 	porta    = "9180"
 	folga    = 10 * time.Minute // diferença aceita entre o relógio do celular e o do computador
 	maxBytes = 30 << 20
@@ -363,7 +363,49 @@ func explica(e error) string {
 	}
 }
 
+// impressora instalada no Windows (cabo USB ou rede), pelo nome dela
+type impWin struct {
+	Nome  string `json:"nome"`
+	Porta string `json:"porta"`
+	Drv   string `json:"driver"`
+	Fora  bool   `json:"fora"` // o Windows diz que está desligada
+	Pad   bool   `json:"padrao"`
+}
+
+func windowsLista(w http.ResponseWriter, r *http.Request) {
+	L, e := listaWindows()
+	if e != nil {
+		erro(w, 500, "não consegui ler as impressoras do Windows: "+e.Error())
+		return
+	}
+	responde(w, 200, map[string]any{"ok": true, "impressoras": L})
+}
+
+func achaWindows(nome string) (*impWin, error) {
+	L, e := listaWindows()
+	if e != nil {
+		return nil, errors.New("não consegui ler as impressoras do Windows")
+	}
+	for i := range L {
+		if strings.EqualFold(L[i].Nome, nome) {
+			if L[i].Fora {
+				return nil, errors.New("o Windows diz que a impressora está desligada ou desconectada. Confira o cabo e se ela está ligada")
+			}
+			return &L[i], nil
+		}
+	}
+	return nil, errors.New("esta impressora não está mais instalada no Windows")
+}
+
 func testar(w http.ResponseWriter, r *http.Request) {
+	if nome, sim := strings.CutPrefix(r.URL.Query().Get("ip"), "win:"); sim {
+		if _, e := achaWindows(nome); e != nil {
+			erro(w, 502, e.Error())
+			return
+		}
+		responde(w, 200, map[string]any{"ok": true, "nome": nome})
+		return
+	}
 	ip, p, e := alvo(r)
 	if e != nil {
 		erro(w, 400, e.Error())
@@ -386,8 +428,13 @@ func imprimir(w http.ResponseWriter, r *http.Request) {
 		erro(w, 405, "use POST")
 		return
 	}
-	ip, p, e := alvo(r)
-	if e != nil {
+	win, ehWin := strings.CutPrefix(r.URL.Query().Get("ip"), "win:")
+	var ip string
+	var p int
+	var e error
+	if ehWin {
+		ip = "win:" + strings.ToLower(win)
+	} else if ip, p, e = alvo(r); e != nil {
 		erro(w, 400, e.Error())
 		return
 	}
@@ -411,6 +458,18 @@ func imprimir(w http.ResponseWriter, r *http.Request) {
 	defer m.(*sync.Mutex).Unlock()
 	if r.Context().Err() != nil {
 		return // quem pediu desistiu enquanto esperava a vez
+	}
+	if ehWin {
+		x, e := achaWindows(win)
+		if e == nil {
+			e = imprimeWindows(x.Nome, b)
+		}
+		if e != nil {
+			erro(w, 502, e.Error())
+			return
+		}
+		responde(w, 200, map[string]any{"ok": true, "bytes": len(b)})
+		return
 	}
 	c, e := net.DialTimeout("tcp4", net.JoinHostPort(ip, strconv.Itoa(p)), 6*time.Second)
 	if e != nil {
@@ -442,6 +501,7 @@ func servidor() *http.Server {
 	mx := http.NewServeMux()
 	mx.HandleFunc("/estado", guarda(local(estado)))
 	mx.HandleFunc("/procurar", guarda(local(procurar)))
+	mx.HandleFunc("/windows", guarda(local(windowsLista)))
 	mx.HandleFunc("/testar", guarda(local(testar)))
 	mx.HandleFunc("/ola", guarda(ola))
 	mx.HandleFunc("/imprimir", guarda(imprimir))
