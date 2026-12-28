@@ -2,16 +2,31 @@
 
 package main
 
-import "os"
+import (
+	"os"
+	"os/exec"
+	"syscall"
+)
 
 // fora do Windows só é usado nos testes
 func iniciar() bool {
+	if len(os.Args) > 1 && os.Args[1] == "/remover" {
+		os.Remove(arqProg())
+		syscall.Kill(os.Getppid(), syscall.SIGKILL)
+		return true
+	}
 	if o := os.Getenv("BANCADA_ORIGEM_TESTE"); o != "" {
 		origens[o] = true
 	}
 	redeTeste = os.Getenv("BANCADA_REDE_TESTE")
+	if u := os.Getenv("BANCADA_ATUALIZA_TESTE"); u != "" {
+		enderecoBase = u
+	}
 	return false
 }
+
+func pasta() string                   { return os.Getenv("BANCADA_PASTA_TESTE") }
+func semJanela(c *exec.Cmd) *exec.Cmd { return c }
 
 func arqChave() string { return os.Getenv("BANCADA_CHAVE_TESTE") }
 

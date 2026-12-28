@@ -33,6 +33,11 @@ func aviso(t string, icone uint32) int32 {
 
 const regraFw = "Bancada Impressao"
 
+func semJanela(c *exec.Cmd) *exec.Cmd {
+	c.SysProcAttr = &syscall.SysProcAttr{HideWindow: true}
+	return c
+}
+
 func oculto(linha string) error {
 	c := exec.Command("cmd")
 	c.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CmdLine: linha}
@@ -115,6 +120,19 @@ func copia(de, para string) error {
 	return b.Close()
 }
 
+func registraApp(alvo string) {
+	if u, _, e := registry.CreateKey(registry.CURRENT_USER, chaveUn, registry.SET_VALUE); e == nil {
+		u.SetStringValue("DisplayName", "Bancada Impressão")
+		u.SetStringValue("DisplayVersion", versao)
+		u.SetStringValue("Publisher", "Bancada")
+		u.SetStringValue("DisplayIcon", alvo)
+		u.SetStringValue("UninstallString", `"`+alvo+`" /remover`)
+		u.SetDWordValue("NoModify", 1)
+		u.SetDWordValue("NoRepair", 1)
+		u.Close()
+	}
+}
+
 func instalar(eu, alvo string) (bool, error) {
 	if e := os.MkdirAll(pasta(), 0o755); e != nil {
 		return false, e
@@ -133,22 +151,15 @@ func instalar(eu, alvo string) (bool, error) {
 		return false, e
 	}
 	// aparece em Aplicativos instalados, para remover como qualquer programa
-	if u, _, e := registry.CreateKey(registry.CURRENT_USER, chaveUn, registry.SET_VALUE); e == nil {
-		u.SetStringValue("DisplayName", "Bancada Impressão")
-		u.SetStringValue("DisplayVersion", versao)
-		u.SetStringValue("Publisher", "Bancada")
-		u.SetStringValue("UninstallString", `"`+alvo+`" /remover`)
-		u.SetDWordValue("NoModify", 1)
-		u.SetDWordValue("NoRepair", 1)
-		u.Close()
-	}
+	registraApp(alvo)
 	// a liberação vem antes de abrir, para o Windows não fazer uma segunda pergunta
 	lib := liberaRede(alvo)
 	return lib, exec.Command(alvo).Start()
 }
 
-func remover(alvo string) {
-	if aviso("Remover o Bancada Impressão deste computador?\n\nAs impressoras pelo IP deixam de funcionar no Bancada.", windows.MB_YESNO|windows.MB_ICONQUESTION) != 6 {
+// sim = já confirmado na tela Aparelhos do Bancada
+func remover(alvo string, sim bool) {
+	if !sim && aviso("Remover o Bancada Impressão deste computador?\n\nAs impressoras pelo IP deixam de funcionar no Bancada.", windows.MB_YESNO|windows.MB_ICONQUESTION) != 6 {
 		return
 	}
 	fechaAnterior(alvo)
@@ -160,11 +171,16 @@ func remover(alvo string) {
 	if temRegra() {
 		comoAdministrador(`/c netsh advfirewall firewall delete rule name="` + regraFw + `"`)
 	}
-	os.Remove(arqChave())
-	aviso("Bancada Impressão removido.", windows.MB_ICONINFORMATION)
+	for _, a := range []string{arqChave(), arqSit(), arqNovo(), arqAntigo()} {
+		os.Remove(a)
+	}
+	if !sim {
+		aviso("Bancada Impressão removido.", windows.MB_ICONINFORMATION)
+	}
 	// o próprio arquivo só pode ser apagado depois que este programa fechar
 	c := exec.Command("cmd", "/c", "ping -n 3 127.0.0.1 >nul & del \""+alvo+"\" & rmdir \""+pasta()+"\"")
 	c.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CmdLine: `cmd /c ping -n 3 127.0.0.1 >nul & del "` + alvo + `" & rmdir "` + pasta() + `"`}
+	c.Dir = os.TempDir() // fora da pasta que vai ser apagada
 	c.Start()
 }
 
@@ -176,18 +192,27 @@ func iniciar() bool {
 	}
 	alvo := filepath.Join(pasta(), "BancadaImpressao.exe")
 	if len(os.Args) > 1 && os.Args[1] == "/remover" {
-		remover(alvo)
+		remover(alvo, len(os.Args) > 2 && os.Args[2] == "/sim")
 		return true
 	}
 	if strings.EqualFold(eu, alvo) {
+		registraApp(alvo) // depois de atualizar, o Windows mostra a versão certa
 		return false
 	}
 	aviso("O Bancada Impressão vai ser instalado neste computador.\n\nO Windows pode perguntar se você permite uma alteração. Toque em Sim: é a liberação para os celulares da loja imprimirem por aqui.", windows.MB_ICONINFORMATION)
 	liberada, e := instalar(eu, alvo)
 	if e != nil {
-		aviso("Não consegui instalar: "+e.Error(), windows.MB_ICONERROR)
+		mudaSit(func(s *situacao) {
+			s.Erro, s.ErroEm, s.Para = "a instalação não terminou: "+e.Error(), time.Now().UnixMilli(), versao
+		})
+		aviso("Não consegui instalar: "+e.Error()+"\n\nFeche este aviso e abra o arquivo de novo. Se continuar, no Bancada, em Configurações › Aparelhos, toque em Excluir e baixe outra vez.", windows.MB_ICONERROR)
 		return true
 	}
+	if !respondeVersao(versao, 20*time.Second) {
+		aviso("O Bancada Impressão foi instalado, mas não respondeu.\n\nReinicie o computador. Se continuar, no Bancada, em Configurações › Aparelhos, toque em Excluir e baixe outra vez. O antivírus também pode estar bloqueando.", windows.MB_ICONERROR)
+		return true
+	}
+	mudaSit(func(s *situacao) { s.Erro, s.ErroEm, s.Para, s.Vezes = "", 0, "", 0 })
 	fim := "\n\nEle abre sozinho quando você entra no Windows. Volte ao Bancada, em Configurações › Aparelhos, e toque em Já instalei."
 	if liberada {
 		aviso("Bancada Impressão instalado."+fim, windows.MB_ICONINFORMATION)

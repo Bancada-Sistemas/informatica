@@ -4,11 +4,10 @@
 //   - o celular só imprime com a assinatura da chave deste programa, que o Bancada entrega a quem
 //     está cadastrado na empresa. A chave nunca passa pela rede: vai só a assinatura de cada pedido;
 //   - só envia para endereços da rede interna, nas portas de impressora;
-//   - não guarda nem envia para a internet nada do que imprime.
+//   - não guarda nem envia para a internet nada do que imprime; da internet, só baixa a atualização dele mesmo.
 package main
 
 import (
-	"context"
 	"crypto/hmac"
 	"crypto/rand"
 	"crypto/sha256"
@@ -32,11 +31,12 @@ import (
 )
 
 const (
-	versao   = "1.2"
 	porta    = "9180"
 	folga    = 10 * time.Minute // diferença aceita entre o relógio do celular e o do computador
 	maxBytes = 30 << 20
 )
+
+var versao = "1.3"
 
 var origens = map[string]bool{"https://bancada-sistemas.github.io": true}
 
@@ -217,7 +217,7 @@ func estado(w http.ResponseWriter, r *http.Request) {
 		ips = append(ips, ip.String())
 	}
 	pc, _ := os.Hostname()
-	responde(w, 200, map[string]any{"ok": true, "programa": "Bancada Impressão", "versao": versao, "pc": pc, "ips": ips, "id": ident(), "chave": hex.EncodeToString(chave)})
+	responde(w, 200, map[string]any{"ok": true, "programa": "Bancada Impressão", "versao": versao, "pc": pc, "ips": ips, "id": ident(), "chave": hex.EncodeToString(chave), "atualiza": leSit(), "auto": !leSit().Manual, "fase": faseAgora()})
 }
 
 // o celular pergunta se é este o computador certo
@@ -503,6 +503,9 @@ func servidor() *http.Server {
 	mx.HandleFunc("/procurar", guarda(local(procurar)))
 	mx.HandleFunc("/windows", guarda(local(windowsLista)))
 	mx.HandleFunc("/testar", guarda(local(testar)))
+	mx.HandleFunc("/atualizar", guarda(local(soPost(pedeAtualizar))))
+	mx.HandleFunc("/auto", guarda(local(soPost(pedeAuto))))
+	mx.HandleFunc("/remover", guarda(local(soPost(pedeRemover))))
 	mx.HandleFunc("/ola", guarda(ola))
 	mx.HandleFunc("/imprimir", guarda(imprimir))
 	mx.HandleFunc("/{$}", func(w http.ResponseWriter, r *http.Request) {
@@ -517,7 +520,17 @@ func servidor() *http.Server {
 		ErrorLog: log.New(io.Discard, "", 0)}
 }
 
-func rodar(ctx context.Context) error {
+func rodar() error {
+	for {
+		e := escuta()
+		if !trocando.Load() {
+			return e
+		}
+		<-retoma // a atualização não entrou: volta a atender com esta versão
+	}
+}
+
+func escuta() error {
 	var l net.Listener
 	var e error
 	for range 20 { // a versão anterior pode estar fechando
@@ -530,16 +543,27 @@ func rodar(ctx context.Context) error {
 		return e
 	}
 	s := servidor()
-	go func() { <-ctx.Done(); s.Close() }()
+	srvAgora.Store(s)
 	return s.Serve(l)
 }
 
 func main() {
+	// a versão que está instalada confere se o arquivo novo abre neste computador antes de trocar
+	if len(os.Args) > 2 && os.Args[1] == "/conferir" {
+		if os.Args[2] != versao {
+			os.Exit(3)
+		}
+		return
+	}
 	if iniciar() {
 		return
 	}
 	if carregaChave(arqChave()) != nil && chave == nil {
 		return
 	}
-	rodar(context.Background())
+	if x := leSit(); x.Para != "" && !maior(x.Para, versao) { // a versão que tinha dado erro já é esta
+		mudaSit(func(s *situacao) { s.Erro, s.ErroEm, s.Para, s.Vezes = "", 0, "", 0 })
+	}
+	go sozinho()
+	rodar()
 }
