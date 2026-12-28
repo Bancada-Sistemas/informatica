@@ -4,10 +4,13 @@
 //   - o celular só imprime com a assinatura da chave deste programa, que o Bancada entrega a quem
 //     está cadastrado na empresa. A chave nunca passa pela rede: vai só a assinatura de cada pedido;
 //   - só envia para endereços da rede interna, nas portas de impressora;
-//   - não guarda nem envia para a internet nada do que imprime; da internet, só baixa a atualização dele mesmo.
+//   - não guarda nem envia para a internet nada do que imprime;
+//   - da internet, baixa a atualização dele mesmo e busca, na ponte do Bancada, os pedidos feitos fora da loja
+//     (ponte.go): vêm embaralhados com a chave deste computador.
 package main
 
 import (
+	"context"
 	"crypto/hmac"
 	"crypto/rand"
 	"crypto/sha256"
@@ -36,7 +39,7 @@ const (
 	maxBytes = 30 << 20
 )
 
-var versao = "1.4"
+var versao = "1.5"
 
 var origens = map[string]bool{"https://bancada-sistemas.github.io": true}
 
@@ -217,7 +220,7 @@ func estado(w http.ResponseWriter, r *http.Request) {
 		ips = append(ips, ip.String())
 	}
 	pc, _ := os.Hostname()
-	responde(w, 200, map[string]any{"ok": true, "programa": "Bancada Impressão", "versao": versao, "pc": pc, "ips": ips, "id": ident(), "chave": hex.EncodeToString(chave), "atualiza": leSit(), "auto": !leSit().Manual, "fase": faseAgora(), "cor": leSit().Cor})
+	responde(w, 200, map[string]any{"ok": true, "programa": "Bancada Impressão", "versao": versao, "pc": pc, "ips": ips, "id": ident(), "chave": hex.EncodeToString(chave), "atualiza": leSit(), "auto": !leSit().Manual, "fase": faseAgora(), "cor": leSit().Cor, "ponte": estadoPonte()})
 }
 
 // o celular pergunta se é este o computador certo
@@ -337,12 +340,15 @@ func procurar(w http.ResponseWriter, r *http.Request) {
 }
 
 func alvo(r *http.Request) (string, int, error) {
-	ip, e := ipOK(r.URL.Query().Get("ip"))
+	return alvoDe(r.URL.Query().Get("ip"), r.URL.Query().Get("porta"))
+}
+func alvoDe(ipq, pq string) (string, int, error) {
+	ip, e := ipOK(ipq)
 	if e != nil {
 		return "", 0, e
 	}
 	p := 9100
-	if s := r.URL.Query().Get("porta"); s != "" {
+	if s := pq; s != "" && s != "0" {
 		p, e = strconv.Atoi(s)
 		if e != nil || !portaOK(p) {
 			return "", 0, errors.New("porta de impressora não aceita (use 9100)")
@@ -428,23 +434,9 @@ func imprimir(w http.ResponseWriter, r *http.Request) {
 		erro(w, 405, "use POST")
 		return
 	}
-	win, ehWin := strings.CutPrefix(r.URL.Query().Get("ip"), "win:")
-	var ip string
-	var p int
-	var e error
-	if ehWin {
-		ip = "win:" + strings.ToLower(win)
-	} else if ip, p, e = alvo(r); e != nil {
-		erro(w, 400, e.Error())
-		return
-	}
 	b, e := io.ReadAll(http.MaxBytesReader(w, r.Body, maxBytes))
 	if e != nil {
 		erro(w, 413, "o documento chegou incompleto ou é grande demais; nada foi impresso")
-		return
-	}
-	if len(b) == 0 {
-		erro(w, 400, "nada para imprimir")
 		return
 	}
 	if !daqui(r) {
@@ -453,28 +445,44 @@ func imprimir(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	cod, e := mandaImprimir(r.Context(), r.URL.Query().Get("ip"), r.URL.Query().Get("porta"), b)
+	if e != nil {
+		erro(w, cod, e.Error())
+		return
+	}
+	responde(w, 200, map[string]any{"ok": true, "bytes": len(b)})
+}
+
+// manda para a impressora: a mesma regra para este computador, para os celulares da loja e para os pedidos da internet
+func mandaImprimir(ctx context.Context, ipq, pq string, b []byte) (int, error) {
+	win, ehWin := strings.CutPrefix(ipq, "win:")
+	var ip string
+	var p int
+	var e error
+	if ehWin {
+		ip = "win:" + strings.ToLower(win)
+	} else if ip, p, e = alvoDe(ipq, pq); e != nil {
+		return 400, e
+	}
+	if len(b) == 0 {
+		return 400, errors.New("nada para imprimir")
+	}
 	m, _ := filas.LoadOrStore(ip, &sync.Mutex{})
 	m.(*sync.Mutex).Lock()
 	defer m.(*sync.Mutex).Unlock()
-	if r.Context().Err() != nil {
-		return // quem pediu desistiu enquanto esperava a vez
+	if ctx.Err() != nil {
+		return 499, errors.New("quem pediu desistiu enquanto esperava a vez")
 	}
 	if ehWin {
 		x, e := achaWindows(win)
 		if e == nil {
 			e = imprimeWindows(x.Nome, b)
 		}
-		if e != nil {
-			erro(w, 502, e.Error())
-			return
-		}
-		responde(w, 200, map[string]any{"ok": true, "bytes": len(b)})
-		return
+		return 502, e
 	}
 	c, e := net.DialTimeout("tcp4", net.JoinHostPort(ip, strconv.Itoa(p)), 6*time.Second)
 	if e != nil {
-		erro(w, 502, explica(e))
-		return
+		return 502, errors.New(explica(e))
 	}
 	defer c.Close()
 	n := 0
@@ -484,8 +492,7 @@ func imprimir(w http.ResponseWriter, r *http.Request) {
 		k, e := c.Write(b[n:f])
 		n += k
 		if e != nil {
-			erro(w, 502, "a impressora parou de receber no meio da impressão. Confira o papel e a tampa antes de mandar de novo")
-			return
+			return 502, errors.New("a impressora parou de receber no meio da impressão. Confira o papel e a tampa antes de mandar de novo")
 		}
 	}
 	// encerra o envio e espera a impressora fechar, para o final do documento não se perder
@@ -494,7 +501,7 @@ func imprimir(w http.ResponseWriter, r *http.Request) {
 	}
 	c.SetReadDeadline(time.Now().Add(1500 * time.Millisecond))
 	io.Copy(io.Discard, c)
-	responde(w, 200, map[string]any{"ok": true, "bytes": n})
+	return 200, nil
 }
 
 func servidor() *http.Server {
@@ -505,6 +512,7 @@ func servidor() *http.Server {
 	mx.HandleFunc("/testar", guarda(local(testar)))
 	mx.HandleFunc("/atualizar", guarda(local(soPost(pedeAtualizar))))
 	mx.HandleFunc("/auto", guarda(local(soPost(pedeAuto))))
+	mx.HandleFunc("/ponte", guarda(local(soPost(pedePonte))))
 	mx.HandleFunc("/icone", guarda(local(soPost(pedeIcone))))
 	mx.HandleFunc("/remover", guarda(local(soPost(pedeRemover))))
 	mx.HandleFunc("/ola", guarda(ola))
@@ -566,5 +574,6 @@ func main() {
 		mudaSit(func(s *situacao) { s.Erro, s.ErroEm, s.Para, s.Vezes = "", 0, "", 0 })
 	}
 	go sozinho()
+	go buscaPonte()
 	rodar()
 }

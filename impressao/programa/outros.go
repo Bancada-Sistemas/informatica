@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"syscall"
+	"time"
 )
 
 // fora do Windows só é usado nos testes
@@ -19,6 +20,9 @@ func iniciar() bool {
 		origens[o] = true
 	}
 	redeTeste = os.Getenv("BANCADA_REDE_TESTE")
+	if os.Getenv("BANCADA_PONTE_TESTE") != "" {
+		poSoHTTPS, poIntervalo = false, time.Second
+	}
 	if u := os.Getenv("BANCADA_ATUALIZA_TESTE"); u != "" {
 		enderecoBase = u
 	}

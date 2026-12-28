@@ -203,7 +203,8 @@ func troca(p publicada) error {
 	}
 	diz("instalando")
 	trocando.Store(true)
-	volta := func() { trocando.Store(false); retoma <- struct{}{} }
+	naPonte.Lock() // espera o pedido da internet que estiver imprimindo
+	volta := func() { naPonte.Unlock(); trocando.Store(false); retoma <- struct{}{} }
 	// deixa terminar o que está imprimindo antes de fechar
 	if s := srvAgora.Load(); s != nil {
 		c2, p2 := context.WithTimeout(context.Background(), 3*time.Minute)

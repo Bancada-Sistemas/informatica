@@ -1,4 +1,6 @@
 // Ponte única da Bancada Sistemas (IA, senha mestre e agenda Google das empresas).
+// Versão 7.17 (28/12/2026): imprimir de fora da loja (rotas /imp/…). O celular manda o documento já embaralhado, a ponte guarda por até 1 hora no KV AGENDA
+// e o programa “Bancada Impressão” do computador da loja busca e imprime. A ponte não consegue ler o documento: a chave é só do computador e dos aparelhos da empresa.
 // Versão 7.16 (15/12/2026): quando o Google fica em silêncio, a troca de modelo é rápida — pedido sem foto espera no máximo 15 s por modelo
 // (com foto, 35 s; antes eram 40 s em qualquer caso) e o modelo que funcionou fica guardado por 6 horas (antes, 1 hora).
 // Versão 7.15 (13/12/2026): a rota /backup devolve o endereço da pasta da cópia no Google Drive e o da cópia de hoje (pasta e arquivo),
@@ -32,7 +34,9 @@
 // bloqueia mais quem já entrou antes: confere a assinatura do login (chaves públicas do Google) e se esse usuário já
 // foi aprovado pelo Firebase nos últimos 30 dias (anotado no KV AGENDA). Assim o link do PDF e a agenda continuam funcionando.
 const ORIGENS = ['https://bancada-sistemas.github.io'];
-const PONTE_VERSAO = '7.16';
+const PONTE_VERSAO = '7.17';
+/* 7.17: assinatura que identifica cada computador que imprime (não precisa gravar nada por computador) */
+let IMP_CHAVE = null;
 /* v7.9 (27/11/2026): NAVEGADOR DA EQUIPE. Um usuário logado no aplicativo pode marcar o navegador dele como “da equipe”
    (/eq/codigo → abre /eq/m/<código> nesse navegador; a ponte grava um cookie assinado só desta ponte, por 1 ano).
    Quando um link de resposta (/r/…) é aberto nesse navegador, a página avisa “Você é da equipe — está respondendo em nome do cliente?”
@@ -597,6 +601,49 @@ export default {
       return json({ mestre: true, ok });
     }
 
+    // v7.17 — Imprimir de fora da loja. impd:EMPRESA:pc:id = documento embaralhado · imps:EMPRESA:pc = sinal de “tem pedido novo” · impr:EMPRESA:id = resultado
+    if (rota === '/imp/ping') return json({ imp: true, kv: !!env.AGENDA, versao: 1 });
+    if (rota.startsWith('/imp/')) {
+      const corsI = { ...cors, 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, Authorization', 'Access-Control-Max-Age': '86400' };
+      const jsonI = (o, st = 200) => new Response(JSON.stringify(o), { status: st, headers: { ...corsI, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+      if (req.method === 'OPTIONS') return new Response(null, { headers: corsI });
+      if (!env.AGENDA) return jsonI({ erro: 'Falta ligar o KV AGENDA nesta ponte.' }, 500);
+      const q = k => url.searchParams.get(k) || '', pc = q('pc'), id = q('id'), pcOk = /^[0-9a-f]{16}$/.test(pc), idOk = /^[0-9a-f]{32}$/.test(id), sis = q('sistema');
+      if (!empresa) return jsonI({ erro: 'empresa inválida' }, 400);
+      if (!(segBanco(env) || env.GOOGLE_SECRET || chave)) return jsonI({ erro: 'Falta o segredo MESTRE nesta ponte.' }, 500);
+      const assinaPc = async () => { if (!IMP_CHAVE) { const seg = segBanco(env) || env.GOOGLE_SECRET || chave; if (!seg) throw new Error('sem segredo'); IMP_CHAVE = await crypto.subtle.importKey('raw', await crypto.subtle.digest('SHA-256', new TextEncoder().encode('bancada-imp|' + seg)), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']); } return b64u(await crypto.subtle.sign('HMAC', IMP_CHAVE, new TextEncoder().encode('imp|' + empresa + '|' + pc))); };
+      /* aparelhos da empresa: precisam estar dentro do sistema */
+      if (rota === '/imp/registrar' || rota === '/imp/enviar' || rota === '/imp/cancelar') {
+        if (req.method !== 'POST' || !liberada) return jsonI({ erro: 'acesso negado' }, 403);
+        if (!pcOk || (rota !== '/imp/registrar' && !idOk)) return jsonI({ erro: 'pedido inválido' }, 400);
+        const tk = (req.headers.get('Authorization') || '').replace(/^Bearer /, '');
+        if (!/^[a-z0-9-]{2,30}$/.test(sis) || !(await usuarioOk(empresa, sis, tk))) return jsonI({ erro: 'Sem permissão: entre no sistema da empresa.', detalhe: MOTIVO_USU }, 403);
+        if (rota === '/imp/registrar') return jsonI({ ok: true, tok: await assinaPc() });
+        const kd = 'impd:' + empresa + ':' + pc + ':' + id;
+        if (rota === '/imp/cancelar') { await env.AGENDA.delete(kd); return jsonI({ ok: true }); }
+        const doc = await req.arrayBuffer(); if (doc.byteLength < 30 || doc.byteLength > 8e6) return jsonI({ erro: 'documento vazio ou grande demais' }, 400);
+        await env.AGENDA.put(kd, doc, { expirationTtl: 3600 });
+        const ks = 'imps:' + empresa + ':' + pc; let ids = []; try { ids = JSON.parse((await env.AGENDA.get(ks, { cacheTtl: 30 })) || '{}').ids || []; } catch { }
+        ids = [...ids.filter(x => x && x[0] !== id && Date.now() - x[1] < 40 * 60e3), [id, Date.now()]].slice(-20);
+        await env.AGENDA.put(ks, JSON.stringify({ s: Date.now().toString(36) + id.slice(0, 6), ids }), { expirationTtl: 3600 });
+        return jsonI({ ok: true });
+      }
+      /* resultado: o código do pedido é aleatório, só quem mandou sabe */
+      if (rota === '/imp/res' && req.method === 'GET') { if (!idOk) return jsonI({ erro: 'pedido inválido' }, 400); const v = await env.AGENDA.get('impr:' + empresa + ':' + id, { cacheTtl: 30 }); return jsonI(v ? { pronto: true, ...JSON.parse(v) } : { pronto: false }); }
+      /* programa do computador da loja */
+      if (!pcOk || !(await iguais(String(req.headers.get('X-Bancada-Pc') || ''), await assinaPc()))) return jsonI({ erro: 'computador não reconhecido', code: 'pc' }, 403);
+      if (rota === '/imp/ver' && req.method === 'GET') {
+        const g = JSON.parse((await env.AGENDA.get('imps:' + empresa + ':' + pc, { cacheTtl: 30 })) || '{}'), s = g.s || '-';
+        if (q('s') && q('s') === s) return jsonI({ s, ids: [] });
+        const pre = 'impd:' + empresa + ':' + pc + ':', L = await env.AGENDA.list({ prefix: pre, limit: 50 });
+        return jsonI({ s, ids: [...new Set([...(g.ids || []).map(x => x[0]), ...L.keys.map(k => k.name.slice(pre.length))])] });
+      }
+      if (rota === '/imp/doc' && req.method === 'GET' && idOk) { const v = await env.AGENDA.get('impd:' + empresa + ':' + pc + ':' + id, { type: 'arrayBuffer', cacheTtl: 30 }); return v ? new Response(v, { headers: { 'Content-Type': 'application/octet-stream', 'Cache-Control': 'no-store' } }) : jsonI({ erro: 'não achei' }, 404); }
+      if (rota === '/imp/feito' && req.method === 'POST' && idOk) { let b = {}; try { b = await req.json(); } catch { }
+        await env.AGENDA.put('impr:' + empresa + ':' + id, JSON.stringify({ ok: !!b.ok, erro: String(b.erro || '').slice(0, 200), em: Date.now() }), { expirationTtl: 3600 }); await env.AGENDA.delete('impd:' + empresa + ':' + pc + ':' + id); return jsonI({ ok: true }); }
+      return jsonI({ erro: 'rota inválida' }, 404);
+    }
+
     // v7.8 — Pesquisa em segundo plano: o aplicativo busca a resposta que a ponte terminou e guardou
     if (rota === '/job/ping') return json({ job: true, kv: !!env.AGENDA, versao: 1 });
     if (rota === '/job/ver') {
@@ -618,6 +665,7 @@ export default {
         + '\n' + await (async () => { const p = String(env.MODELO || MODELO_PADRAO); let a = null; try { a = empresa && env.AGENDA ? JSON.parse((await env.AGENDA.get('modelo:' + empresa)) || 'null') : null; } catch { } return 'Modelo da IA: ' + p + (env.MODELO ? '' : ' (automático: sempre o Flash mais novo)') + (a && a.de === p ? ' — trocado sozinho para ' + a.nome + ' em ' + new Date(a.em).toLocaleDateString('pt-BR') : '') + await (async () => { let t = null; try { t = empresa && env.AGENDA ? JSON.parse((await env.AGENDA.get('modelo-tmp:' + empresa)) || 'null') : null; } catch { } return t && t.de === p ? ' — por 1 hora usando ' + t.nome + ' (o principal estava sobrecarregado ou sem limite)' : ''; })() + ' · ponte versão ' + PONTE_VERSAO + '.'; })()
         + '\n' + (env.MESTRE ? 'Senha mestre: configurada.' : 'Senha mestre: FALTA o segredo MESTRE.')
         + '\n' + (env.AGENDA ? 'Pesquisa em segundo plano: ok (versão 7.12).' : 'Pesquisa em segundo plano: FALTA o KV AGENDA.')
+        + '\n' + (env.AGENDA ? 'Imprimir de fora da loja: ok (versão 7.17).' : 'Imprimir de fora da loja: FALTA o KV AGENDA.')
         + '\n' + (env.AGENDA ? 'Documentos por link (PDF no WhatsApp): ok.' : 'Documentos por link: FALTA o KV AGENDA.')
         + '\n' + (env.AGENDA && (env.BANCO_SEGREDO || env.MESTRE) ? 'Boleto bancário: pronto para guardar as chaves dos bancos (versão 6).' : 'Boleto bancário: FALTA o KV AGENDA ou o segredo BANCO_SEGREDO/MESTRE.')
         + '\n' + (env.GOOGLE_ID && env.GOOGLE_SECRET && env.AGENDA ? 'Agenda Google: configurada.' : 'Agenda Google: FALTA ' + [!env.GOOGLE_ID && 'GOOGLE_ID', !env.GOOGLE_SECRET && 'GOOGLE_SECRET', !env.AGENDA && 'o KV AGENDA'].filter(Boolean).join(', ') + '.');

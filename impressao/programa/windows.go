@@ -175,7 +175,7 @@ func remover(alvo string, sim bool) {
 	if temRegra() {
 		comoAdministrador(`/c netsh advfirewall firewall delete rule name="` + regraFw + `"`)
 	}
-	for _, a := range []string{arqChave(), arqSit(), arqNovo(), arqAntigo(), arqBin(), arqIco()} {
+	for _, a := range []string{arqChave(), arqSit(), arqNovo(), arqAntigo(), arqBin(), arqIco(), arqPonte(), arqFeitos()} {
 		os.Remove(a)
 	}
 	if !sim {
