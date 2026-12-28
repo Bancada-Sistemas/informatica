@@ -1,4 +1,6 @@
 // Ponte única da Bancada Sistemas (IA, senha mestre e agenda Google das empresas).
+// Versão 7.18 (28/12/2026): cota da IA e opção paga. Modelo sem cota não é mais tentado à toa; quando nada responde, a ponte diz o que aconteceu com cada
+// modelo; chave paga separada (segredo KEY_<CODIGO>_PAGA), usada só quando a pessoa confirma e até o limite do mês; rota /ia/uso mostra o uso do dia e do mês.
 // Versão 7.17 (28/12/2026): imprimir de fora da loja (rotas /imp/…). O celular manda o documento já embaralhado, a ponte guarda por até 1 hora no KV AGENDA
 // e o programa “Bancada Impressão” do computador da loja busca e imprime. A ponte não consegue ler o documento: a chave é só do computador e dos aparelhos da empresa.
 // Versão 7.16 (15/12/2026): quando o Google fica em silêncio, a troca de modelo é rápida — pedido sem foto espera no máximo 15 s por modelo
