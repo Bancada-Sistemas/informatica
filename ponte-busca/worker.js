@@ -1,9 +1,11 @@
-/* Bancada — PONTE DE BUSCA (pesquisa de produtos SEM IA) — versão 1.4
+/* Bancada — PONTE DE BUSCA (pesquisa de produtos SEM IA) — versão 1.5
    Cloudflare Worker. Rotas:
      POST /busca  { q }            → pesquisa na web (Brave, se houver BRAVE_KEY; Firecrawl, se houver FIRECRAWL_KEY; depois DuckDuckGo, DuckDuckGo Lite, Bing e Mojeek,
                                      um depois do outro até achar resultados) e devolve o diagnóstico de cada fonte (diag),
                                      abre as primeiras páginas de lojas/fabricantes e lê os dados do produto
                                      (nome, marca, modelo, código de barras, fotos e preços) direto das páginas.
+     POST /paginas { urls }        → (v1.5) abre páginas já conhecidas do produto (até 4) e devolve nome e fotos de cada uma; se a loja recusar,
+                                     o Firecrawl abre por ela (1 crédito cada, até 2).
      POST /nfce   { url }          → (v1.4) abre a consulta da NFC-e na SEFAZ (o link do QR code) e devolve emitente, CNPJ e os itens
                                      (descrição, código, quantidade, unidade, valor unitário e total). Se a página tiver outro formato,
                                      devolve o texto da página para o aplicativo ler. Só aceita endereços .gov.br (SEFAZ).
@@ -14,7 +16,7 @@
    Segurança: o aplicativo manda o cabeçalho X-Chave; ele tem que ser igual à variável CHAVE da ponte.
    Variáveis (Settings → Variables and Secrets): CHAVE (obrigatória), FIRECRAWL_KEY (opcional, recomendada: firecrawl.dev, plano grátis sem cartão),
    BRAVE_KEY (opcional, pago), VISION_KEY (opcional). */
-const VER = '1.4';
+const VER = '1.5';
 const UA = 'Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36';
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'POST, GET, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, X-Chave' };
 const json = (o, st = 200) => new Response(JSON.stringify(o), { status: st, headers: { ...CORS, 'Content-Type': 'application/json; charset=utf-8' } });
@@ -107,6 +109,15 @@ async function pesquisar(q, env, extraPags = []) {
   const creditos = usou.includes('firecrawl') || diag.firecrawl_paginas ? await creditosFc(env) : null;
   return { ok: true, ver: VER, fonte, q, diag, creditos, produto: best ? { nome: best.nome, marca: best.marca || '', modelo: best.modelo || '', codigo_barras: best.ean || '', caracteristicas: best.descricao || '', fonte_url: best.url } : null, precos, imagens, paginas: P.map(x => ({ url: x.url, loja: x.loja, nome: x.nome })), resultados: L.slice(0, 8) };
 }
+/* v1.5: abre as páginas em que o produto já foi achado, para pegar as fotos sem pesquisar tudo de novo */
+const urlPublica = u => { try { const x = new URL(String(u || '')); return x.protocol === 'https:' && x.hostname.includes('.') && !/^(\d+\.){3}\d+$|localhost|\.local$|\.internal$/i.test(x.hostname) ? x.href : ''; } catch { return ''; } };
+async function abrirPaginas(urls, env) {
+  const L = [...new Set((Array.isArray(urls) ? urls : []).map(urlPublica).filter(Boolean))].slice(0, 4); let fc = 0;
+  const out = await Promise.all(L.map(async (u, i) => { const r = await pegarSt(u); let p = r.ok && r.tx ? produtoDaPagina(r.tx, u) : null, via = 'direto', st = r.st;
+    if (env.FIRECRAWL_KEY && i < 2 && !(p && (p.imagens || []).length)) { try { const f = await fetch('https://api.firecrawl.dev/v2/scrape', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + env.FIRECRAWL_KEY }, body: JSON.stringify({ url: u, formats: ['rawHtml'], onlyMainContent: false, timeout: 20000 }) }); const j = await f.json().catch(() => ({})), h = j.data && (j.data.rawHtml || j.data.html), z = (j.data && j.data.metadata && j.data.metadata.statusCode) || 200; if (f.ok && h && z < 400) { p = produtoDaPagina(h, u); via = 'firecrawl'; fc++; } } catch { } }
+    return { url: u, ok: !!(p && p.nome), st, via, nome: (p && p.nome) || '', loja: (p && p.loja) || '', imagens: [...new Set((p && p.imagens) || [])].slice(0, 6) }; }));
+  return { ok: true, ver: VER, paginas: out, creditos: fc ? await creditosFc(env) : null };
+}
 /* v1.4: NFC-e pelo QR code — a página de consulta da SEFAZ (layout nacional: tabResult / txtTit / Rqtd / RUN / RvlUnit / valor) */
 const numBR = s => { s = String(s || '').replace(/[^\d,.-]/g, ''); if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.'); const n = parseFloat(s); return isFinite(n) ? n : 0; };
 function nfceItens(h) {
@@ -151,6 +162,7 @@ export default {
     if (!env.CHAVE || req.headers.get('X-Chave') !== env.CHAVE) return json({ ok: false, erro: 'chave' }, 401);
     let b = {}; try { b = await req.json(); } catch { }
     if (u.pathname === '/busca') { const q = String(b.q || '').trim().slice(0, 200); if (q.length < 3) return json({ ok: false, erro: 'q' }, 400); return json(await pesquisar(q, env)); }
+    if (u.pathname === '/paginas') return json(await abrirPaginas(b.urls, env));
     if (u.pathname === '/nfce') return json(await nfce(b.url));
     if (u.pathname === '/cnpj') return json(await cnpjDados(b.cnpj));
     if (u.pathname === '/creditos') return json({ ok: true, ver: VER, firecrawl: !!env.FIRECRAWL_KEY, creditos: await creditosFc(env) });
