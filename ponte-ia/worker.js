@@ -34,7 +34,12 @@
 // bloqueia mais quem já entrou antes: confere a assinatura do login (chaves públicas do Google) e se esse usuário já
 // foi aprovado pelo Firebase nos últimos 30 dias (anotado no KV AGENDA). Assim o link do PDF e a agenda continuam funcionando.
 const ORIGENS = ['https://bancada-sistemas.github.io'];
-const PONTE_VERSAO = '7.17';
+const PONTE_VERSAO = '7.18';
+/* 7.18 (28/12/2026): COTA DA IA E OPÇÃO PAGA. (1) Modelo sem cota fica anotado até a hora em que o Google renova (meia-noite do Pacífico) e não é
+   mais tentado à toa; (2) quando nada responde, a ponte devolve o que aconteceu com CADA modelo (sem cota, demorou, ocupado), não só o erro do primeiro;
+   (3) pesquisa no Google (google_search) na chave grátis só tenta os modelos que têm isso de graça (2.5); sem eles, responde na hora;
+   (4) chave paga separada, no segredo KEY_<CODIGO>_PAGA: só é usada quando o aplicativo pede (a pessoa confirmou), com o login conferido e até o limite do mês;
+   (5) /ia/uso mostra os pedidos do dia, os modelos sem cota e o gasto do mês na chave paga. */
 /* 7.17: assinatura que identifica cada computador que imprime (não precisa gravar nada por computador) */
 let IMP_CHAVE = null;
 /* v7.9 (27/11/2026): NAVEGADOR DA EQUIPE. Um usuário logado no aplicativo pode marcar o navegador dele como “da equipe”
@@ -79,39 +84,74 @@ async function modelosDaChave(chave) {
     return [...ord(L.filter(n => /^gemini-\d+(\.\d+)?-flash$/.test(n))), ...ord(L.filter(n => /^gemini-\d+(\.\d+)?-flash-lite$/.test(n)))];
   } catch { return []; }
 }
-/* chama o Gemini; se o modelo sumiu, troca sozinho pelo mais novo disponível para a chave */
-async function chamarIA(env, empresa, chave, corpo) {
-  const principal = String(env.MODELO || MODELO_PADRAO).trim(), kk = 'modelo:' + empresa, kt = 'modelo-tmp:' + empresa;
-  let auto = null; try { auto = env.AGENDA ? JSON.parse((await env.AGENDA.get(kk)) || 'null') : null; } catch { }
-  if (auto && auto.de !== principal) auto = null; /* a variável MODELO mudou: volta a tentar a escolhida */
-  let tmp = null; try { tmp = env.AGENDA ? JSON.parse((await env.AGENDA.get(kt)) || 'null') : null; } catch { }
-  if (tmp && tmp.de !== principal) tmp = null; if (tmp) auto = tmp;
+/* ---- 7.18: cota por modelo ---- */
+const COTA_MEM = new Map(), MODELOS_MEM = new Map();
+/* a cota do dia do Google renova à meia-noite do horário do Pacífico */
+function cotaRenova() { const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', hourCycle: 'h23', hour: '2-digit', minute: '2-digit', second: '2-digit' }).formatToParts(new Date()).map(x => [x.type, +x.value])); return Date.now() + (86400 - (p.hour * 3600 + p.minute * 60 + p.second)) * 1000; }
+const diaGoogle = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+const mesBR = () => new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 7);
+async function lerKV(env, k, pad) { try { return env.AGENDA ? JSON.parse((await env.AGENDA.get(k)) || 'null') || pad : pad; } catch { return pad; } }
+async function cotaLer(env, ek) { const v = await lerKV(env, 'cota:' + ek, {}), m = COTA_MEM.get(ek) || {}, o = {}; for (const [k, x] of [...Object.entries(v), ...Object.entries(m)]) if (x && x.ate > Date.now()) o[k] = x; return o; }
+async function cotaAnotar(env, ek, nomes, por, ate) {
+  const m = COTA_MEM.get(ek) || {}; nomes.forEach(n => { m[n] = { por, ate }; }); COTA_MEM.set(ek, m);
+  if ((por === 'dia' || por === 'sem') && env.AGENDA) { try { const v = await lerKV(env, 'cota:' + ek, {}); for (const k in v) if (!(v[k].ate > Date.now())) delete v[k]; nomes.forEach(n => { v[n] = { por, ate }; }); await env.AGENDA.put('cota:' + ek, JSON.stringify(v), { expirationTtl: 2 * 86400 }); } catch { } }
+}
+/* o que o erro 429 do Google quer dizer: dia (acabou a cota do dia), sem (modelo sem cota grátis), min (limite por minuto) */
+function cotaTipo(t) { t = String(t || ''); if (/limit:\s*0\b/i.test(t) || /"quotaValue":\s*"0"/i.test(t)) return 'sem'; if (/PerDay/i.test(t)) return 'dia'; if (/PerMinute|per.minute|retryDelay|retry in/i.test(t)) return 'min'; return 'conta'; }
+const espera429 = t => { const m = /retry in\s*([\d.]+)s/i.exec(t) || /"retryDelay":\s*"(\d+)s"/i.exec(t); return Math.min(120, Math.max(5, m ? Math.ceil(+m[1]) + 1 : 60)); };
+/* preço por 1 milhão de tokens em dólar (tabela do Google consultada em 28/12/2026; os Flash 3.6 e 3.8 dobram em 01/01/2027). Modelo fora da tabela usa o preço mais alto, para nunca mostrar menos do que foi gasto */
+function precoIA(m) { const novo = Date.now() >= Date.UTC(2027, 0, 1); if (/3\.5-flash-lite/.test(m)) return [0.30, 2.50]; if (/3\.1-flash-lite/.test(m)) return [0.25, 1.50]; if (/2\.5-flash-lite/.test(m)) return [0.10, 0.40]; return novo ? [1.50, 7.50] : [0.75, 3.75]; }
+function custoIA(m, t) { try { const u = JSON.parse(t).usageMetadata || {}, [e, s] = precoIA(m); return ((u.promptTokenCount || 0) * e + ((u.candidatesTokenCount || 0) + (u.thoughtsTokenCount || 0)) * s) / 1e6; } catch { return 0; } }
+async function modelosLista(chave, ek) { const c = MODELOS_MEM.get(ek); if (c && Date.now() - c.t < 3600e3) return c.v; const v = await modelosDaChave(chave); if (v.length) MODELOS_MEM.set(ek, { t: Date.now(), v }); return v.length ? v : MODELO_RESERVA; }
+async function usoAnotar(env, empresa, modelo) { if (!env.AGENDA) return; try { const k = 'iauso:' + empresa + ':' + diaGoogle(), v = await lerKV(env, k, { n: 0, por: {} }); v.n++; v.por[modelo] = (v.por[modelo] || 0) + 1; await env.AGENDA.put(k, JSON.stringify(v), { expirationTtl: 3 * 86400 }); } catch { } }
+async function pagoAnotar(env, empresa, usd) { if (!env.AGENDA) return; try { const k = 'iapago:' + empresa + ':' + mesBR(), v = await lerKV(env, k, { n: 0, usd: 0 }); v.n++; v.usd = Math.round((v.usd + usd) * 1e6) / 1e6; await env.AGENDA.put(k, JSON.stringify(v), { expirationTtl: 400 * 86400 }); } catch { } }
+
+/* chama o Gemini: pula os modelos sem cota, troca sozinho quando um está ocupado, demora ou foi desligado, e conta o que tentou */
+async function chamarIA(env, empresa, chave, corpo, pago) {
+  const ek = empresa + (pago ? ':paga' : ''), principal = String(env.MODELO || MODELO_PADRAO).trim(), kk = 'modelo:' + ek;
+  let auto = await lerKV(env, kk, null); if (auto && auto.de !== principal) auto = null; /* a variável MODELO mudou: volta a tentar a escolhida */
   const nivel = Math.max(1, Math.min(3, +corpo.bancadaNivel || 1)); delete corpo.bancadaNivel;
-  const ini = Date.now(), resta = () => IA_PRAZO_TOTAL - (Date.now() - ini);
-  /* 7.16: pedido pequeno (sem foto) espera no máximo 15 s por modelo; com foto, 35 s; pesquisa profunda (nível 2 e 3) continua com 75 s */
-  let tam = 0; try { tam = JSON.stringify(corpo).length; } catch { } const prazoModelo = nivel > 1 ? 75000 : tam < 20000 ? 15000 : 35000;
+  const ini = Date.now(), resta = () => IA_PRAZO_TOTAL - (Date.now() - ini), busca = (corpo.tools || []).some(x => x && x.google_search), suf = busca ? '|busca' : '';
+  let tam = 0; try { tam = JSON.stringify(corpo).length; } catch { }
+  /* 7.18: nenhum modelo gasta o prazo todo sozinho — sempre sobra tempo para o seguinte */
+  const prazoModelo = nivel === 3 ? 50000 : nivel === 2 ? 42000 : tam < 20000 ? 15000 : 32000;
   const tenta = async m => { const ac = new AbortController(), to = setTimeout(() => ac.abort(), Math.max(3000, Math.min(prazoModelo, resta() - 3000)));
     try {
-      const gc = corpo.generationConfig || {}, rapido = gc.thinkingConfig ? corpo : { ...corpo, generationConfig: { ...gc, thinkingConfig: /gemini-2\.5/.test(m) ? { thinkingBudget: nivel === 1 ? (/pro/.test(m) ? 128 : 0) : nivel === 2 ? 4096 : -1 } : { thinkingLevel: nivel === 1 ? 'low' : 'high' } } };
-      const r1 = await fetch(GEMINI + '/' + m + ':generateContent', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': chave }, body: JSON.stringify(rapido), signal: ac.signal });
-      if (r1.status !== 400 || rapido === corpo) return r1;
-      const t1 = await r1.clone().text(); if (!/thinking/i.test(t1)) return r1;
-      return await fetch(GEMINI + '/' + m + ':generateContent', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': chave }, body: JSON.stringify(corpo), signal: ac.signal });
+      const gc = corpo.generationConfig || {}, rapido = gc.thinkingConfig ? corpo : { ...corpo, generationConfig: { ...gc, thinkingConfig: /gemini-2\.5/.test(m) ? { thinkingBudget: nivel === 1 ? (/pro/.test(m) ? 128 : 0) : nivel === 2 ? 4096 : -1 } : { thinkingLevel: nivel === 1 ? 'low' : nivel === 2 ? 'medium' : 'high' } } };
+      const pede = b => fetch(GEMINI + '/' + m + ':generateContent', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': chave }, body: JSON.stringify(b), signal: ac.signal });
+      let r = await pede(rapido), t = await r.text();
+      if (r.status === 400 && rapido !== corpo && /thinking/i.test(t)) { r = await pede(corpo); t = await r.text(); }
+      return { r, t };
     }
-    catch { return new Response(JSON.stringify({ error: { code: 504, status: 'DEADLINE_EXCEEDED', message: 'O modelo ' + m + ' demorou mais de ' + Math.round(prazoModelo / 1000) + ' s para responder.' } }), { status: 503 }); }
+    catch { return { r: new Response('', { status: 503 }), t: JSON.stringify({ error: { code: 504, status: 'DEADLINE_EXCEEDED', message: 'O modelo ' + m + ' demorou demais para responder.' } }), lento: true }; }
     finally { clearTimeout(to); } };
-  let modelo = auto ? auto.nome : principal, r = await tenta(modelo), t = await r.text();
-  const sumiu = MODELO_SUMIU(r.status, t), ocupado = !sumiu && MODELO_OCUPADO(r.status, t);
-  if (!sumiu && !ocupado) return { r, t, modelo, auto: !!auto };
-  const tentados = new Set([modelo]), lista = [...(await modelosDaChave(chave)), ...MODELO_RESERVA];
+  const primeiro = auto ? auto.nome : principal, da = await modelosLista(chave, ek);
+  let lista = [...new Set([primeiro, ...da])]; if (busca && !pago) lista = lista.filter(m => /gemini-2\.5-flash/.test(m));
+  const cota = await cotaLer(env, ek), tent = []; let ult = null, sumiuP = false, n = 0;
+  if (!lista.length) return falhaIA(tent, null, { semBusca: true, pago });
   for (const m of lista) {
-    if (tentados.has(m)) continue; tentados.add(m); if (tentados.size > 5 || resta() < 12000) break;
-    const r2 = await tenta(m), t2 = await r2.text();
-    if (MODELO_SUMIU(r2.status, t2) || MODELO_OCUPADO(r2.status, t2)) continue;
-    if (r2.ok && env.AGENDA) { try { await env.AGENDA.put(sumiu ? kk : kt, JSON.stringify({ nome: m, de: principal, em: Date.now(), motivo: sumiu ? 'desligado' : 'ocupado' }), { expirationTtl: sumiu ? 7 * 24 * 3600 : 6 * 3600 }); } catch { } }
-    return { r: r2, t: t2, modelo: m, auto: true };
+    const q = cota[m + suf]; if (q) { tent.push({ m, por: q.por, ate: q.ate, antes: true }); continue; }
+    if (n >= 6 || resta() < 9000) { tent.push({ m, por: 'tempo' }); continue; } n++;
+    const t0 = Date.now(), { r, t, lento } = await tenta(m), seg = Math.round((Date.now() - t0) / 1000);
+    if (MODELO_SUMIU(r.status, t)) { if (m === primeiro) sumiuP = true; tent.push({ m, por: 'desligado', seg }); ult = ult || { r, t, m }; continue; }
+    if (MODELO_OCUPADO(r.status, t)) {
+      const real = (/"model":\s*"(gemini-[\w.\-]+)"/i.exec(t) || /model:\s*(gemini-[\w.\-]+)/i.exec(t) || [])[1], nomes = [...new Set([m, real].filter(Boolean))].map(x => x + suf);
+      const por = lento ? 'lento' : r.status === 429 ? cotaTipo(t) : 'ocupado', ate = por === 'dia' || por === 'sem' ? cotaRenova() : por === 'min' ? Date.now() + espera429(t) * 1000 : por === 'conta' ? Date.now() + 3600e3 : Date.now() + (lento ? 180e3 : 90e3);
+      await cotaAnotar(env, ek, nomes, por, ate); nomes.forEach(x => { cota[x] = { por, ate }; }); tent.push({ m, por, ate, seg }); if (!ult || (r.status === 429 && ult.r.status !== 429)) ult = { r, t, m }; continue; }
+    if (r.ok && m !== primeiro && sumiuP && env.AGENDA) { try { await env.AGENDA.put(kk, JSON.stringify({ nome: m, de: principal, em: Date.now(), motivo: 'desligado' }), { expirationTtl: 7 * 24 * 3600 }); } catch { } }
+    const usd = r.ok && pago ? custoIA(m, t) : 0; if (r.ok) { if (pago) await pagoAnotar(env, empresa, usd); else await usoAnotar(env, empresa, m); }
+    return { r, t, modelo: m, auto: m !== principal, usd };
   }
-  return { r, t, modelo, auto: false };
+  return falhaIA(tent, ult, { pago });
+}
+/* nada respondeu: a resposta do Google vai junto, mais o que aconteceu com cada modelo. Só é “cota” (429) quando TODOS estão sem cota */
+function falhaIA(tent, ult, x) {
+  const cotas = ['dia', 'sem', 'min', 'conta'], v = tent.filter(q => q.por !== 'desligado'), todos = !!x.semBusca || (v.length > 0 && v.every(q => cotas.includes(q.por))), at = v.filter(q => q.ate).map(q => q.ate), diario = v.length > 0 && v.every(q => q.por === 'dia' || q.por === 'sem');
+  let g = {}; try { g = JSON.parse(ult.t); } catch { } if (!g || typeof g !== 'object' || Array.isArray(g)) g = {};
+  const st = ult && !v.length ? ult.r.status : todos ? 429 : 503;
+  if (!g.error || (g.error.code !== st && v.length) || !ult) g.error = { code: st, status: st === 429 ? 'RESOURCE_EXHAUSTED' : 'UNAVAILABLE', message: x.semBusca ? 'A pesquisa no Google não está no plano grátis desta chave (PerDay, limit: 0).' : diario ? 'Acabou a cota gratuita do dia em todos os modelos (PerDay).' : st === 429 ? 'Todos os modelos estão no limite de uso agora. Please retry in ' + Math.max(5, Math.ceil(((at.length ? Math.min(...at) : Date.now() + 60e3) - Date.now()) / 1000)) + 's.' : 'Nenhum modelo de IA respondeu a tempo.' };
+  g.bancada = { v: 1, tent, pago: !!x.pago, semBusca: !!x.semBusca, volta: at.length ? Math.min(...at) : 0 };
+  return { r: new Response('', { status: st }), t: JSON.stringify(g), modelo: (ult && ult.m) || '', auto: false, usd: 0 };
 }
 
 async function iguais(a, b) {
@@ -277,7 +317,7 @@ export default {
       'Access-Control-Allow-Origin': liberada ? origem : ORIGENS[0],
       'Access-Control-Allow-Methods': 'POST, OPTIONS',
       'Access-Control-Allow-Headers': 'Content-Type',
-      'Access-Control-Expose-Headers': 'X-Bancada-Modelo, X-Bancada-Modelo-Auto',
+      'Access-Control-Expose-Headers': 'X-Bancada-Modelo, X-Bancada-Modelo-Auto, X-Bancada-Usd',
       'Vary': 'Origin'
     };
     const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { ...cors, 'Content-Type': 'application/json' } });
@@ -655,6 +695,14 @@ export default {
       try { return json({ job: true, ok: true, ...JSON.parse(v) }); } catch { return json({ job: true, ok: false }); }
     }
 
+    // v7.18 — Uso da IA: pedidos do dia, modelos sem cota e gasto do mês na chave paga (só números; nenhuma chave sai daqui)
+    if (rota === '/ia/uso') {
+      if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
+      if (!liberada || !chave) return json({ ok: false }, 403);
+      const cota = await cotaLer(env, empresa), ms = [...new Set((await modelosLista(chave, empresa)))], uso = await lerKV(env, 'iauso:' + empresa + ':' + diaGoogle(), { n: 0, por: {} }), pg = await lerKV(env, 'iapago:' + empresa + ':' + mesBR(), { n: 0, usd: 0 });
+      return json({ ok: true, versao: PONTE_VERSAO, kv: !!env.AGENDA, hoje: uso.n, por: uso.por, renova: cotaRenova(), modelos: ms.map(m => ({ m, por: cota[m] ? cota[m].por : '', ate: cota[m] ? cota[m].ate : 0 })), paga: { ligada: !!env['KEY_' + empresa + '_PAGA'], n: pg.n, usd: pg.usd } });
+    }
+
     // Teste: abra o endereço da ponte no navegador, com ?empresa=CODIGO no final
     if (req.method === 'GET') {
       const txt = (!empresa
@@ -663,6 +711,7 @@ export default {
           ? 'Ponte funcionando: chave da empresa ' + empresa + ' configurada.'
           : 'FALTA o segredo KEY_' + empresa + ' nesta ponte.')
         + '\n' + await (async () => { const p = String(env.MODELO || MODELO_PADRAO); let a = null; try { a = empresa && env.AGENDA ? JSON.parse((await env.AGENDA.get('modelo:' + empresa)) || 'null') : null; } catch { } return 'Modelo da IA: ' + p + (env.MODELO ? '' : ' (automático: sempre o Flash mais novo)') + (a && a.de === p ? ' — trocado sozinho para ' + a.nome + ' em ' + new Date(a.em).toLocaleDateString('pt-BR') : '') + await (async () => { let t = null; try { t = empresa && env.AGENDA ? JSON.parse((await env.AGENDA.get('modelo-tmp:' + empresa)) || 'null') : null; } catch { } return t && t.de === p ? ' — por 1 hora usando ' + t.nome + ' (o principal estava sobrecarregado ou sem limite)' : ''; })() + ' · ponte versão ' + PONTE_VERSAO + '.'; })()
+        + '\n' + (empresa ? (env['KEY_' + empresa + '_PAGA'] ? 'Opção paga da IA: chave configurada (só é usada quando a pessoa confirma).' : 'Opção paga da IA: não configurada (segredo KEY_' + empresa + '_PAGA).') : 'Opção paga da IA: acrescente ?empresa=CODIGO para ver.')
         + '\n' + (env.MESTRE ? 'Senha mestre: configurada.' : 'Senha mestre: FALTA o segredo MESTRE.')
         + '\n' + (env.AGENDA ? 'Pesquisa em segundo plano: ok (versão 7.12).' : 'Pesquisa em segundo plano: FALTA o KV AGENDA.')
         + '\n' + (env.AGENDA ? 'Imprimir de fora da loja: ok (versão 7.17).' : 'Imprimir de fora da loja: FALTA o KV AGENDA.')
@@ -682,12 +731,20 @@ export default {
 
     /* v7.8: com ?job=, a resposta também fica guardada (1 hora) — e a ponte termina a pergunta mesmo se o aplicativo for fechado */
     const job = url.searchParams.get('job') || '', guardar = /^[A-Za-z0-9_-]{16,64}$/.test(job) && env.AGENDA;
-    const pIA = chamarIA(env, empresa, chave, corpo);
-    if (guardar && ctx && ctx.waitUntil) ctx.waitUntil(pIA.then(ia => ia && ia.r && ia.r.status === 200 ? env.AGENDA.put('job:' + empresa + ':' + job, JSON.stringify({ st: 200, t: ia.t, modelo: ia.modelo || '', auto: !!ia.auto, em: Date.now() }), { expirationTtl: 3600 }) : null).catch(() => { }));
+    /* 7.18: chave paga — só com o pedido expresso do aplicativo, o login da empresa conferido e dentro do limite do mês */
+    const pgto = corpo.bancadaPago, login = corpo.bancadaLogin || {}; delete corpo.bancadaPago; delete corpo.bancadaLogin; let chaveUso = chave;
+    if (pgto) {
+      chaveUso = env['KEY_' + empresa + '_PAGA'] || ''; if (!chaveUso) return json({ error: { code: 402, status: 'SEM_PAGA', message: 'A chave paga (KEY_' + empresa + '_PAGA) não está nesta ponte.' } }, 402);
+      if (!env.AGENDA) return json({ error: { code: 402, status: 'SEM_CONTROLE', message: 'Sem o KV AGENDA não dá para controlar o gasto do mês.' } }, 402);
+      if (!/^[a-z0-9-]{2,30}$/.test(login.sistema || '') || !(await usuarioOk(empresa, login.sistema, login.idToken))) return json({ error: { code: 401, status: 'LOGIN', message: 'Entre no sistema da empresa para usar a opção paga. ' + MOTIVO_USU } }, 401);
+      const max = +pgto.max || 0, g = await lerKV(env, 'iapago:' + empresa + ':' + mesBR(), { usd: 0 }); if (!(max > 0) || g.usd >= max) return json({ error: { code: 402, status: 'LIMITE', message: 'O limite do mês da opção paga foi atingido.' } }, 402);
+    }
+    const pIA = chamarIA(env, empresa, chaveUso, corpo, !!pgto);
+    if (guardar && ctx && ctx.waitUntil) ctx.waitUntil(pIA.then(ia => ia && ia.r && ia.r.status === 200 ? env.AGENDA.put('job:' + empresa + ':' + job, JSON.stringify({ st: 200, t: ia.t, modelo: ia.modelo || '', auto: !!ia.auto, usd: ia.usd || 0, em: Date.now() }), { expirationTtl: 3600 }) : null).catch(() => { }));
     const ia = await pIA;
     return new Response(ia.t, {
       status: ia.r.status,
-      headers: { ...cors, 'Content-Type': 'application/json', 'X-Bancada-Modelo': ia.modelo, 'X-Bancada-Modelo-Auto': ia.auto ? '1' : '0' }
+      headers: { ...cors, 'Content-Type': 'application/json', 'X-Bancada-Modelo': ia.modelo, 'X-Bancada-Modelo-Auto': ia.auto ? '1' : '0', 'X-Bancada-Usd': String(ia.usd || 0) }
     });
   }
 };

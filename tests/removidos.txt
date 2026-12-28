@@ -6,3 +6,4 @@ patRelatorio  # 49.0: trocado pelos relatórios do patrimônio (7 prontos + mont
 patEtiquetas  # 49.0: Etiquetas PAT da lista usa patEtqAbrir (mesmos tamanhos das etiquetas do item)
 pat-sit  # 49.0: botões Todos/Na empresa/Locados trocados pelo botão Filtros padrão
 apagar-exemplos  # 53.1: pedido do usuário em 27/12/2026: tirar o botão de apagar os exemplos (eles só ficam ocultos ou visíveis pelo 🧪)
+TINTA_ETAPA  # 54.7: os nomes das etapas da tinta passaram para PESQ_ET (pesquisa padrão)
