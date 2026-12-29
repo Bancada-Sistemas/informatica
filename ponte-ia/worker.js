@@ -1,4 +1,6 @@
 // Ponte única da Bancada Sistemas (IA, senha mestre e agenda Google das empresas).
+// Versão 7.19 (29/12/2026): ordem dos modelos. Se um modelo demorar demais, ou depois de dois sobrecarregados, a ponte passa logo para os modelos leves (“lite”).
+// Antes tentava todos os normais primeiro e o prazo acabava sem tentar nenhum leve.
 // Versão 7.18 (28/12/2026): cota da IA e opção paga. Modelo sem cota não é mais tentado à toa; quando nada responde, a ponte diz o que aconteceu com cada
 // modelo; chave paga separada (segredo KEY_<CODIGO>_PAGA), usada só quando a pessoa confirma e até o limite do mês; rota /ia/uso mostra o uso do dia e do mês.
 // Versão 7.17 (28/12/2026): imprimir de fora da loja (rotas /imp/…). O celular manda o documento já embaralhado, a ponte guarda por até 1 hora no KV AGENDA
@@ -36,7 +38,7 @@
 // bloqueia mais quem já entrou antes: confere a assinatura do login (chaves públicas do Google) e se esse usuário já
 // foi aprovado pelo Firebase nos últimos 30 dias (anotado no KV AGENDA). Assim o link do PDF e a agenda continuam funcionando.
 const ORIGENS = ['https://bancada-sistemas.github.io'];
-const PONTE_VERSAO = '7.18';
+const PONTE_VERSAO = '7.19';
 /* 7.18 (28/12/2026): COTA DA IA E OPÇÃO PAGA. (1) Modelo sem cota fica anotado até a hora em que o Google renova (meia-noite do Pacífico) e não é
    mais tentado à toa; (2) quando nada responde, a ponte devolve o que aconteceu com CADA modelo (sem cota, demorou, ocupado), não só o erro do primeiro;
    (3) pesquisa no Google (google_search) na chave grátis só tenta os modelos que têm isso de graça (2.5); sem eles, responde na hora;
@@ -129,13 +131,16 @@ async function chamarIA(env, empresa, chave, corpo, pago) {
     finally { clearTimeout(to); } };
   const primeiro = auto ? auto.nome : principal, da = await modelosLista(chave, ek);
   let lista = [...new Set([primeiro, ...da])]; if (busca && !pago) lista = lista.filter(m => /gemini-2\.5-flash/.test(m));
-  const cota = await cotaLer(env, ek), tent = []; let ult = null, sumiuP = false, n = 0;
+  const cota = await cotaLer(env, ek), tent = []; let ult = null, sumiuP = false, n = 0, normais = 0, lentos = 0;
   if (!lista.length) return falhaIA(tent, null, { semBusca: true, pago });
-  for (const m of lista) {
+  /* 7.19: um modelo que demora gasta até 32 s do prazo de 85 s; depois de um lento ou de dois ocupados, os leves passam na frente dos outros normais */
+  const fila = [...lista], leve = m => /-lite/.test(m);
+  while (fila.length) {
+    const il = lentos >= 1 || normais >= 2 ? fila.findIndex(x => leve(x) && !cota[x + suf]) : -1, m = fila.splice(il > 0 ? il : 0, 1)[0];
     const q = cota[m + suf]; if (q) { tent.push({ m, por: q.por, ate: q.ate, antes: true }); continue; }
-    if (n >= 6 || resta() < 9000) { tent.push({ m, por: 'tempo' }); continue; } n++;
-    const t0 = Date.now(), { r, t, lento } = await tenta(m), seg = Math.round((Date.now() - t0) / 1000);
-    if (MODELO_SUMIU(r.status, t)) { if (m === primeiro) sumiuP = true; tent.push({ m, por: 'desligado', seg }); ult = ult || { r, t, m }; continue; }
+    if (n >= 6 || resta() < 9000) { tent.push({ m, por: 'tempo' }); continue; } n++; if (!leve(m)) normais++;
+    const t0 = Date.now(), { r, t, lento } = await tenta(m), seg = Math.round((Date.now() - t0) / 1000); if (lento) lentos++;
+    if (MODELO_SUMIU(r.status, t)) { if (!leve(m)) normais--; if (m === primeiro) sumiuP = true; tent.push({ m, por: 'desligado', seg }); ult = ult || { r, t, m }; continue; }
     if (MODELO_OCUPADO(r.status, t)) {
       const real = (/"model":\s*"(gemini-[\w.\-]+)"/i.exec(t) || /model:\s*(gemini-[\w.\-]+)/i.exec(t) || [])[1], nomes = [...new Set([m, real].filter(Boolean))].map(x => x + suf);
       const por = lento ? 'lento' : r.status === 429 ? cotaTipo(t) : 'ocupado', ate = por === 'dia' || por === 'sem' ? cotaRenova() : por === 'min' ? Date.now() + espera429(t) * 1000 : por === 'conta' ? Date.now() + 3600e3 : Date.now() + (lento ? 180e3 : 90e3);
