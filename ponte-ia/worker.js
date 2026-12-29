@@ -1,4 +1,6 @@
 // Ponte única da Bancada Sistemas (IA, senha mestre e agenda Google das empresas).
+// Versão 7.20 (29/12/2026): consulta do Mercado Pago (ação “point” em /banco/api), SÓ DE LEITURA: conta, maquininhas (terminais) e modo de cada uma, e as vendas aprovadas
+// dos últimos 7 dias (valor, parcelas, quanto o cliente pagou e quanto entrou). Não cobra, não estorna e não muda nada; dados do cliente não são devolvidos.
 // Versão 7.19 (29/12/2026): ordem dos modelos. Se um modelo demorar demais, ou depois de dois sobrecarregados, a ponte passa logo para os modelos leves (“lite”).
 // Antes tentava todos os normais primeiro e o prazo acabava sem tentar nenhum leve.
 // Versão 7.18 (28/12/2026): cota da IA e opção paga. Modelo sem cota não é mais tentado à toa; quando nada responde, a ponte diz o que aconteceu com cada
@@ -38,7 +40,7 @@
 // bloqueia mais quem já entrou antes: confere a assinatura do login (chaves públicas do Google) e se esse usuário já
 // foi aprovado pelo Firebase nos últimos 30 dias (anotado no KV AGENDA). Assim o link do PDF e a agenda continuam funcionando.
 const ORIGENS = ['https://bancada-sistemas.github.io'];
-const PONTE_VERSAO = '7.19';
+const PONTE_VERSAO = '7.20';
 /* 7.18 (28/12/2026): COTA DA IA E OPÇÃO PAGA. (1) Modelo sem cota fica anotado até a hora em que o Google renova (meia-noite do Pacífico) e não é
    mais tentado à toa; (2) quando nada responde, a ponte devolve o que aconteceu com CADA modelo (sem cota, demorou, ocupado), não só o erro do primeiro;
    (3) pesquisa no Google (google_search) na chave grátis só tenta os modelos que têm isso de graça (2.5); sem eles, responde na hora;
@@ -292,6 +294,13 @@ async function banco(env, cod, acao, d, origem) {
   }
   if (C.provedor === 'mercadopago') {
     if (acao === 'testar') { const u = await mpago(C, 'GET', '/users/me'); return { ok: true, msg: 'Conectado ao Mercado Pago: ' + (u.nickname || u.email || u.id) }; }
+    /* 7.20: só GET — cada parte responde ou diz o motivo, uma não derruba a outra */
+    if (acao === 'point') { const P = async f => { try { return { ok: true, v: await f() }; } catch (x) { return { ok: false, erro: String(x.message || x) }; } };
+      const [u, t, v] = await Promise.all([P(() => mpago(C, 'GET', '/users/me')), P(() => mpago(C, 'GET', '/terminals/v1/list?limit=50&offset=0')), P(() => mpago(C, 'GET', '/v1/payments/search?sort=date_created&criteria=desc&range=date_created&begin_date=NOW-7DAYS&end_date=NOW'))]);
+      const nn = x => x == null || x === '' ? null : Number(x);
+      return { ok: true, versao: PONTE_VERSAO, conta: u.ok ? { ok: true, nome: u.v.nickname || String(u.v.id || '') } : u,
+        terminais: t.ok ? { ok: true, lista: (((t.v.data || {}).terminals) || []).slice(0, 50).map(x => ({ id: String(x.id || ''), modo: String(x.operating_mode || '') })) } : t,
+        vendas: v.ok ? { ok: true, lista: (v.v.results || []).filter(x => x.status === 'approved').slice(0, 15).map(x => { const q = x.transaction_details || {}, i = x.point_of_interaction || {}; return { em: x.date_approved || x.date_created || '', valor: nn(x.transaction_amount), parcelas: nn(x.installments), pago: nn(q.total_paid_amount), entrou: nn(q.net_received_amount), tipo: x.payment_type_id || '', origem: String(i.type || x.operation_type || ''), devolvido: nn(x.transaction_amount_refunded) || 0 }; }) } : v }; }
     if (acao === 'emitir') { const p = d.pagador || {}, doc = soDig(p.doc); if (!doc) throw new Error('O cliente precisa ter CPF ou CNPJ para gerar boleto.'); const nm = String(p.nome || '').trim().split(/\s+/);
       const pg = await mpago(C, 'POST', '/v1/payments', { transaction_amount: Number(d.valor), description: String(d.desc || 'Cobrança').slice(0, 200), payment_method_id: 'bolbradesco', date_of_expiration: d.venc + 'T23:59:59.000-03:00', external_reference: d.ref || undefined,
         payer: { email: p.email || ('cliente' + doc + '@sememail.com.br'), first_name: nm[0] || 'Cliente', last_name: nm.slice(1).join(' ') || '-', identification: { type: doc.length > 11 ? 'CNPJ' : 'CPF', number: doc }, address: { zip_code: soDig(p.cep) || '00000000', street_name: p.rua || '-', street_number: p.numero || 's/n', neighborhood: p.bairro || '-', city: p.cidade || '-', federal_unit: p.uf || 'PE' } } }, crypto.randomUUID());
