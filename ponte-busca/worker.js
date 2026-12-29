@@ -1,4 +1,4 @@
-/* Bancada — PONTE DE BUSCA (pesquisa de produtos SEM IA) — versão 1.5
+/* Bancada — PONTE DE BUSCA (pesquisa de produtos SEM IA) — versão 1.6
    Cloudflare Worker. Rotas:
      POST /busca  { q }            → pesquisa na web (Brave, se houver BRAVE_KEY; Firecrawl, se houver FIRECRAWL_KEY; depois DuckDuckGo, DuckDuckGo Lite, Bing e Mojeek,
                                      um depois do outro até achar resultados) e devolve o diagnóstico de cada fonte (diag),
@@ -13,10 +13,12 @@
      POST /creditos {}             → (v1.3) créditos do Firecrawl: restantes, do plano e o período do mês.
      POST /lens   { imagem }       → (opcional) Google Cloud Vision "Web Detection" — o Lens automático.
                                      Só funciona com a variável VISION_KEY (1.000 consultas grátis por mês no Google Cloud).
+     POST /texto  { imagem }       → (v1.6) lê o TEXTO da foto pelo Google Cloud Vision (Document Text Detection), sem IA: devolve o texto e a posição
+                                     de cada palavra, para o aplicativo montar as linhas de uma tabela. Usa a mesma VISION_KEY do Lens.
    Segurança: o aplicativo manda o cabeçalho X-Chave; ele tem que ser igual à variável CHAVE da ponte.
    Variáveis (Settings → Variables and Secrets): CHAVE (obrigatória), FIRECRAWL_KEY (opcional, recomendada: firecrawl.dev, plano grátis sem cartão),
    BRAVE_KEY (opcional, pago), VISION_KEY (opcional). */
-const VER = '1.5';
+const VER = '1.6';
 const UA = 'Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36';
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'POST, GET, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, X-Chave' };
 const json = (o, st = 200) => new Response(JSON.stringify(o), { status: st, headers: { ...CORS, 'Content-Type': 'application/json; charset=utf-8' } });
@@ -154,11 +156,24 @@ async function cnpjDados(cnpj) {
   if (b.ok) { try { const d = JSON.parse(b.tx), e = d.estabelecimento || {}; return { ok: true, fonte: 'cnpj.ws', nome: d.razao_social || '', fantasia: e.nome_fantasia || '', cep: String(e.cep || ''), logradouro: [e.tipo_logradouro, e.logradouro].filter(Boolean).join(' '), numero: e.numero || '', complemento: e.complemento || '', bairro: e.bairro || '', cidade: (e.cidade || {}).nome || '', uf: (e.estado || {}).sigla || '', tel: String((e.ddd1 || '') + (e.telefone1 || '')).replace(/\D/g, ''), email: e.email || '' }; } catch { } }
   return { ok: false, erro: 'cnpj_fonte', st: [a.st, b.st] };
 }
+/* v1.6: texto da foto pelo Vision. Palavra = [texto, x0, y0, x1, y1] em pontos da foto. A foto não é guardada na ponte. */
+async function textoFoto(b, env) {
+  if (!env.VISION_KEY) return json({ ok: false, erro: 'sem_vision' }, 404);
+  const img = String(b.imagem || '').replace(/^data:[^,]+,/, ''); if (img.length < 100) return json({ ok: false, erro: 'imagem' }, 400);
+  let r, j; try { r = await fetch('https://vision.googleapis.com/v1/images:annotate?key=' + env.VISION_KEY, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ requests: [{ image: { content: img }, features: [{ type: 'DOCUMENT_TEXT_DETECTION' }], imageContext: { languageHints: ['pt'] } }] }) }); j = await r.json().catch(() => ({})); }
+  catch { return json({ ok: false, erro: 'vision', status: 'rede', msg: '' }, 502); }
+  const p = (j.responses || [])[0] || {}, er = !r.ok ? (j.error || {}) : p.error; if (er) return json({ ok: false, erro: 'vision', status: r.status, msg: er.message || '' }, 502);
+  const f = p.fullTextAnnotation || {}, P = [];
+  for (const pg of f.pages || []) for (const bl of pg.blocks || []) for (const pa of bl.paragraphs || []) for (const w of pa.words || []) {
+    const t = (w.symbols || []).map(x => x.text || '').join(''), v = (w.boundingBox || {}).vertices || []; if (!t || !v.length || P.length >= 4000) continue;
+    const X = v.map(q => q.x || 0), Y = v.map(q => q.y || 0); P.push([t, Math.min(...X), Math.min(...Y), Math.max(...X), Math.max(...Y)]); }
+  return json({ ok: true, ver: VER, texto: String(f.text || '').slice(0, 30000), palavras: P });
+}
 export default {
   async fetch(req, env) {
     if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
     const u = new URL(req.url);
-    if (u.pathname === '/' || u.pathname === '/versao') return json({ ok: true, ponte: 'bancada-busca', ver: VER, brave: !!env.BRAVE_KEY, lens: !!env.VISION_KEY, firecrawl: !!env.FIRECRAWL_KEY, fontes: [...(env.BRAVE_KEY ? ['brave'] : []), ...(env.FIRECRAWL_KEY ? ['firecrawl'] : []), ...FONTES.map(f => f.nome)] });
+    if (u.pathname === '/' || u.pathname === '/versao') return json({ ok: true, ponte: 'bancada-busca', ver: VER, brave: !!env.BRAVE_KEY, lens: !!env.VISION_KEY, texto: !!env.VISION_KEY, firecrawl: !!env.FIRECRAWL_KEY, fontes: [...(env.BRAVE_KEY ? ['brave'] : []), ...(env.FIRECRAWL_KEY ? ['firecrawl'] : []), ...FONTES.map(f => f.nome)] });
     if (!env.CHAVE || req.headers.get('X-Chave') !== env.CHAVE) return json({ ok: false, erro: 'chave' }, 401);
     let b = {}; try { b = await req.json(); } catch { }
     if (u.pathname === '/busca') { const q = String(b.q || '').trim().slice(0, 200); if (q.length < 3) return json({ ok: false, erro: 'q' }, 400); return json(await pesquisar(q, env)); }
@@ -166,6 +181,7 @@ export default {
     if (u.pathname === '/nfce') return json(await nfce(b.url));
     if (u.pathname === '/cnpj') return json(await cnpjDados(b.cnpj));
     if (u.pathname === '/creditos') return json({ ok: true, ver: VER, firecrawl: !!env.FIRECRAWL_KEY, creditos: await creditosFc(env) });
+    if (u.pathname === '/texto') return textoFoto(b, env);
     if (u.pathname === '/lens') {
       if (!env.VISION_KEY) return json({ ok: false, erro: 'sem_vision' }, 404);
       const img = String(b.imagem || '').replace(/^data:[^,]+,/, ''); if (img.length < 100) return json({ ok: false, erro: 'imagem' }, 400);
