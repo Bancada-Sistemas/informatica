@@ -1,4 +1,7 @@
 // Ponte única da Bancada Sistemas (IA, senha mestre e agenda Google das empresas).
+// Versão 7.22 (29/12/2026): PROTEÇÃO DAS CHAVES. (1) Guardar, trocar ou apagar a chave de um banco ou do Mercado Pago exige a senha mestre, conferida AQUI na ponte
+// (todos da loja usam o mesmo login da empresa, então o login sozinho não diz quem é a pessoa); 5 senhas erradas bloqueiam por 30 minutos. (2) A chave da maquininha
+// (conta “mppoint”) só serve para a consulta: a ponte recusa gerar cobrança, cancelar ou qualquer outra ação com ela. (3) A senha mestre da área do desenvolvedor também bloqueia depois de 5 erros.
 // Versão 7.21 (29/12/2026): CORREÇÃO. As chaves de banco e do Mercado Pago (/banco/api) não eram guardadas nem consultadas: a ponte parava antes de responder, porque a conferência
 // do nome do sistema só existia na parte da agenda. Agora vale para a ponte toda. E, se qualquer parte falhar, a ponte responde com o motivo em vez de ficar muda.
 // Versão 7.20 (29/12/2026): consulta do Mercado Pago (ação “point” em /banco/api), SÓ DE LEITURA: conta, maquininhas (terminais) e modo de cada uma, e as vendas aprovadas
@@ -42,7 +45,7 @@
 // bloqueia mais quem já entrou antes: confere a assinatura do login (chaves públicas do Google) e se esse usuário já
 // foi aprovado pelo Firebase nos últimos 30 dias (anotado no KV AGENDA). Assim o link do PDF e a agenda continuam funcionando.
 const ORIGENS = ['https://bancada-sistemas.github.io'];
-const PONTE_VERSAO = '7.21';
+const PONTE_VERSAO = '7.22';
 const sistemaOk = s => /^[a-z0-9-]{2,30}$/.test(s || '');
 /* 7.18 (28/12/2026): COTA DA IA E OPÇÃO PAGA. (1) Modelo sem cota fica anotado até a hora em que o Google renova (meia-noite do Pacífico) e não é
    mais tentado à toa; (2) quando nada responde, a ponte devolve o que aconteceu com CADA modelo (sem cota, demorou, ocupado), não só o erro do primeiro;
@@ -273,10 +276,28 @@ async function mpago(C, metodo, caminho, corpo, idem) {
   const r = await fetch('https://api.mercadopago.com' + caminho, { method: metodo, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + C.cred.chave, ...(idem ? { 'X-Idempotency-Key': idem } : {}) }, body: corpo ? JSON.stringify(corpo) : undefined });
   let j = null; try { j = await r.json(); } catch { } if (!r.ok) throw new Error('Mercado Pago: ' + ((j && (j.message || (j.cause && j.cause[0] && j.cause[0].description))) || r.status)); return j;
 }
+/* 7.22: senha mestre conferida na ponte, com bloqueio de 30 min depois de 5 erros (contagem na memória e no KV) */
+const MF_MEM = new Map(), MF_MAX = 5, MF_MS = 30 * 60e3;
+async function senhaMestre(env, quem, senha) {
+  if (!env.MESTRE) throw new Error('Falta o segredo MESTRE nesta ponte (manual da nuvem, passo A4.4).');
+  const k = 'mfalha:' + quem, g = await lerKV(env, k, null), m = MF_MEM.get(k); let f = [g, m].filter(x => x && x.ate > Date.now()).sort((a, b) => b.n - a.n)[0] || { n: 0 };
+  if (f.n >= MF_MAX) return { ok: false, bloqueado: true, min: Math.max(1, Math.ceil((f.ate - Date.now()) / 60e3)) };
+  if (String(senha || '') && await iguais(String(senha), env.MESTRE)) { if (f.n) { MF_MEM.delete(k); try { await env.AGENDA.delete(k); } catch { } } return { ok: true }; }
+  f = { n: f.n + 1, ate: Date.now() + MF_MS }; MF_MEM.set(k, f); try { if (env.AGENDA) await env.AGENDA.put(k, JSON.stringify(f), { expirationTtl: 3600 }); } catch { }
+  await new Promise(ok => setTimeout(ok, 1500)); return { ok: false, restam: MF_MAX - f.n };
+}
+async function exigeMestre(env, cod, senha) {
+  if (!senha) throw new Error('Para guardar ou apagar uma chave, a ponte pede a senha mestre. Atualize o aplicativo.');
+  const x = await senhaMestre(env, 'b:' + cod, senha); if (x.ok) return;
+  throw new Error(x.bloqueado || !x.restam ? 'Muitas senhas erradas. Espere ' + (x.min || 30) + ' minutos para tentar de novo.' : 'Senha mestre incorreta. Ainda dá para tentar ' + x.restam + (x.restam === 1 ? ' vez.' : ' vezes.'));
+}
+const SO_CONSULTA = 'mppoint', SO_CONSULTA_ACOES = ['salvarCred', 'apagarCred', 'temCred', 'point'];
 async function banco(env, cod, acao, d, origem) {
   if (!env.AGENDA) throw new Error('Falta ligar o KV AGENDA nesta ponte.');
   if (acao === 'eventos') { const L = await env.AGENDA.list({ prefix: 'bev:' + cod + ':' }); const out = []; for (const k of L.keys) { const v = await env.AGENDA.get(k.name); if (v) out.push(JSON.parse(v)); await env.AGENDA.delete(k.name); } return { eventos: out }; }
   const conta = String(d.conta || '').replace(/[^\w-]/g, '').slice(0, 40); if (!conta) throw new Error('Conta bancária não informada.');
+  if (conta === SO_CONSULTA && !SO_CONSULTA_ACOES.includes(acao)) throw new Error('A chave da maquininha só serve para consulta.');
+  if (acao === 'salvarCred' || acao === 'apagarCred') await exigeMestre(env, cod, d.mestre);
   if (acao === 'salvarCred') { if (!segBanco(env)) throw new Error('Falta o segredo BANCO_SEGREDO (ou MESTRE) nesta ponte.'); const tok = crypto.randomUUID().replace(/-/g, '');
     await env.AGENDA.put('banco:' + cod + ':' + conta, JSON.stringify({ provedor: d.provedor, modo: d.modo === 'producao' ? 'producao' : 'teste', cred: await cifrar(JSON.stringify(d.cred || {}), segBanco(env)), tok, em: Date.now(), por: d.por || '' }));
     return { ok: true, webhook: origem + '/banco/webhook/' + cod + '/' + conta + '?t=' + tok }; }
@@ -654,9 +675,8 @@ const PONTE = {
       if (!env.MESTRE) return json({ mestre: true, ok: false, falta: true });
       let senha = '';
       try { senha = String((await req.json()).senha || ''); } catch { }
-      const ok = senha.length > 0 && await iguais(senha, env.MESTRE);
-      if (!ok) await new Promise(r => setTimeout(r, 1500));
-      return json({ mestre: true, ok });
+      const x = await senhaMestre(env, 'ip:' + (req.headers.get('CF-Connecting-IP') || 'sem'), senha);
+      return json({ mestre: true, ok: x.ok, bloqueado: !!x.bloqueado || x.restam === 0, min: x.min || 30 });
     }
 
     // v7.17 — Imprimir de fora da loja. impd:EMPRESA:pc:id = documento embaralhado · imps:EMPRESA:pc = sinal de “tem pedido novo” · impr:EMPRESA:id = resultado

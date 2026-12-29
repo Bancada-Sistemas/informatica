@@ -9,8 +9,17 @@ const O = 'https://bancada-sistemas.github.io', base = { sistema: 'informatica',
 let ruim = 0, n = 0; const rotas = [...new Set([...src.matchAll(/rota === '(\/[^']+)'/g)].map(x => x[1]))].concat('/', '/ia');
 for (const r of rotas) for (const m of ['POST', 'GET']) { n++; let j = null, st; try { const x = await C(r, { acao: 'estado', dados: {} }, m); st = x.status; j = JSON.parse(await x.text()); } catch (e) { if (st === undefined) { ruim++; console.log('FALHOU', m, r, e.message); } } if (j && j.interno) { ruim++; console.log('FALHOU', m, r, j.erro); } }
 const conta = { conta: 'mppoint' }, t = async (nome, acao, dados, ok) => { n++; let j; try { j = await (await C('/banco/api', { acao, dados })).json(); } catch (e) { j = { quebrou: e.message }; } if (!ok(j) || JSON.stringify(j).includes('APP_USR')) { ruim++; console.log('FALHOU', nome, JSON.stringify(j).slice(0, 200)); } };
-await t('guardar chave', 'salvarCred', { ...conta, provedor: 'mercadopago', modo: 'producao', cred: { chave: 'APP_USR-teste' } }, j => j.ok === true);
+const M = { mestre: 'segredo-teste' }, CH = { ...conta, provedor: 'mercadopago', modo: 'producao', cred: { chave: 'APP_USR-teste' } }, erro = rx => j => rx.test(j.erro || '');
+KV.clear();
+await t('guardar sem senha mestre', 'salvarCred', CH, erro(/senha mestre/i)); await t('guardar com senha errada', 'salvarCred', { ...CH, mestre: 'x' }, erro(/incorreta/));
+if ([...KV.keys()].some(k => k.startsWith('banco:'))) { ruim++; console.log('FALHOU guardou sem a senha'); }
+await t('guardar chave', 'salvarCred', { ...CH, ...M }, j => j.ok === true);
 if ([...KV.values()].some(v => String(v).includes('APP_USR-teste'))) { ruim++; console.log('FALHOU chave guardada sem cifrar'); }
-await t('tem chave', 'temCred', conta, j => j.tem === true); await t('consultar', 'point', conta, j => j.ok === true && j.conta.ok && j.terminais.ok && j.vendas.ok); await t('apagar chave', 'apagarCred', conta, j => j.ok === true); await t('apagou', 'temCred', conta, j => j.tem === false);
-if (mp.length !== 3 || mp.some(x => !x.startsWith('GET'))) { ruim++; console.log('FALHOU consulta não é só leitura', mp); }
+await t('tem chave', 'temCred', conta, j => j.tem === true); await t('consultar', 'point', conta, j => j.ok === true && j.conta.ok && j.terminais.ok && j.vendas.ok);
+const antes = mp.length; for (const a of ['emitir', 'cancelar', 'consultar', 'testar']) await t('chave da maquininha recusa ' + a, a, { ...conta, id: '1', valor: 10, pagador: { doc: '1' } }, erro(/só serve para consulta/)); if (mp.length !== antes) { ruim++; console.log('FALHOU chamou o Mercado Pago fora da consulta'); }
+await t('outra conta também exige', 'salvarCred', { ...CH, conta: 'bc1' }, erro(/senha mestre/i));
+await t('apagar sem senha', 'apagarCred', conta, erro(/senha mestre/i)); await t('continua guardada', 'temCred', conta, j => j.tem === true); await t('apagar chave', 'apagarCred', { ...conta, ...M }, j => j.ok === true); await t('apagou', 'temCred', conta, j => j.tem === false);
+for (let i = 0; i < 5; i++) await t('erro ' + i, 'salvarCred', { ...CH, mestre: 'e' + i }, erro(i < 4 ? /incorreta/ : /Muitas/)); await t('bloqueado até com a certa', 'salvarCred', { ...CH, ...M }, erro(/Muitas/));
+{ let j; for (let i = 0; i < 6; i++) j = await (await C('/mestre', { senha: 'e' + i })).json(); n++; if (!j.bloqueado || j.ok) { ruim++; console.log('FALHOU bloqueio da senha mestre', j); } }
+if (mp.length < 3 || mp.some(x => !x.startsWith('GET'))) { ruim++; console.log('FALHOU consulta não é só leitura', mp); }
 console.log(ruim ? ruim + ' falha(s)' : 'OK — ' + n + ' chamadas em ' + rotas.length + ' rotas da ponte, nenhuma falha interna; guardar, consultar e apagar a chave funcionam.'); process.exit(ruim ? 1 : 0);
