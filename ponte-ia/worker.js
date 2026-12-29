@@ -1,4 +1,6 @@
 // Ponte única da Bancada Sistemas (IA, senha mestre e agenda Google das empresas).
+// Versão 7.21 (29/12/2026): CORREÇÃO. As chaves de banco e do Mercado Pago (/banco/api) não eram guardadas nem consultadas: a ponte parava antes de responder, porque a conferência
+// do nome do sistema só existia na parte da agenda. Agora vale para a ponte toda. E, se qualquer parte falhar, a ponte responde com o motivo em vez de ficar muda.
 // Versão 7.20 (29/12/2026): consulta do Mercado Pago (ação “point” em /banco/api), SÓ DE LEITURA: conta, maquininhas (terminais) e modo de cada uma, e as vendas aprovadas
 // dos últimos 7 dias (valor, parcelas, quanto o cliente pagou e quanto entrou). Não cobra, não estorna e não muda nada; dados do cliente não são devolvidos.
 // Versão 7.19 (29/12/2026): ordem dos modelos. Se um modelo demorar demais, ou depois de dois sobrecarregados, a ponte passa logo para os modelos leves (“lite”).
@@ -40,7 +42,8 @@
 // bloqueia mais quem já entrou antes: confere a assinatura do login (chaves públicas do Google) e se esse usuário já
 // foi aprovado pelo Firebase nos últimos 30 dias (anotado no KV AGENDA). Assim o link do PDF e a agenda continuam funcionando.
 const ORIGENS = ['https://bancada-sistemas.github.io'];
-const PONTE_VERSAO = '7.20';
+const PONTE_VERSAO = '7.21';
+const sistemaOk = s => /^[a-z0-9-]{2,30}$/.test(s || '');
 /* 7.18 (28/12/2026): COTA DA IA E OPÇÃO PAGA. (1) Modelo sem cota fica anotado até a hora em que o Google renova (meia-noite do Pacífico) e não é
    mais tentado à toa; (2) quando nada responde, a ponte devolve o que aconteceu com CADA modelo (sem cota, demorou, ocupado), não só o erro do primeiro;
    (3) pesquisa no Google (google_search) na chave grátis só tenta os modelos que têm isso de graça (2.5); sem eles, responde na hora;
@@ -321,7 +324,7 @@ function explicaDrive(j, status) {
   if (/insufficientPermissions|insufficient authentication scopes|PERMISSION_DENIED/i.test(motivo) || status === 401 || status === 403) return 'Falta permissão para o Drive. Toque em Ligar agenda do Google e marque também o Drive.';
   return 'Não consegui criar a pasta no Drive.';
 }
-export default {
+const PONTE = {
   async fetch(req, env, ctx) {
     ENV_ATUAL = env;
     const url = new URL(req.url);
@@ -612,7 +615,6 @@ export default {
     if (rota.startsWith('/google/')) {
       if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
       if (!env.GOOGLE_ID || !env.GOOGLE_SECRET || !env.AGENDA) return json({ erro: 'Falta configurar a agenda Google na ponte (segredos GOOGLE_ID e GOOGLE_SECRET e o KV AGENDA — manual da nuvem, passo A5).', code: 'sem-google' });
-      const sistemaOk = s => /^[a-z0-9-]{2,30}$/.test(s || '');
       if (rota === '/google/inicio' && req.method === 'POST' && liberada) {
         let b = {}; try { b = await req.json(); } catch { }
         if (!empresa || !sistemaOk(b.sistema) || !(await usuarioOk(empresa, b.sistema, b.idToken))) return json({ erro: 'Entre no sistema da empresa antes de ligar a agenda.', detalhe: MOTIVO_USU }, 403);
@@ -792,3 +794,11 @@ async function imgBuscar(q, UA, comTempo) {
       const R = filtra(((j && j.results) || []).map(x => ({ url: x.image, pag: x.url, titulo: x.title }))); if (R.length) return { fonte: 'duckduckgo', L: R }; } } catch { }
   return { fonte: 'nada', L: [] };
 }
+/* 7.21: nenhuma falha interna deixa o aplicativo sem resposta (antes aparecia “Sem internet ou a ponte não respondeu”) */
+export default {
+  async fetch(req, env, ctx) {
+    try { return await PONTE.fetch(req, env, ctx); }
+    catch (x) { const o = req.headers.get('Origin') || ''; console.error('falha interna', new URL(req.url).pathname, x);
+      return new Response(JSON.stringify({ erro: 'Falha interna da ponte ' + PONTE_VERSAO + ': ' + String((x && x.message) || x).slice(0, 200), interno: true }), { status: 500, headers: { 'Access-Control-Allow-Origin': ORIGENS.includes(o) ? o : ORIGENS[0], 'Vary': 'Origin', 'Content-Type': 'application/json' } }); }
+  }
+};

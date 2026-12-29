@@ -13,4 +13,7 @@ if p:
 for f in sys.argv[1:]:
     if open(f,encoding='utf-8').read()!=t: E.append(f'{f} é diferente da cópia do repositório')
     if c not in os.path.basename(f): E.append(f'o nome do arquivo não traz a versão {c}')
+# 7.21: chama todas as rotas pelo caminho real (a 7.20 foi entregue com /banco/api quebrada porque so a funcao de dentro tinha sido testada)
+r=subprocess.run(['node',R+'/tests/ponte_rotas.mjs'],capture_output=True,text=True,timeout=120)
+if r.returncode: E.append('teste das rotas: '+(r.stdout or r.stderr)[:600])
 print('BLOQUEADO — '+'; '.join(E) if E else f'OK — ponte {c}: cabeçalho, versão e arquivo entregue conferem.'); sys.exit(bool(E))
