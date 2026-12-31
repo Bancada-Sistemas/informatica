@@ -1,4 +1,7 @@
 // Ponte única da Bancada Sistemas (IA, senha mestre e agenda Google das empresas).
+// Versão 7.23 (31/12/2026): RELATÓRIO PARA O SUPORTE (rota /relatorio). Guarda no Google Drive da empresa um arquivo pequeno de texto com os defeitos anotados pelo aplicativo
+// e compartilha SÓ ESSE ARQUIVO, para leitura, com um e-mail escolhido pelo administrador. O arquivo fica fora da pasta das cópias: quem recebe não vê cópia nem dados da empresa.
+// Trocar o e-mail tira o acesso do anterior.
 // Versão 7.22 (29/12/2026): PROTEÇÃO DAS CHAVES. (1) Guardar, trocar ou apagar a chave de um banco ou do Mercado Pago exige a senha mestre, conferida AQUI na ponte
 // (todos da loja usam o mesmo login da empresa, então o login sozinho não diz quem é a pessoa); 5 senhas erradas bloqueiam por 30 minutos. (2) A chave da maquininha
 // (conta “mppoint”) só serve para a consulta: a ponte recusa gerar cobrança, cancelar ou qualquer outra ação com ela. (3) A senha mestre da área do desenvolvedor também bloqueia depois de 5 erros.
@@ -45,7 +48,7 @@
 // bloqueia mais quem já entrou antes: confere a assinatura do login (chaves públicas do Google) e se esse usuário já
 // foi aprovado pelo Firebase nos últimos 30 dias (anotado no KV AGENDA). Assim o link do PDF e a agenda continuam funcionando.
 const ORIGENS = ['https://bancada-sistemas.github.io'];
-const PONTE_VERSAO = '7.22';
+const PONTE_VERSAO = '7.23';
 const sistemaOk = s => /^[a-z0-9-]{2,30}$/.test(s || '');
 /* 7.18 (28/12/2026): COTA DA IA E OPÇÃO PAGA. (1) Modelo sem cota fica anotado até a hora em que o Google renova (meia-noite do Pacífico) e não é
    mais tentado à toa; (2) quando nada responde, a ponte devolve o que aconteceu com CADA modelo (sem cota, demorou, ocupado), não só o erro do primeiro;
@@ -429,6 +432,36 @@ const PONTE = {
       const L = await (await G('files?q=' + encodeURIComponent("'" + pasta + "' in parents and trashed = false") + '&orderBy=createdTime%20desc&fields=files(id,name)&pageSize=200')).json().catch(() => ({ files: [] }));
       for (const f of (L.files || []).slice(30)) await G('files/' + f.id, { method: 'DELETE' });
       return json({ bkp: true, ok: true, dia: hoje, arquivo: nome, pasta, pastaUrl: 'https://drive.google.com/drive/folders/' + pasta, arquivoId: uj.id, arquivoUrl: 'https://drive.google.com/file/d/' + uj.id + '/view' });
+    }
+    /* 7.23: relatório de defeitos: um arquivo só, atualizado no lugar, compartilhado para leitura com o e-mail escolhido */
+    if (rota === '/relatorio/ping') return json({ rel: true, versao: 1 });
+    if (rota === '/relatorio' && req.method === 'POST' && liberada) {
+      let b = {}; try { b = await req.json(); } catch { }
+      if (!empresa || !/^[a-z0-9-]{2,30}$/.test(b.sistema || '') || !(await usuarioOk(empresa, b.sistema, b.idToken))) return json({ rel: true, erro: 'Sem permissão: entre no sistema da empresa.', detalhe: MOTIVO_USU }, 403);
+      if (!env.AGENDA) return json({ rel: true, erro: 'Falta ligar o KV AGENDA nesta ponte.' }, 500);
+      const txt = String(b.texto || ''), para = String(b.email || '').trim().toLowerCase();
+      if (!txt || txt.length > 200000) return json({ rel: true, erro: 'Relatório vazio ou grande demais.' }, 400);
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(para)) return json({ rel: true, erro: 'E-mail inválido.' }, 400);
+      const aut = JSON.parse((await env.AGENDA.get('rt:' + empresa)) || 'null');
+      if (!aut || !aut.drive) return json({ rel: true, erro: 'O Google Drive ainda não foi autorizado. Toque em Ligar agenda do Google e autorize também o Drive.' }, 412);
+      const tk = await tokenGoogle(env, empresa); if (!tk) return json({ rel: true, erro: 'Não consegui acessar o Google. Ligue a agenda do Google de novo.' }, 412);
+      const D = (u, o = {}) => fetch('https://www.googleapis.com/' + u, { ...o, headers: { Authorization: 'Bearer ' + tk, ...(o.headers || {}) } });
+      let g = null; try { g = JSON.parse((await env.AGENDA.get('rel:arq:' + empresa)) || 'null'); } catch { }
+      if (g && g.id) { const r = await D('upload/drive/v3/files/' + g.id + '?uploadType=media&fields=id,trashed', { method: 'PATCH', headers: { 'Content-Type': 'text/plain; charset=UTF-8' }, body: txt }); const j = await r.json().catch(() => null); if (r.status === 404 || (r.ok && j && j.trashed)) g = null; else if (!r.ok) return json({ rel: true, erro: 'O Drive não aceitou o relatório.', detalhe: (j && j.error && j.error.message) || '' }, 502); }
+      if (!g || !g.id) {
+        const fr = 'rel' + b64u(crypto.getRandomValues(new Uint8Array(12)));
+        const r = await D('upload/drive/v3/files?uploadType=multipart&fields=id', { method: 'POST', headers: { 'Content-Type': 'multipart/related; boundary=' + fr }, body: '--' + fr + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' + JSON.stringify({ name: 'Relatorio do Bancada para o Claude - ' + empresa + '.txt', mimeType: 'text/plain' }) + '\r\n--' + fr + '\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n' + txt + '\r\n--' + fr + '--' });
+        const j = await r.json().catch(() => null); if (!j || !j.id) return json({ rel: true, erro: 'O Drive não aceitou o relatório.', detalhe: (j && j.error && j.error.message) || '' }, 502);
+        g = { id: j.id }; await env.AGENDA.put('rel:arq:' + empresa, JSON.stringify(g));
+      }
+      if (g.email !== para) {
+        const r = await D('drive/v3/files/' + g.id + '/permissions?sendNotificationEmail=false&fields=id', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'user', role: 'reader', emailAddress: para }) });
+        const j = await r.json().catch(() => null); if (!r.ok || !j || !j.id) return json({ rel: true, erro: 'O relatório foi guardado, mas o Google não deixou compartilhar com esse e-mail.', detalhe: (j && j.error && j.error.message) || '' }, 502);
+        let sobra = g.perm && g.perm !== j.id ? g.perm : ''; if (sobra) { const d = await D('drive/v3/files/' + g.id + '/permissions/' + sobra, { method: 'DELETE' }); if (d.ok || d.status === 404) sobra = ''; }
+        g = { id: g.id, email: para, perm: j.id }; await env.AGENDA.put('rel:arq:' + empresa, JSON.stringify(g));
+        if (sobra) return json({ rel: true, erro: 'Compartilhado com o novo e-mail, mas o acesso do anterior não foi retirado. Tire no Google Drive.' }, 502);
+      }
+      return json({ rel: true, ok: true, com: para });
     }
     if (rota === '/doc/ping') return json({ doc: true, kv: !!env.AGENDA, versao: 6 });
     if (rota === '/doc') {
