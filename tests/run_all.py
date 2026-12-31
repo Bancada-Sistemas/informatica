@@ -65,7 +65,7 @@ async def main():
           for(let i=0;i<3;i++) await save('receber','r'+i,{id:'r'+i,tipo:'manual',descricao:'Internet '+i,clienteId:'c1',valor:50,vencimento:'2026-0'+(i+1)+'-05',at:1});
           const L=contasAbertas().filter(x=>x.clienteId==='c1'); M.cobFila=[]; return {receber:r2(L.reduce((t,x)=>t+x.saldo,0)), abertas:L.length};}""")
         ok('E2 contas do cliente somam 3 contas de R$ 50 = 150', abs(r['receber'] - 150) < .01 and r['abertas'] == 3, r)
-        r = await pg.evaluate("""async()=>{await ACT['cob-varias']({dataset:{cid:'c1'}}); await W(500); const t=document.querySelector('#modals')?.innerText||''; return /150,00/.test(t) && /Cobran/.test(t);}""")
+        r = await pg.evaluate("""async()=>{go('receber'); await W(200); /* 56.1: no Início os valores ficam escondidos pelo olhinho */ await ACT['cob-varias']({dataset:{cid:'c1'}}); await W(500); const t=document.querySelector('#modals')?.innerText||''; return /150,00/.test(t) && /Cobran/.test(t);}""")
         ok('E3 "Cobrar vencidas" monta uma mensagem só com o total', r)
         await pg.evaluate("closeAll()")
         r = await pg.evaluate("""()=>{const [de,ate]=relRange(); const R=relCalc(de,ate); return typeof R.fat==='number' && !isNaN(R.fat)}""")
