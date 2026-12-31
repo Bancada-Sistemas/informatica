@@ -10,3 +10,7 @@ TINTA_ETAPA  # 54.7: os nomes das etapas da tinta passaram para PESQ_ET (pesquis
 cdtHTML  # 55.7: a tela Cartões passou para a lista padrão com busca, filtros e relatório (fatTela)
 pesCartHTML  # 55.7: idem, na Área pessoal (fatTela)
 indBlocoAlertas  # 56.1: “Precisa de atenção” foi unificado em Pendências, a pedido do dono
+eqView  # 56.2: a janela resumida do funcionário virou o cadastro completo, a pedido do dono
+eqForm  # 56.2: a edição resumida do funcionário virou o cadastro completo, a pedido do dono
+pkBt  # 56.2: o botão único do cofre virou os mesmos botões da entrada (digital e rosto), a pedido do dono
+ini-ver-at  # 56.2: mostrar o raio virou escolha de cada usuário (ata-ver), a pedido do dono
