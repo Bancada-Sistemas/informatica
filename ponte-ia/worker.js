@@ -1,4 +1,5 @@
 // Ponte única da Bancada Sistemas (IA, senha mestre e agenda Google das empresas).
+// Versão 7.24 (31/12/2026): RELATÓRIO PARA O SUPORTE também com o e-mail da própria conta do Drive (o dono do arquivo já o lê: nada é compartilhado, e o acesso de outra conta é retirado).
 // Versão 7.23 (31/12/2026): RELATÓRIO PARA O SUPORTE (rota /relatorio). Guarda no Google Drive da empresa um arquivo pequeno de texto com os defeitos anotados pelo aplicativo
 // e compartilha SÓ ESSE ARQUIVO, para leitura, com um e-mail escolhido pelo administrador. O arquivo fica fora da pasta das cópias: quem recebe não vê cópia nem dados da empresa.
 // Trocar o e-mail tira o acesso do anterior.
@@ -48,7 +49,7 @@
 // bloqueia mais quem já entrou antes: confere a assinatura do login (chaves públicas do Google) e se esse usuário já
 // foi aprovado pelo Firebase nos últimos 30 dias (anotado no KV AGENDA). Assim o link do PDF e a agenda continuam funcionando.
 const ORIGENS = ['https://bancada-sistemas.github.io'];
-const PONTE_VERSAO = '7.23';
+const PONTE_VERSAO = '7.24';
 const sistemaOk = s => /^[a-z0-9-]{2,30}$/.test(s || '');
 /* 7.18 (28/12/2026): COTA DA IA E OPÇÃO PAGA. (1) Modelo sem cota fica anotado até a hora em que o Google renova (meia-noite do Pacífico) e não é
    mais tentado à toa; (2) quando nada responde, a ponte devolve o que aconteceu com CADA modelo (sem cota, demorou, ocupado), não só o erro do primeiro;
@@ -455,6 +456,13 @@ const PONTE = {
         g = { id: j.id }; await env.AGENDA.put('rel:arq:' + empresa, JSON.stringify(g));
       }
       if (g.email !== para) {
+        /* 7.24: o e-mail é o da própria conta do Drive? O Gmail ignora os pontos e o que vem depois de + */
+        const nE = e => { const [u, d] = String(e || '').toLowerCase().split('@'); return /^(gmail|googlemail)\.com$/.test(d || '') ? u.split('+')[0].replace(/\./g, '') + '@gmail.com' : u + '@' + d; };
+        const eu = await D('drive/v3/about?fields=user(emailAddress)').then(r => r.json()).catch(() => null), dono = (eu && eu.user && eu.user.emailAddress) || '';
+        if (dono && nE(dono) === nE(para)) {
+          if (g.perm) { const d = await D('drive/v3/files/' + g.id + '/permissions/' + g.perm, { method: 'DELETE' }); if (!d.ok && d.status !== 404) return json({ rel: true, erro: 'O relatório foi guardado, mas o acesso da conta anterior não foi retirado. Tire no Google Drive.' }, 502); }
+          await env.AGENDA.put('rel:arq:' + empresa, JSON.stringify({ id: g.id, email: para })); return json({ rel: true, ok: true, com: para, dono: true });
+        }
         const r = await D('drive/v3/files/' + g.id + '/permissions?sendNotificationEmail=false&fields=id', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'user', role: 'reader', emailAddress: para }) });
         const j = await r.json().catch(() => null); if (!r.ok || !j || !j.id) return json({ rel: true, erro: 'O relatório foi guardado, mas o Google não deixou compartilhar com esse e-mail.', detalhe: (j && j.error && j.error.message) || '' }, 502);
         let sobra = g.perm && g.perm !== j.id ? g.perm : ''; if (sobra) { const d = await D('drive/v3/files/' + g.id + '/permissions/' + sobra, { method: 'DELETE' }); if (d.ok || d.status === 404) sobra = ''; }
